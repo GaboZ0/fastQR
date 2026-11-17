@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import QRCodeStyling from "qr-code-styling";
+import { supabase } from "./lib/supabase";
 
 import {
 
@@ -26,8 +27,25 @@ import {
 
   ImagePlus,
 
-  X
+  X,
 
+  Menu,
+  User,
+  UserRound,
+  Mail,
+  Lock,
+  LogOut,
+  History,
+  Trash2,
+  RotateCcw,
+  ShieldCheck,
+  Users,
+  Search,
+  RefreshCw,
+  BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList
 } from "lucide-react";
 
 import "./styles/global.css";
@@ -184,249 +202,509 @@ function StyleSelector({ title, description, category, options, value, onChange 
 
 }
 
+function ColorSwatch({ id, label, value, onChange }) {
+  return (
+    <label className="color-swatch-field" htmlFor={id}>
+      <span className="color-swatch-label">{label}</span>
+      <span className="color-swatch-bar">
+        <span
+          className="color-swatch-fill"
+          style={{ backgroundColor: value }}
+          aria-hidden="true"
+        />
+        <span className="color-swatch-value">{value.toUpperCase()}</span>
+        <input
+          id={id}
+          type="color"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label={`Elegir ${label.toLowerCase()}`}
+        />
+      </span>
+    </label>
+  );
+}
+
 function ColorEditor({
-
   id,
-
   title,
-
   mode,
-
   onModeChange,
-
   solidColor,
-
   onSolidColorChange,
-
   gradientType,
-
   onGradientTypeChange,
-
   gradientColor1,
-
   onGradientColor1Change,
-
   gradientColor2,
-
   onGradientColor2Change,
-
   rotation,
-
   onRotationChange,
-
   onReset
-
 }) {
-
   const gradientPreview =
-
     gradientType === "linear"
-
       ? `linear-gradient(${rotation}deg, ${gradientColor1}, ${gradientColor2})`
-
       : `radial-gradient(circle, ${gradientColor1}, ${gradientColor2})`;
 
   return (
-
     <div className="color-settings">
-
       <div className="color-settings-heading">
-
         <label>{title}</label>
-
         <button type="button" className="reset-color" onClick={onReset}>
-
           Restablecer
-
         </button>
-
       </div>
 
-      <div className="paint-mode-switch">
-
+      <div className="paint-mode-switch" role="group" aria-label={`Modo de ${title.toLowerCase()}`}>
         <button
-
           type="button"
-
           className={mode === "solid" ? "active" : ""}
-
           onClick={() => onModeChange("solid")}
-
           aria-pressed={mode === "solid"}
-
         >
-
           Color sólido
-
         </button>
-
         <button
-
           type="button"
-
           className={mode === "gradient" ? "active" : ""}
-
           onClick={() => onModeChange("gradient")}
-
           aria-pressed={mode === "gradient"}
-
         >
-
           Degradado
-
         </button>
-
       </div>
 
       {mode === "solid" ? (
-
-        <div className="paint-color-row">
-
-          <input
-
+        <div className="solid-color-control">
+          <ColorSwatch
             id={`${id}-solid`}
-
-            type="color"
-
+            label="Color elegido"
             value={solidColor}
-
-            onChange={(e) => onSolidColorChange(e.target.value)}
-
+            onChange={onSolidColorChange}
           />
-
-          <span>{solidColor.toUpperCase()}</span>
-
         </div>
-
       ) : (
-
         <div className="gradient-controls">
+          <div className="gradient-preview-large" style={{ background: gradientPreview }}>
+            <span>Vista previa del degradado</span>
+          </div>
 
           <div className="gradient-color-row">
-
-            <div className="gradient-color-field">
-
-              <label htmlFor={`${id}-color1`}>Color inicial</label>
-
-              <div className="paint-color-row">
-
-                <input
-
-                  id={`${id}-color1`}
-
-                  type="color"
-
-                  value={gradientColor1}
-
-                  onChange={(e) => onGradientColor1Change(e.target.value)}
-
-                />
-
-                <span>{gradientColor1.toUpperCase()}</span>
-
-              </div>
-
-            </div>
-
-            <div className="gradient-color-field">
-
-              <label htmlFor={`${id}-color2`}>Color final</label>
-
-              <div className="paint-color-row">
-
-                <input
-
-                  id={`${id}-color2`}
-
-                  type="color"
-
-                  value={gradientColor2}
-
-                  onChange={(e) => onGradientColor2Change(e.target.value)}
-
-                />
-
-                <span>{gradientColor2.toUpperCase()}</span>
-
-              </div>
-
-            </div>
-
+            <ColorSwatch
+              id={`${id}-color1`}
+              label="Color inicial"
+              value={gradientColor1}
+              onChange={onGradientColor1Change}
+            />
+            <ColorSwatch
+              id={`${id}-color2`}
+              label="Color final"
+              value={gradientColor2}
+              onChange={onGradientColor2Change}
+            />
           </div>
 
           <label className="gradient-field-label" htmlFor={`${id}-type`}>
-
             Tipo de degradado
-
           </label>
-
           <select
-
             id={`${id}-type`}
-
             className="gradient-select"
-
             value={gradientType}
-
-            onChange={(e) => onGradientTypeChange(e.target.value)}
-
+            onChange={(event) => onGradientTypeChange(event.target.value)}
           >
-
             <option value="linear">Lineal</option>
-
             <option value="radial">Radial</option>
-
           </select>
 
           {gradientType === "linear" && (
-
             <>
-
               <label className="gradient-field-label" htmlFor={`${id}-rotation`}>
-
                 Dirección del degradado
-
               </label>
-
               <select
-
                 id={`${id}-rotation`}
-
                 className="gradient-select"
-
                 value={rotation}
-
-                onChange={(e) => onRotationChange(e.target.value)}
-
+                onChange={(event) => onRotationChange(event.target.value)}
               >
-
                 <option value="0">Horizontal</option>
-
                 <option value="45">Diagonal</option>
-
                 <option value="90">Vertical</option>
-
                 <option value="135">Diagonal inversa</option>
-
               </select>
-
             </>
-
           )}
-
-          <div className="gradient-preview" style={{ background: gradientPreview }} />
-
         </div>
-
       )}
-
     </div>
-
   );
-
 }
 
 function App() {
+
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [activePage, setActivePage] = useState("home");
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactSubject, setContactSubject] = useState("Consulta general");
+  const [contactMessage, setContactMessage] = useState("");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authUser, setAuthUser] = useState(null);
+  const [authProfile, setAuthProfile] = useState(null);
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [historyItems, setHistoryItems] = useState([]);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+
+  // Estado del panel administrativo (los permisos se vuelven a validar en el servidor).
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminStats, setAdminStats] = useState(null);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [adminOffset, setAdminOffset] = useState(0);
+  const [adminTotal, setAdminTotal] = useState(0);
+  const [adminSearch, setAdminSearch] = useState("");
+  const [adminActionBusy, setAdminActionBusy] = useState("");
+  const [adminNotice, setAdminNotice] = useState("");
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState("");
+  const [auditOffset, setAuditOffset] = useState(0);
+  const [auditTotal, setAuditTotal] = useState(0);
+
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!mounted) return;
+      if (sessionError) {
+        setAuthError(sessionError.message);
+        return;
+      }
+      setAuthUser(data.session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setAuthUser(session?.user ?? null);
+      if (event === "PASSWORD_RECOVERY") {
+        setAuthMode("update-password");
+        setAuthModalOpen(true);
+        setAuthMessage("");
+        setAuthError("");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      setAuthProfile(null);
+      return;
+    }
+
+    let active = true;
+
+    supabase
+      .from("profiles")
+      .select("id, email, full_name, plan, role, premium_until, is_suspended")
+      .eq("id", authUser.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+
+        if (error) {
+          console.error("Error al cargar el perfil:", error);
+          setAuthProfile(null);
+          return;
+        }
+
+        setAuthProfile(data ?? null);
+      });
+
+    return () => { active = false; };
+  }, [authUser]);
+
+  const loadAdminPanel = useCallback(async () => {
+    if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
+      setAdminError("No tenés permisos para acceder al panel administrativo.");
+      setAdminUsers([]);
+      setAdminStats(null);
+      return;
+    }
+
+    setAdminLoading(true);
+    setAdminError("");
+
+    try {
+      const listRequest = supabase.functions.invoke("admin-users", {
+        body: { action: "list_users", limit: 50, offset: adminOffset }
+      });
+
+      const statsRequest = authProfile.role === "ceo"
+        ? supabase.functions.invoke("admin-users", { body: { action: "stats" } })
+        : Promise.resolve({ data: null, error: null });
+
+      const [listResult, statsResult] = await Promise.all([listRequest, statsRequest]);
+
+      if (listResult.error) throw listResult.error;
+      if (!listResult.data?.success) {
+        throw new Error(listResult.data?.error || "No se pudo cargar la lista de usuarios.");
+      }
+
+      if (statsResult.error) throw statsResult.error;
+      if (authProfile.role === "ceo" && !statsResult.data?.success) {
+        throw new Error(statsResult.data?.error || "No se pudieron cargar las estadísticas.");
+      }
+
+      setAdminUsers(listResult.data.users || []);
+      setAdminTotal(listResult.data.pagination?.total || 0);
+      setAdminStats(statsResult.data?.stats || null);
+    } catch (panelError) {
+      console.error("Error cargando el panel administrativo:", panelError);
+      setAdminError(panelError.message || "No se pudo cargar el panel administrativo.");
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [authUser, authProfile, adminOffset]);
+
+  const loadAuditLogs = useCallback(async () => {
+    if (!authUser || authProfile?.role !== "ceo") {
+      setAuditLogs([]);
+      setAuditTotal(0);
+      setAuditError("El registro de auditoría está disponible únicamente para el CEO.");
+      return;
+    }
+
+    setAuditLoading(true);
+    setAuditError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action: "audit_logs", limit: 25, offset: auditOffset }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo cargar el registro de auditoría.");
+      setAuditLogs(data.logs || []);
+      setAuditTotal(data.pagination?.total || 0);
+    } catch (error) {
+      console.error("Error al cargar auditoría:", error);
+      setAuditError(error.message || "No se pudo cargar el registro de auditoría.");
+      setAuditLogs([]);
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [authUser, authProfile, auditOffset]);
+
+  // Solo el CEO puede promover o quitar administradores. El servidor vuelve a validar el permiso.
+  const changeUserRole = async (targetUser) => {
+    if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo") return;
+    if (targetUser.id === authUser?.id) {
+      setAdminError("No podés modificar tu propio rol.");
+      return;
+    }
+
+    const nextRole = targetUser.role === "admin" ? "user" : "admin";
+    const actionLabel = nextRole === "admin" ? "promover a ADMIN" : "quitar el rol ADMIN";
+    const confirmed = window.confirm(
+      `¿Querés ${actionLabel} a ${targetUser.full_name || targetUser.email || "esta cuenta"}?`
+    );
+    if (!confirmed) return;
+
+    setAdminActionBusy(targetUser.id);
+    setAdminError("");
+    setAdminNotice("");
+
+    try {
+      const { data, error: actionError } = await supabase.functions.invoke("admin-users", {
+        body: {
+          action: "change_role",
+          targetUserId: targetUser.id,
+          newRole: nextRole
+        }
+      });
+
+      if (actionError) throw actionError;
+      if (!data?.success) {
+        throw new Error(data?.error || "No se pudo actualizar el rol de la cuenta.");
+      }
+
+      setAdminNotice(
+        nextRole === "admin"
+          ? "La cuenta ahora tiene permisos de ADMIN."
+          : "La cuenta volvió al rol USER."
+      );
+      await loadAdminPanel();
+      if (authProfile?.role === "ceo") await loadAuditLogs();
+    } catch (actionError) {
+      console.error("Error al cambiar el rol:", actionError);
+      setAdminError(actionError.message || "No se pudo cambiar el rol.");
+    } finally {
+      setAdminActionBusy("");
+    }
+  };
+
+  const setUserSuspension = async (targetUser) => {
+    if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo") return;
+    if (targetUser.id === authUser?.id) {
+      setAdminError("No podés suspender tu propia cuenta.");
+      return;
+    }
+
+    const suspend = !targetUser.is_suspended;
+    const actionLabel = suspend ? "suspender" : "reactivar";
+    const confirmed = window.confirm(
+      `¿Querés ${actionLabel} la cuenta ${targetUser.full_name || targetUser.email || "seleccionada"}? ${suspend ? "La persona no podrá iniciar sesión ni acceder a sus datos." : "La persona podrá volver a iniciar sesión."}`
+    );
+    if (!confirmed) return;
+
+    setAdminActionBusy(targetUser.id);
+    setAdminError("");
+    setAdminNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action: "set_suspension", targetUserId: targetUser.id, suspend }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo actualizar el estado de la cuenta.");
+      setAdminNotice(suspend ? "La cuenta fue suspendida." : "La cuenta fue reactivada.");
+      if (data.auditLogged === false) {
+        setAdminNotice((current) => `${current} Atención: no se pudo guardar el registro de auditoría.`);
+      }
+      await loadAdminPanel();
+      await loadAuditLogs();
+    } catch (actionError) {
+      console.error("Error al cambiar la suspensión:", actionError);
+      setAdminError(actionError.message || "No se pudo cambiar el estado de la cuenta.");
+    } finally {
+      setAdminActionBusy("");
+    }
+  };
+
+  useEffect(() => {
+    if (activePage === "admin") {
+      loadAdminPanel();
+      if (authProfile?.role === "ceo") loadAuditLogs();
+    }
+  }, [activePage, loadAdminPanel, loadAuditLogs, authProfile?.role]);
+
+  const openAuthModal = (mode = "login") => {
+    setAuthMode(mode);
+    setAuthError("");
+    setAuthMessage("");
+    setAuthPassword("");
+    setAuthModalOpen(true);
+    setNavigationOpen(false);
+  };
+
+  const closeAuthModal = () => {
+    setAuthModalOpen(false);
+    setAuthError("");
+    setAuthMessage("");
+    setAuthPassword("");
+  };
+
+  const handleAuthSubmit = async (event) => {
+    event.preventDefault();
+    setAuthError("");
+    setAuthMessage("");
+    setAuthBusy(true);
+
+    try {
+      if (authMode === "register") {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+          options: {
+            data: { full_name: authName.trim() },
+            emailRedirectTo: window.location.origin
+          }
+        });
+        if (signUpError) throw signUpError;
+        if (!data.session) {
+          setAuthMessage("Te enviamos un correo para verificar tu cuenta. Revisá tu bandeja de entrada y spam.");
+        } else {
+          setAuthMessage("¡Tu cuenta fue creada correctamente!");
+          setAuthMode("account");
+        }
+      } else if (authMode === "login") {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: authEmail.trim(),
+          password: authPassword
+        });
+        if (signInError) {
+          const message = `${signInError.message || ""} ${signInError.code || ""}`.toLowerCase();
+          if (message.includes("banned") || message.includes("user_banned")) {
+            throw new Error("Esta cuenta está suspendida. Contactá al equipo de FastQR para solicitar ayuda.");
+          }
+          throw signInError;
+        }
+        setAuthMessage("¡Iniciaste sesión correctamente!");
+        setAuthMode("account");
+      } else if (authMode === "update-password") {
+        const { error: updateError } = await supabase.auth.updateUser({ password: authPassword });
+        if (updateError) throw updateError;
+        setAuthMessage("Tu contraseña se actualizó correctamente.");
+        setAuthMode("account");
+      } else {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(authEmail.trim(), {
+          redirectTo: window.location.origin
+        });
+        if (resetError) throw resetError;
+        setAuthMessage("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+      }
+    } catch (submitError) {
+      setAuthError(submitError.message || "No se pudo completar la operación. Intentá nuevamente.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError("");
+    setAuthMessage("");
+    setAuthBusy(true);
+
+    try {
+      const { error: googleError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin
+        }
+      });
+
+      if (googleError) throw googleError;
+    } catch (googleError) {
+      setAuthError(
+        googleError.message || "No se pudo iniciar sesión con Google. Intentá nuevamente."
+      );
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuthBusy(true);
+    const { error: signOutError } = await supabase.auth.signOut();
+    setAuthBusy(false);
+    if (signOutError) {
+      setAuthError(signOutError.message);
+      return;
+    }
+    setAuthProfile(null);
+    setAuthMode("login");
+    setAuthMessage("Cerraste sesión correctamente.");
+  };
 
   const qrContainerRef = useRef(null);
 
@@ -491,6 +769,46 @@ function App() {
     }
 
   }, [activeTheme, themePreference]);
+
+  const HISTORY_STORAGE_KEY = "fastqr-qr-history-v1";
+
+  const readLocalHistory = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || "[]");
+      return Array.isArray(saved) ? saved.slice(0, 10) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    setHistoryError("");
+    if (!authUser) {
+      setHistoryItems(readLocalHistory());
+      setHistoryBusy(false);
+      return () => { active = false; };
+    }
+
+    setHistoryBusy(true);
+    supabase
+      .from("qr_history")
+      .select("id, name, qr_type, content, design, created_at")
+      .eq("user_id", authUser.id)
+      .order("created_at", { ascending: false })
+      .limit(10)
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) {
+          setHistoryError("No pudimos cargar tu historial. " + queryError.message);
+          setHistoryItems([]);
+        } else {
+          setHistoryItems(data || []);
+        }
+        setHistoryBusy(false);
+      });
+    return () => { active = false; };
+  }, [authUser]);
 
   const [qrType, setQrType] = useState("url");
 
@@ -581,7 +899,7 @@ function App() {
 
           }
 
-        : { color };
+        : { color, gradient: undefined };
 
     const backgroundOptions =
 
@@ -603,7 +921,7 @@ function App() {
 
           }
 
-        : { color: backgroundColor };
+        : { color: backgroundColor, gradient: undefined };
 
     return {
 
@@ -827,6 +1145,63 @@ function App() {
 
   };
 
+  const buildHistoryDesign = () => ({
+    color,
+    qrColorMode,
+    qrGradientType,
+    qrGradientColor1,
+    qrGradientColor2,
+    qrGradientRotation,
+    backgroundColor,
+    backgroundMode,
+    backgroundGradientType,
+    backgroundGradientColor1,
+    backgroundGradientColor2,
+    backgroundGradientRotation,
+    dotStyle,
+    cornerSquareStyle,
+    cornerDotStyle,
+    logoForQr,
+    logoData,
+    logoFileName,
+    logoSize,
+    logoWhiteBackground
+  });
+
+  const saveQrToHistory = async () => {
+    const label = qrType === "whatsapp"
+      ? `WhatsApp ${content.trim()}`
+      : (content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0] || "Página web");
+    const item = {
+      name: label.slice(0, 100),
+      qr_type: qrType,
+      content: content.trim(),
+      design: buildHistoryDesign()
+    };
+
+    if (authUser) {
+      const { error: insertError } = await supabase.from("qr_history").insert({
+        user_id: authUser.id,
+        ...item
+      });
+      if (insertError) throw insertError;
+      const { data, error: fetchError } = await supabase
+        .from("qr_history")
+        .select("id, name, qr_type, content, design, created_at")
+        .eq("user_id", authUser.id)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (fetchError) throw fetchError;
+      setHistoryItems(data || []);
+    } else {
+      const localItem = { ...item, id: crypto.randomUUID(), created_at: new Date().toISOString() };
+      const updated = [localItem, ...readLocalHistory()].slice(0, 10);
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
+      setHistoryItems(updated);
+    }
+    setHistoryNotice("QR guardado en Mis QR.");
+  };
+
   const generateQR = async () => {
 
     try {
@@ -864,6 +1239,12 @@ function App() {
       });
 
       setGenerated(true);
+      try {
+        await saveQrToHistory();
+      } catch (historySaveError) {
+        setHistoryNotice("");
+        setError("El QR se generó, pero no pudimos guardarlo en el historial: " + (historySaveError.message || "error desconocido"));
+      }
 
     } catch (err) {
 
@@ -1011,13 +1392,96 @@ function App() {
 
   };
 
+  const deleteHistoryItem = async (itemId) => {
+    setHistoryError("");
+    if (authUser) {
+      const { error: deleteError } = await supabase
+        .from("qr_history")
+        .delete()
+        .eq("id", itemId)
+        .eq("user_id", authUser.id);
+      if (deleteError) {
+        setHistoryError("No se pudo eliminar el QR: " + deleteError.message);
+        return;
+      }
+      setHistoryItems((items) => items.filter((item) => item.id !== itemId));
+    } else {
+      const updated = readLocalHistory().filter((item) => item.id !== itemId);
+      try {
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
+        setHistoryItems(updated);
+      } catch {
+        setHistoryError("No se pudo actualizar el historial de este navegador.");
+      }
+    }
+  };
+
+  const clearHistory = async () => {
+    if (!window.confirm("¿Querés eliminar todos los QR de tu historial? Esta acción no se puede deshacer.")) return;
+    setHistoryError("");
+    if (authUser) {
+      const { error: deleteError } = await supabase.from("qr_history").delete().eq("user_id", authUser.id);
+      if (deleteError) {
+        setHistoryError("No se pudo vaciar el historial: " + deleteError.message);
+        return;
+      }
+    } else {
+      try { localStorage.removeItem(HISTORY_STORAGE_KEY); }
+      catch { setHistoryError("No se pudo vaciar el historial del navegador."); return; }
+    }
+    setHistoryItems([]);
+  };
+
+  const restoreHistoryItem = (item) => {
+    const design = item.design || {};
+    setQrType(item.qr_type || "url");
+    setContent(item.content || "");
+    if (design.color) setColor(design.color);
+    if (design.qrColorMode) setQrColorMode(design.qrColorMode);
+    if (design.qrGradientType) setQrGradientType(design.qrGradientType);
+    if (design.qrGradientColor1) setQrGradientColor1(design.qrGradientColor1);
+    if (design.qrGradientColor2) setQrGradientColor2(design.qrGradientColor2);
+    if (design.qrGradientRotation !== undefined) setQrGradientRotation(design.qrGradientRotation);
+    if (design.backgroundColor) setBackgroundColor(design.backgroundColor);
+    if (design.backgroundMode) setBackgroundMode(design.backgroundMode);
+    if (design.backgroundGradientType) setBackgroundGradientType(design.backgroundGradientType);
+    if (design.backgroundGradientColor1) setBackgroundGradientColor1(design.backgroundGradientColor1);
+    if (design.backgroundGradientColor2) setBackgroundGradientColor2(design.backgroundGradientColor2);
+    if (design.backgroundGradientRotation !== undefined) setBackgroundGradientRotation(design.backgroundGradientRotation);
+    if (design.dotStyle) setDotStyle(design.dotStyle);
+    if (design.cornerSquareStyle) setCornerSquareStyle(design.cornerSquareStyle);
+    if (design.cornerDotStyle) setCornerDotStyle(design.cornerDotStyle);
+    setLogoForQr(design.logoForQr || "");
+    setLogoData(design.logoData || "");
+    setLogoFileName(design.logoFileName || "");
+    setLogoSize(design.logoSize ?? 25);
+    setLogoWhiteBackground(design.logoWhiteBackground ?? true);
+    setGenerated(false);
+    setError("");
+    setHistoryNotice("Configuración recuperada. Presioná Generar QR para reconstruirlo.");
+    navigateToPage("home");
+  };
+
+  const navigateToPage = (page) => {
+    setActivePage(page);
+    setNavigationOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleContactSubmit = (event) => {
+    event.preventDefault();
+    const subject = `[FastQR] ${contactSubject}`;
+    const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\\n");
+    window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   return (
 
     <div className="app">
 
       <header className="header">
 
-        <a href="#" className="logo">
+        <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
           <QrCode size={27} strokeWidth={2.5} />
 
@@ -1031,70 +1495,6 @@ function App() {
 
         <div className="header-actions">
 
-          <div className="theme-switcher" role="group" aria-label="Elegir apariencia">
-
-            <button
-
-              type="button"
-
-              className={themePreference === "system" ? "active" : ""}
-
-              onClick={() => setThemePreference("system")}
-
-              aria-label="Usar tema del sistema"
-
-              aria-pressed={themePreference === "system"}
-
-              title="Automático según tu computadora"
-
-            >
-
-              <Monitor size={16} />
-
-            </button>
-
-            <button
-
-              type="button"
-
-              className={themePreference === "light" ? "active" : ""}
-
-              onClick={() => setThemePreference("light")}
-
-              aria-label="Activar modo claro"
-
-              aria-pressed={themePreference === "light"}
-
-              title="Modo claro"
-
-            >
-
-              <Sun size={16} />
-
-            </button>
-
-            <button
-
-              type="button"
-
-              className={themePreference === "dark" ? "active" : ""}
-
-              onClick={() => setThemePreference("dark")}
-
-              aria-label="Activar modo oscuro"
-
-              aria-pressed={themePreference === "dark"}
-
-              title="Modo oscuro"
-
-            >
-
-              <Moon size={16} />
-
-            </button>
-
-          </div>
-
           <a href="#premium" className="premium-link">
 
             <Crown size={16} />
@@ -1103,10 +1503,247 @@ function App() {
 
           </a>
 
+          <div className="navigation-menu-wrap">
+
+            <button
+
+              type="button"
+
+              className={`navigation-toggle ${navigationOpen ? "active" : ""}`}
+
+              onClick={() => setNavigationOpen((open) => !open)}
+
+              aria-expanded={navigationOpen}
+
+              aria-controls="navigation-panel"
+
+              aria-label={navigationOpen ? "Cerrar menú" : "Abrir menú"}
+
+            >
+
+              {navigationOpen ? <X size={19} /> : <Menu size={19} />}
+
+              <span>Menú</span>
+
+            </button>
+
+            {navigationOpen && (
+
+              <div className="navigation-panel" id="navigation-panel">
+
+                <button
+                  type="button"
+                  className="navigation-account-item"
+                  onClick={() => {
+                    openAuthModal(authUser ? "account" : "login");
+                    setNavigationOpen(false);
+                  }}
+                >
+                  <UserRound size={17} />
+                  <span>{authUser ? "Mi cuenta" : "Ingresar"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="navigation-account-item"
+                  onClick={() => { navigateToPage("history"); setNavigationOpen(false); }}
+                >
+                  <History size={17} />
+                  <span>Mis QR</span>
+                </button>
+
+                {["ceo", "admin"].includes(authProfile?.role) && (
+                  <button
+                    type="button"
+                    className="navigation-account-item"
+                    onClick={() => navigateToPage("admin")}
+                  >
+                    <ShieldCheck size={17} />
+                    <span>Panel administrativo</span>
+                  </button>
+                )}
+
+                <div className="navigation-panel-divider" />
+                <span className="navigation-panel-title">Apariencia</span>
+
+                <div className="theme-switcher" role="group" aria-label="Elegir apariencia">
+
+                  <button
+
+                    type="button"
+
+                    className={themePreference === "system" ? "active" : ""}
+
+                    onClick={() => { setThemePreference("system"); setNavigationOpen(false); }}
+
+                    aria-label="Usar tema del sistema"
+
+                    aria-pressed={themePreference === "system"}
+
+                    title="Automático según tu computadora"
+
+                  >
+
+                    <Monitor size={16} />
+
+                    <span>Auto</span>
+
+                  </button>
+
+                  <button
+
+                    type="button"
+
+                    className={themePreference === "light" ? "active" : ""}
+
+                    onClick={() => { setThemePreference("light"); setNavigationOpen(false); }}
+
+                    aria-label="Activar modo claro"
+
+                    aria-pressed={themePreference === "light"}
+
+                    title="Modo claro"
+
+                  >
+
+                    <Sun size={16} />
+
+                    <span>Claro</span>
+
+                  </button>
+
+                  <button
+
+                    type="button"
+
+                    className={themePreference === "dark" ? "active" : ""}
+
+                    onClick={() => { setThemePreference("dark"); setNavigationOpen(false); }}
+
+                    aria-label="Activar modo oscuro"
+
+                    aria-pressed={themePreference === "dark"}
+
+                    title="Modo oscuro"
+
+                  >
+
+                    <Moon size={16} />
+
+                    <span>Oscuro</span>
+
+                  </button>
+
+                </div>
+
+              </div>
+
+            )}
+
+          </div>
+
         </div>
 
       </header>
 
+      {authModalOpen && (
+        <div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
+          <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+            <button type="button" className="auth-modal-close" onClick={closeAuthModal} aria-label="Cerrar ventana">
+              <X size={19} />
+            </button>
+
+            <div className="auth-modal-brand"><QrCode size={28} /><span>Fast<span>QR</span></span></div>
+
+            {authMode === "account" ? (
+              <>
+                <h2 id="auth-modal-title">Mi cuenta</h2>
+                <p className="auth-modal-description">Administrá tu sesión y consultá tu plan.</p>
+                <div className="auth-account-card">
+                  <div className="auth-avatar"><User size={22} /></div>
+                  <div className="auth-account-details">
+                    <strong>{authProfile?.full_name || authUser?.user_metadata?.full_name || "Usuario FastQR"}</strong>
+                    <span>{authUser?.email}</span>
+                    <small>
+                      {authProfile?.role === "ceo"
+                        ? "CEO · "
+                        : authProfile?.role === "admin"
+                          ? "ADMIN · "
+                          : ""}
+                      Plan {authProfile?.plan === "premium" ? "Premium" : "Estándar"}
+                    </small>
+                  </div>
+                </div>
+                {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
+                {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
+                <button type="button" className="auth-submit-button auth-signout-button" onClick={handleSignOut} disabled={authBusy}>
+                  <LogOut size={17} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 id="auth-modal-title">
+                  {authMode === "register" ? "Crear tu cuenta" : authMode === "forgot" ? "Recuperar contraseña" : authMode === "update-password" ? "Elegir nueva contraseña" : "Iniciar sesión"}
+                </h2>
+                <p className="auth-modal-description">
+                  {authMode === "register" ? "Registrate gratis y empezá a disfrutar de FastQR." : authMode === "forgot" ? "Te enviaremos un enlace para restablecer tu contraseña." : authMode === "update-password" ? "Ingresá una contraseña nueva para tu cuenta." : "Ingresá a tu cuenta para continuar con FastQR."}
+                </p>
+
+                {(authMode === "login" || authMode === "register") && (
+                  <>
+                    <button
+                      type="button"
+                      className="auth-google-button"
+                      onClick={handleGoogleSignIn}
+                      disabled={authBusy}
+                    >
+                      <svg viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.17l7.65 5.94c4.46-4.12 7.12-10.18 7.12-17.58Z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" transform="translate(0 4)"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.94c-2.12 1.42-4.83 2.26-8.25 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+                      </svg>
+                      {authBusy ? "Conectando..." : "Continuar con Google"}
+                    </button>
+                    <div className="auth-divider"><span>o continuar con correo</span></div>
+                  </>
+                )}
+
+                <form className="auth-form" onSubmit={handleAuthSubmit}>
+                  {authMode === "register" && (
+                    <label className="auth-field">
+                      <span>Nombre</span>
+                      <div className="auth-input-wrap"><User size={17} /><input type="text" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Tu nombre" autoComplete="name" required minLength={2} /></div>
+                    </label>
+                  )}
+                  <label className="auth-field">
+                    <span>Correo electrónico</span>
+                    <div className="auth-input-wrap"><Mail size={17} /><input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="tu@email.com" autoComplete="email" required /></div>
+                  </label>
+                  {authMode !== "forgot" && (
+                    <label className="auth-field">
+                      <span>Contraseña</span>
+                      <div className="auth-input-wrap"><Lock size={17} /><input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="Mínimo 8 caracteres" autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={8} /></div>
+                    </label>
+                  )}
+                  {authMode === "login" && <button type="button" className="auth-text-button forgot-link" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthMessage(""); }}>¿Olvidaste tu contraseña?</button>}
+                  {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
+                  {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
+                  <button type="submit" className="auth-submit-button" disabled={authBusy}>
+                    {authBusy ? "Un momento..." : authMode === "register" ? "Crear cuenta" : authMode === "forgot" ? "Enviar enlace" : authMode === "update-password" ? "Guardar nueva contraseña" : "Iniciar sesión"}
+                  </button>
+                </form>
+
+                <div className="auth-modal-switch">
+                  {authMode === "register" ? <>¿Ya tenés cuenta? <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>Iniciá sesión</button></> : authMode === "forgot" ? <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>Volver a iniciar sesión</button> : authMode === "update-password" ? null : <>¿Todavía no tenés cuenta? <button type="button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthMessage(""); }}>Registrate</button></>}
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {activePage === "home" ? (
       <main className="main">
 
         <section className="intro">
@@ -1573,13 +2210,342 @@ function App() {
         </section>
 
       </main>
+      ) : (
+        <main className="legal-main">
+          <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>← Volver al generador</button>
+          {activePage === "admin" && (
+            ["ceo", "admin"].includes(authProfile?.role) ? (
+              <section className="admin-page">
+                <div className="admin-page-heading">
+                  <div>
+                    <span className="eyebrow">FASTQR · CONTROL INTERNO</span>
+                    <h1>Panel administrativo</h1>
+                    <p>Administrá y consultá la actividad de las cuentas registradas.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-refresh-button"
+                    onClick={loadAdminPanel}
+                    disabled={adminLoading}
+                  >
+                    <RefreshCw size={16} className={adminLoading ? "admin-spinning" : ""} />
+                    Actualizar
+                  </button>
+                </div>
 
-      <footer className="footer">
+                {adminError && <p className="admin-feedback error" role="alert">{adminError}</p>}
+                {adminNotice && <p className="admin-feedback success" role="status">{adminNotice}</p>}
 
-        <span className="footer-logo">FastQR</span>
+                {authProfile.role === "ceo" && adminStats && (
+                  <div className="admin-stats-grid">
+                    <article className="admin-stat-card">
+                      <span className="admin-stat-icon"><Users size={19} /></span>
+                      <span className="admin-stat-label">Usuarios registrados</span>
+                      <strong>{adminStats.totalUsers}</strong>
+                    </article>
+                    <article className="admin-stat-card">
+                      <span className="admin-stat-icon"><Crown size={19} /></span>
+                      <span className="admin-stat-label">Cuentas Premium</span>
+                      <strong>{adminStats.premiumUsers}</strong>
+                    </article>
+                    <article className="admin-stat-card">
+                      <span className="admin-stat-icon"><User size={19} /></span>
+                      <span className="admin-stat-label">Cuentas Estándar</span>
+                      <strong>{adminStats.standardUsers}</strong>
+                    </article>
+                    <article className="admin-stat-card">
+                      <span className="admin-stat-icon"><ShieldCheck size={19} /></span>
+                      <span className="admin-stat-label">CEO y administradores</span>
+                      <strong>{adminStats.totalAdmins}</strong>
+                    </article>
+                    <article className="admin-stat-card">
+                      <span className="admin-stat-icon"><QrCode size={19} /></span>
+                      <span className="admin-stat-label">QR guardados</span>
+                      <strong>{adminStats.totalQrs}</strong>
+                    </article>
+                  </div>
+                )}
 
-        <span>Simple. Rápido. A tu manera.</span>
+                <section className="admin-users-section">
+                  <div className="admin-users-heading">
+                    <div>
+                      <h2><Users size={19} /> Usuarios</h2>
+                      <p>{adminTotal} cuentas registradas</p>
+                    </div>
+                    <label className="admin-search">
+                      <Search size={16} />
+                      <input
+                        type="search"
+                        value={adminSearch}
+                        onChange={(event) => setAdminSearch(event.target.value)}
+                        placeholder="Buscar por nombre o correo"
+                        aria-label="Buscar usuarios por nombre o correo"
+                      />
+                    </label>
+                  </div>
 
+                  {adminLoading ? (
+                    <div className="admin-empty"><LoaderCircle className="loading-spinner" size={27} /> Cargando información...</div>
+                  ) : adminUsers.length === 0 ? (
+                    <div className="admin-empty">No se encontraron usuarios.</div>
+                  ) : (
+                    <div className="admin-table-wrap">
+                      <table className="admin-table">
+                        <thead>
+                          <tr>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Plan</th>
+                            <th>Fecha de registro</th>
+                            {authProfile.role === "ceo" && <th>Acciones</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {adminUsers
+                            .filter((user) => {
+                              const query = adminSearch.trim().toLowerCase();
+                              return !query ||
+                                (user.full_name || "").toLowerCase().includes(query) ||
+                                (user.email || "").toLowerCase().includes(query);
+                            })
+                            .map((user) => (
+                              <tr key={user.id}>
+                                <td>
+                                  <strong>{user.full_name || "Sin nombre"}</strong>
+                                  <span>{user.email || "Sin correo"}</span>
+                                </td>
+                                <td><span className={`admin-role-badge role-${user.role}`}>{user.role === "ceo" ? "CEO" : user.role === "admin" ? "ADMIN" : "USER"}</span></td>
+                                <td><span className={`admin-account-status ${user.is_suspended ? "suspended" : "active"}`}>{user.is_suspended ? "Suspendida" : "Activa"}</span></td>
+                                <td><span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Premium" : "Estándar"}</span></td>
+                                <td>{user.created_at ? new Date(user.created_at).toLocaleDateString("es-AR") : "—"}</td>
+                                {authProfile.role === "ceo" && (
+                                  <td>
+                                    {user.role === "ceo" ? (
+                                      <span className="admin-protected-label"><ShieldCheck size={14} /> Protegido</span>
+                                    ) : (
+                                      <div className="admin-user-actions">
+                                        <button
+                                          type="button"
+                                          className={`admin-role-action ${user.role === "admin" ? "remove" : "promote"}`}
+                                          onClick={() => changeUserRole(user)}
+                                          disabled={adminActionBusy === user.id || Boolean(adminActionBusy) || adminLoading}
+                                        >
+                                          {adminActionBusy === user.id ? "Guardando..." : user.role === "admin" ? "Quitar ADMIN" : "Promover a ADMIN"}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={`admin-suspension-action ${user.is_suspended ? "reactivate" : "suspend"}`}
+                                          onClick={() => setUserSuspension(user)}
+                                          disabled={adminActionBusy === user.id || Boolean(adminActionBusy) || adminLoading}
+                                        >
+                                          {adminActionBusy === user.id ? "Guardando..." : user.is_suspended ? "Reactivar" : "Suspender"}
+                                        </button>
+                                      </div>
+                                    )}
+                                  </td>
+                                )}
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  <div className="admin-pagination">
+                    <span>Mostrando {adminUsers.length ? adminOffset + 1 : 0}–{Math.min(adminOffset + adminUsers.length, adminTotal)} de {adminTotal}</span>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setAdminOffset((offset) => Math.max(0, offset - 50))}
+                        disabled={adminOffset === 0 || adminLoading}
+                        aria-label="Página anterior"
+                      ><ChevronLeft size={17} /> Anterior</button>
+                      <button
+                        type="button"
+                        onClick={() => setAdminOffset((offset) => offset + 50)}
+                        disabled={adminOffset + 50 >= adminTotal || adminLoading}
+                        aria-label="Página siguiente"
+                      >Siguiente <ChevronRight size={17} /></button>
+                    </div>
+                  </div>
+                </section>
+
+                {authProfile.role === "ceo" && (
+                  <section className="admin-audit-section">
+                    <div className="admin-audit-heading">
+                      <div>
+                        <h2><ClipboardList size={19} /> Registro de auditoría</h2>
+                        <p>Historial de acciones administrativas · {auditTotal} registros</p>
+                      </div>
+                      <button type="button" className="admin-refresh-button" onClick={loadAuditLogs} disabled={auditLoading}>
+                        <RefreshCw size={15} className={auditLoading ? "admin-spinning" : ""} /> Actualizar historial
+                      </button>
+                    </div>
+                    {auditError && <p className="admin-feedback error" role="alert">{auditError}</p>}
+                    {auditLoading ? (
+                      <div className="admin-empty"><LoaderCircle className="loading-spinner" size={24} /> Cargando auditoría...</div>
+                    ) : auditLogs.length === 0 ? (
+                      <div className="admin-empty">Todavía no hay acciones registradas.</div>
+                    ) : (
+                      <div className="admin-table-wrap">
+                        <table className="admin-table admin-audit-table">
+                          <thead><tr><th>Acción</th><th>Administrador</th><th>Usuario afectado</th><th>Detalles</th><th>Fecha y hora</th></tr></thead>
+                          <tbody>
+                            {auditLogs.map((log) => (
+                              <tr key={log.id}>
+                                <td><span className="admin-audit-action">{log.action === "promote_to_admin" ? "Promoción a ADMIN" : log.action === "remove_admin" ? "Retiro de ADMIN" : log.action}</span></td>
+                                <td><strong>{log.actor?.full_name || "Sin nombre"}</strong><span>{log.actor?.email || log.actor_user_id || "—"}</span></td>
+                                <td><strong>{log.target?.full_name || "Sin nombre"}</strong><span>{log.target?.email || log.target_user_id || "—"}</span></td>
+                                <td>{log.details?.previous_role && log.details?.new_role ? `${String(log.details.previous_role).toUpperCase()} → ${String(log.details.new_role).toUpperCase()}` : "—"}</td>
+                                <td>{log.created_at ? new Date(log.created_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "—"}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    <div className="admin-pagination">
+                      <span>Mostrando {auditLogs.length ? auditOffset + 1 : 0}–{Math.min(auditOffset + auditLogs.length, auditTotal)} de {auditTotal}</span>
+                      <div>
+                        <button type="button" onClick={() => setAuditOffset((offset) => Math.max(0, offset - 25))} disabled={auditOffset === 0 || auditLoading}><ChevronLeft size={17} /> Anterior</button>
+                        <button type="button" onClick={() => setAuditOffset((offset) => offset + 25)} disabled={auditOffset + 25 >= auditTotal || auditLoading}>Siguiente <ChevronRight size={17} /></button>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </section>
+            ) : (
+              <section className="admin-denied">
+                <ShieldCheck size={35} />
+                <h1>Acceso restringido</h1>
+                <p>Esta sección está disponible únicamente para el equipo administrativo de FastQR.</p>
+                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
+              </section>
+            )
+          )}
+
+          {activePage === "history" && (
+            <section className="qr-history-page">
+              <div className="qr-history-heading">
+                <div>
+                  <span className="eyebrow">TU COLECCIÓN</span>
+                  <h1>Mis códigos QR</h1>
+                  <p>Consultá y recuperá tus últimos 10 códigos generados.</p>
+                </div>
+                {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> Vaciar historial</button>}
+              </div>
+              <div className="history-account-note">{authUser ? "Historial sincronizado con tu cuenta." : "Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos."}</div>
+              {historyError && <p className="history-feedback error">{historyError}</p>}
+              {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> Cargando tu historial...</div> : historyItems.length === 0 ? (
+                <div className="history-empty"><QrCode size={48} /><h2>Todavía no tenés códigos guardados</h2><p>Generá tu primer QR y aparecerá automáticamente acá.</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>Crear mi primer QR</button></div>
+              ) : (
+                <div className="history-grid">
+                  {historyItems.map((item) => (
+                    <article className="history-card" key={item.id}>
+                      <div className="history-card-icon"><QrCode size={34} /></div>
+                      <div className="history-card-content">
+                        <h2>{item.name || (item.qr_type === "whatsapp" ? "Código de WhatsApp" : "Página web")}</h2>
+                        <p title={item.content}>{item.content}</p>
+                        <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
+                        <div className="history-card-actions">
+                          <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> Recuperar diseño</button>
+                          <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name}`}><Trash2 size={15} /> Eliminar</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+          {activePage === "privacy" && (
+            <article className="legal-document">
+              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>Política de privacidad</h1>
+              <p className="legal-updated">Última actualización: 17 de noviembre de 2026</p>
+              <p>En FastQR nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.</p>
+              <h2>1. Responsable y contacto</h2><p>FastQR es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <h2>2. Información que podemos tratar</h2>
+              <ul><li><strong>Datos de cuenta:</strong> correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.</li><li><strong>Contenido para generar QR:</strong> el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.</li><li><strong>Mensajes de contacto:</strong> nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.</li><li><strong>Datos técnicos:</strong> los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.</li></ul>
+              <h2>3. Finalidades</h2><p>La información se utiliza para proporcionar y mantener FastQR, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.</p>
+              <h2>4. Almacenamiento y proveedores</h2><p>La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.</p>
+              <h2>5. Conservación y seguridad</h2><p>Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.</p>
+              <h2>6. Tus derechos</h2><p>Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <h2>7. Servicios de terceros</h2><p>FastQR puede utilizar servicios externos para autenticación, alojamiento o pagos cuando esas funciones estén habilitadas. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.</p>
+              <h2>8. Cambios en esta política</h2><p>Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.</p>
+              <p className="legal-note">Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.</p>
+            </article>
+          )}
+          {activePage === "terms" && (
+            <article className="legal-document">
+              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>Términos y condiciones</h1>
+              <p className="legal-updated">Última actualización: 17 de noviembre de 2026</p>
+              <p>Estos términos regulan el acceso y uso de FastQR. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.</p>
+              <h2>1. Sobre FastQR</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
+              <h2>2. Uso permitido</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
+              <h2>3. Cuentas</h2><p>Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.</p>
+              <h2>4. Plan gratuito y Premium</h2><p>FastQR ofrece actualmente funciones gratuitas. Las funciones, precios, duración, renovación y condiciones del plan Premium se informarán antes de habilitar una compra. Hasta que la contratación esté disponible, las referencias a Premium son informativas y no constituyen una oferta de suscripción activa.</p>
+              <h2>5. Pagos y cancelaciones</h2><p>El medio de pago previsto para Premium es Mercado Pago. La integración no se considera activa por el solo hecho de mencionarse aquí. Cuando se habilite, se informarán precio final, moneda, periodicidad, impuestos, renovación y procedimiento de cancelación antes de confirmar el pago. Las operaciones también estarán sujetas a las condiciones del proveedor de pagos.</p>
+              <h2>6. Disponibilidad y cambios</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
+              <h2>7. Propiedad intelectual</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
+              <h2>8. Responsabilidad</h2><p>Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.</p>
+              <h2>9. Privacidad</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>Política de privacidad</button>.</p>
+              <h2>10. Ley aplicable y contacto</h2><p>Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto: <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <p className="legal-note">Borrador inicial. Antes de ofrecer pagos o publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular, condiciones comerciales definitivas y mecanismos de atención al consumidor aplicables.</p>
+            </article>
+          )}
+          {activePage === "contact" && (
+            <article className="legal-document contact-document">
+              <span className="eyebrow">ESTAMOS PARA AYUDARTE</span><h1>Contactate con FastQR</h1>
+              <p className="legal-lead">¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.</p>
+              <div className="contact-email-card"><Mail size={22} /><div><span>Correo de soporte</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
+              <h2>Enviá tu consulta</h2><p>Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.</p>
+              <form className="contact-form" onSubmit={handleContactSubmit}>
+                <label>Nombre<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
+                <label>Correo electrónico<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
+                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>Problema técnico</option><option>Cuenta y acceso</option><option>Premium y pagos</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
+                <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder="Contanos cómo podemos ayudarte..." /></label>
+                <button type="submit" className="contact-submit"><Mail size={17} /> Preparar correo</button>
+              </form>
+            </article>
+          )}
+        </main>
+      )}
+
+      <footer className="footer footer-expanded" aria-label="Pie de página">
+        <div className="footer-main">
+          <div className="footer-brand-block">
+            <a href="#top" className="footer-brand" aria-label="FastQR, volver al inicio" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
+              <QrCode size={27} strokeWidth={2.5} />
+              <span>Fast<span>QR</span></span>
+            </a>
+            <p>Creá, personalizá y compartí tus códigos QR de manera rápida y sencilla.</p>
+            <span className="footer-tagline">Simple. Rápido. A tu manera.</span>
+          </div>
+
+          <nav className="footer-links" aria-label="Explorar FastQR">
+            <div className="footer-link-group">
+              <h3>Explorar</h3>
+              <button type="button" onClick={() => navigateToPage("home")}>Generador QR</button>
+              <button type="button" onClick={() => navigateToPage("history")}>Mis QR</button>
+              <button type="button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 100); }}>Premium</button>
+              <button type="button" onClick={() => openAuthModal(authUser ? "account" : "login")}>
+                {authUser ? "Mi cuenta" : "Ingresar"}
+              </button>
+            </div>
+            <div className="footer-link-group">
+              <h3>Información</h3>
+              <button type="button" onClick={() => navigateToPage("privacy")}>Privacidad</button>
+              <button type="button" onClick={() => navigateToPage("terms")}>Términos y condiciones</button>
+              <button type="button" onClick={() => navigateToPage("contact")}>Contacto</button>
+            </div>
+          </nav>
+        </div>
+
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} FastQR. Todos los derechos reservados.</span>
+          <span className="footer-made">Hecho para crear, compartir y conectar.</span>
+        </div>
       </footer>
 
     </div>
