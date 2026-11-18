@@ -47,6 +47,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
+  CheckCircle2,
+  AlertCircle,
+  AlertTriangle,
+  Info,
   ClipboardList,
   SlidersHorizontal
 } from "lucide-react";
@@ -350,6 +355,17 @@ function ColorEditor({
 }
 
 function App() {
+
+  const [notifications, setNotifications] = useState([]);
+  const notify = useCallback((message, type = "info", duration = 4200) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setNotifications((items) => [...items, { id, message, type }].slice(-4));
+    if (duration > 0) window.setTimeout(() => {
+      setNotifications((items) => items.filter((item) => item.id !== id));
+    }, duration);
+    return id;
+  }, []);
+  const dismissNotification = (id) => setNotifications((items) => items.filter((item) => item.id !== id));
 
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [navigationClosing, setNavigationClosing] = useState(false);
@@ -1645,13 +1661,16 @@ function App() {
       name: "FastQR",
       extension: "png"
     });
+    notify("Código QR descargado correctamente.", "success");
 
     // El historial guarda las versiones que el usuario decide descargar,
     // no cada cambio intermedio de la previsualización.
     saveQrToHistory().catch((historySaveError) => {
       setHistoryNotice("");
-      setError("El QR se descargó, pero no pudimos guardarlo en el historial: " +
-        (historySaveError.message || "error desconocido"));
+      const message = "El QR se descargó, pero no pudimos guardarlo en el historial: " +
+        (historySaveError.message || "error desconocido");
+      setError(message);
+      notify(message, "warning");
     });
   };
 
@@ -1764,6 +1783,19 @@ function App() {
 
     <div className="app">
 
+      <div className="notification-stack" aria-live="polite" aria-atomic="false">
+        {notifications.map((item) => {
+          const Icon = item.type === "success" ? CheckCircle2 : item.type === "error" ? AlertCircle : item.type === "warning" ? AlertTriangle : Info;
+          return (
+            <div className={`app-notification notification-${item.type}`} key={item.id} role={item.type === "error" ? "alert" : "status"}>
+              <Icon size={20} className="notification-icon" />
+              <p>{item.message}</p>
+              <button type="button" className="notification-dismiss" onClick={() => dismissNotification(item.id)} aria-label="Cerrar notificación"><X size={16} /></button>
+            </div>
+          );
+        })}
+      </div>
+
       <header className="header">
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
@@ -1826,13 +1858,13 @@ function App() {
                     {(profileName || authUser.email || "U").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
                   </span>
                   <span className="user-menu-name">{profileName || authUser.email?.split("@")[0] || "Mi cuenta"}</span>
-                  <ChevronDown size={16} />
+                  <ChevronUp className={`navigation-chevron ${navigationOpen ? "is-open" : ""}`} size={16} aria-hidden="true" />
                 </>
               ) : (
                 <>
                   <UserRound size={18} />
                   <span>Ingresar</span>
-                  <ChevronDown size={16} />
+                  <ChevronUp className={`navigation-chevron ${navigationOpen ? "is-open" : ""}`} size={16} aria-hidden="true" />
                 </>
               )}
 
@@ -2827,6 +2859,7 @@ function App() {
 
           {activePage === "shortener" && (
             <ShortenerPage
+              notify={notify}
               user={authUser}
               onRequireAuth={() => openAuthModal("login")}
               onCreateQr={(shortUrl) => {

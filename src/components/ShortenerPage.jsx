@@ -26,7 +26,7 @@ function normalizeUrl(value) {
   return parsed.toString();
 }
 
-export default function ShortenerPage({ user, onRequireAuth, onCreateQr }) {
+export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify }) {
   const [destination, setDestination] = useState("");
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -43,10 +43,10 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr }) {
       .select("id, slug, destination_url, title, click_count, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    if (queryError) setError(`No pudimos cargar tus enlaces. ${queryError.message}`);
+    if (queryError) { setError(`No pudimos cargar tus enlaces. ${queryError.message}`); notify?.("No pudimos cargar tus enlaces.", "error"); }
     else { setLinks(data || []); setError(""); }
     setLoading(false);
-  }, [user]);
+  }, [user, notify]);
 
   useEffect(() => { loadLinks(); }, [loadLinks]);
 
@@ -56,7 +56,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr }) {
     setError(""); setNotice("");
     let normalized;
     try { normalized = normalizeUrl(destination); }
-    catch (validationError) { setError(validationError.message); return; }
+    catch (validationError) { setError(validationError.message); notify?.(validationError.message, "warning"); return; }
     setCreating(true);
     let result = null;
     let lastError = null;
@@ -75,26 +75,29 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr }) {
       setLinks((current) => [result, ...current]);
       setDestination("");
       setNotice("¡Enlace corto creado correctamente!");
+      notify?.("¡Enlace corto creado correctamente!", "success");
     } else {
-      setError(lastError?.code === "42P01" || lastError?.code === "PGRST205"
+      const message = lastError?.code === "42P01" || lastError?.code === "PGRST205"
         ? "Todavía falta crear la tabla short_links en Supabase. Aplicá primero el archivo SQL incluido."
-        : `No pudimos crear el enlace. ${lastError?.message || "Intentá nuevamente."}`);
+        : `No pudimos crear el enlace. ${lastError?.message || "Intentá nuevamente."}`;
+      setError(message);
+      notify?.(message, "error");
     }
     setCreating(false);
   };
 
   const copyLink = async (slug) => {
     const shortUrl = `${PUBLIC_BASE_URL}/s/${slug}`;
-    try { await navigator.clipboard.writeText(shortUrl); setNotice("Enlace copiado al portapapeles."); }
-    catch { setError("El navegador no permitió copiar el enlace. Seleccionalo manualmente."); }
+    try { await navigator.clipboard.writeText(shortUrl); setNotice("Enlace copiado al portapapeles."); notify?.("Enlace copiado al portapapeles.", "success"); }
+    catch { setError("El navegador no permitió copiar el enlace. Seleccionalo manualmente."); notify?.("No se pudo copiar el enlace. Seleccionalo manualmente.", "warning"); }
   };
 
   const deleteLink = async (id) => {
     if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir.")) return;
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
-    if (deleteError) setError(`No pudimos eliminar el enlace. ${deleteError.message}`);
-    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice("Enlace eliminado."); }
+    if (deleteError) { setError(`No pudimos eliminar el enlace. ${deleteError.message}`); notify?.("No pudimos eliminar el enlace.", "error"); }
+    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice("Enlace eliminado."); notify?.("Enlace eliminado.", "success"); }
     setDeleting("");
   };
 

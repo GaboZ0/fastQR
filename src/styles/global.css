@@ -4434,3 +4434,76 @@ body {
     animation-duration: .01ms;
   }
 }
+
+/* Flecha del menú: cerrada hacia arriba y abierta hacia abajo. */
+.navigation-chevron {
+  flex: 0 0 auto;
+  transform: rotate(0deg);
+  transition: transform .2s ease;
+}
+.navigation-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Notificaciones globales FastQR */
+.notification-stack {
+  position: fixed;
+  top: 84px;
+  right: 22px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.app-notification {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 34px rgba(0,0,0,.15);
+  pointer-events: auto;
+  animation: notification-enter .24s cubic-bezier(.2,.75,.25,1) both;
+}
+.app-notification p {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 550;
+}
+.notification-icon { flex: 0 0 auto; }
+.notification-success .notification-icon { color: #16a34a; }
+.notification-error .notification-icon { color: #dc2626; }
+.notification-warning .notification-icon { color: #d97706; }
+.notification-info .notification-icon { color: var(--primary); }
+.notification-dismiss {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.notification-dismiss:hover { background: var(--surface-hover); color: var(--text); }
+@keyframes notification-enter {
+  from { opacity: 0; transform: translateY(-9px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 600px) {
+  .notification-stack { top: 72px; right: 12px; width: calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-chevron { transition-duration: .01ms; }
+  .app-notification { animation-duration: .01ms; }
+}
