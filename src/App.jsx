@@ -381,6 +381,14 @@ function App() {
   const [auditError, setAuditError] = useState("");
   const [auditOffset, setAuditOffset] = useState(0);
   const [auditTotal, setAuditTotal] = useState(0);
+  const [grantEmail, setGrantEmail] = useState("");
+  const [grantDays, setGrantDays] = useState("30");
+  const [grantBusy, setGrantBusy] = useState(false);
+  const [grantError, setGrantError] = useState("");
+  const [grantNotice, setGrantNotice] = useState("");
+  const [premiumGrants, setPremiumGrants] = useState([]);
+  const [premiumGrantsLoading, setPremiumGrantsLoading] = useState(false);
+  const [premiumGrantsTotal, setPremiumGrantsTotal] = useState(0);
 
 
   useEffect(() => {
@@ -480,6 +488,57 @@ function App() {
       setAdminLoading(false);
     }
   }, [authUser, authProfile, adminOffset]);
+
+  const loadPremiumGrants = useCallback(async () => {
+    if (!authUser || authProfile?.role !== "ceo") return;
+    setPremiumGrantsLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action: "list_premium_grants", limit: 50, offset: 0 }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo cargar el historial de concesiones.");
+      setPremiumGrants(data.grants || []);
+      setPremiumGrantsTotal(data.pagination?.total || 0);
+    } catch (error) {
+      setGrantError(error.message || "No se pudo cargar el historial de concesiones.");
+    } finally {
+      setPremiumGrantsLoading(false);
+    }
+  }, [authUser, authProfile?.role]);
+
+  const grantPremiumDays = async (event) => {
+    event.preventDefault();
+    if (authProfile?.role !== "ceo") return;
+    const days = Number(grantDays);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      setGrantError("Ingresá una cantidad entera entre 1 y 3650 días.");
+      return;
+    }
+    if (!grantEmail.trim()) {
+      setGrantError("Ingresá el correo de la cuenta destinataria.");
+      return;
+    }
+    if (!window.confirm(`¿Conceder ${days} días Premium a ${grantEmail.trim()}? Los días se acumularán al vencimiento vigente.`)) return;
+    setGrantBusy(true);
+    setGrantError("");
+    setGrantNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action: "grant_premium_days", email: grantEmail.trim(), days }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudieron conceder los días Premium.");
+      setGrantNotice(`Se concedieron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. Nuevo vencimiento: ${new Date(data.grant.premium_until).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}.`);
+      setGrantEmail("");
+      await Promise.all([loadPremiumGrants(), loadAdminPanel()]);
+      await loadAuditLogs();
+    } catch (error) {
+      setGrantError(error.message || "No se pudieron conceder los días Premium.");
+    } finally {
+      setGrantBusy(false);
+    }
+  };
 
   const loadAuditLogs = useCallback(async () => {
     if (!authUser || authProfile?.role !== "ceo") {
@@ -596,9 +655,12 @@ function App() {
   useEffect(() => {
     if (activePage === "admin") {
       loadAdminPanel();
-      if (authProfile?.role === "ceo") loadAuditLogs();
+      if (authProfile?.role === "ceo") {
+        loadAuditLogs();
+        loadPremiumGrants();
+      }
     }
-  }, [activePage, loadAdminPanel, loadAuditLogs, authProfile?.role]);
+  }, [activePage, loadAdminPanel, loadAuditLogs, loadPremiumGrants, authProfile?.role]);
 
   const openAuthModal = (mode = "login") => {
     setAuthMode(mode);
@@ -1519,12 +1581,15 @@ function App() {
 
         <div className="header-actions">
 
-          {isPremiumActive && (
-            <a href="#premium" className="premium-link">
-              <Crown size={16} />
-              Premium
+          {authUser && (authProfile?.role === "ceo" ? (
+            <span className="premium-link account-plan-label account-plan-ceo">CEO</span>
+          ) : isPremiumActive ? (
+            <a href="#premium" className="premium-link account-plan-label">
+              <Crown size={16} /> Premium
             </a>
-          )}
+          ) : (
+            <span className="premium-link account-plan-label account-plan-standard">ESTÁNDAR</span>
+          ))}
 
           <div className="navigation-menu-wrap">
 
@@ -2454,6 +2519,60 @@ function App() {
                     </div>
                   </div>
                 </section>
+
+                {authProfile.role === "ceo" && (
+                  <section className="admin-premium-grants-section">
+                    <div className="admin-audit-heading">
+                      <div>
+                        <h2><Crown size={19} /> Conceder días Premium</h2>
+                        <p>Herramienta exclusiva del CEO. Los días se acumulan al vencimiento actual y no generan un pago.</p>
+                      </div>
+                    </div>
+                    {grantError && <p className="admin-feedback error" role="alert">{grantError}</p>}
+                    {grantNotice && <p className="admin-feedback success" role="status">{grantNotice}</p>}
+                    <form className="admin-grant-form" onSubmit={grantPremiumDays}>
+                      <label>
+                        Correo electrónico del usuario
+                        <input type="email" value={grantEmail} onChange={(event) => setGrantEmail(event.target.value)} placeholder="usuario@correo.com" required />
+                      </label>
+                      <label>
+                        Cantidad de días
+                        <input type="number" min="1" max="3650" step="1" value={grantDays} onChange={(event) => setGrantDays(event.target.value)} required />
+                      </label>
+                      <button type="submit" className="admin-grant-button" disabled={grantBusy}>
+                        {grantBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Concediendo...</> : <><Crown size={16} /> Conceder Premium</>}
+                      </button>
+                    </form>
+                    <div className="admin-grants-history-heading">
+                      <h3>Historial de concesiones</h3>
+                      <span>{premiumGrantsTotal} registros</span>
+                      <button type="button" className="admin-refresh-button" onClick={loadPremiumGrants} disabled={premiumGrantsLoading}>
+                        <RefreshCw size={14} className={premiumGrantsLoading ? "admin-spinning" : ""} /> Actualizar
+                      </button>
+                    </div>
+                    {premiumGrantsLoading ? (
+                      <div className="admin-empty"><LoaderCircle size={22} className="admin-spinning" /> Cargando concesiones...</div>
+                    ) : premiumGrants.length === 0 ? (
+                      <div className="admin-empty">Todavía no se concedieron días Premium manualmente.</div>
+                    ) : (
+                      <div className="admin-table-wrap">
+                        <table className="admin-table">
+                          <thead><tr><th>Usuario destinatario</th><th>Días</th><th>Concedido por</th><th>Inicio del período</th><th>Vencimiento resultante</th><th>Fecha de concesión</th></tr></thead>
+                          <tbody>{premiumGrants.map((grant) => (
+                            <tr key={grant.id}>
+                              <td><strong>{grant.target?.full_name || "Sin nombre"}</strong><span>{grant.target?.email || "—"}</span></td>
+                              <td><strong>+{grant.days}</strong></td>
+                              <td><strong>{grant.actor?.full_name || "CEO"}</strong><span>{grant.actor?.email || "—"}</span></td>
+                              <td>{new Date(grant.starts_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
+                              <td>{new Date(grant.premium_until).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
+                              <td>{new Date(grant.created_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 {authProfile.role === "ceo" && (
                   <section className="admin-audit-section">

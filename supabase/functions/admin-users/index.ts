@@ -62,6 +62,73 @@ export default {
           });
         }
 
+        if (action === "grant_premium_days") {
+          if (callerProfile.role !== "ceo") {
+            return jsonResponse({ success: false, error: "Solo el CEO puede conceder días Premium." }, 403);
+          }
+
+          const email = String(body.email ?? "").trim().toLowerCase();
+          const days = Number(body.days);
+          if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return jsonResponse({ success: false, error: "Ingresá un correo electrónico válido." }, 400);
+          }
+          if (!Number.isInteger(days) || days < 1 || days > 3650) {
+            return jsonResponse({ success: false, error: "La cantidad de días debe ser un número entero entre 1 y 3650." }, 400);
+          }
+
+          const { data: targetProfile, error: targetError } = await ctx.supabaseAdmin
+            .from("profiles")
+            .select("id, email, full_name, role, plan, premium_until")
+            .ilike("email", email)
+            .maybeSingle();
+          if (targetError || !targetProfile) {
+            return jsonResponse({ success: false, error: "No se encontró una cuenta registrada con ese correo." }, 404);
+          }
+          if (targetProfile.role === "ceo") {
+            return jsonResponse({ success: false, error: "No se pueden conceder días a la cuenta CEO." }, 403);
+          }
+
+          const { data: grant, error: grantError } = await ctx.supabaseAdmin.rpc("grant_premium_days", {
+            p_actor_user_id: userId,
+            p_target_user_id: targetProfile.id,
+            p_days: days
+          });
+          if (grantError || !grant) {
+            console.error("Error al conceder días Premium:", grantError);
+            return jsonResponse({ success: false, error: grantError?.message || "No se pudo conceder Premium." }, 500);
+          }
+
+          return jsonResponse({ success: true, grant, target: targetProfile });
+        }
+
+        if (action === "list_premium_grants") {
+          if (callerProfile.role !== "ceo") {
+            return jsonResponse({ success: false, error: "Solo el CEO puede consultar las concesiones Premium." }, 403);
+          }
+          const limit = Math.min(100, Math.max(1, Number.parseInt(body.limit, 10) || 50));
+          const offset = Math.max(0, Number.parseInt(body.offset, 10) || 0);
+          const { data: grants, error, count } = await ctx.supabaseAdmin
+            .from("premium_day_grants")
+            .select("id, actor_user_id, target_user_id, days, previous_premium_until, starts_at, premium_until, created_at", { count: "exact" })
+            .order("created_at", { ascending: false })
+            .range(offset, offset + limit - 1);
+          if (error) {
+            console.error("Error consultando concesiones Premium:", error);
+            return jsonResponse({ success: false, error: "No se pudo cargar el historial de concesiones." }, 500);
+          }
+          const ids = [...new Set((grants || []).flatMap((grant) => [grant.actor_user_id, grant.target_user_id]))];
+          const { data: profiles, error: profilesError } = ids.length
+            ? await ctx.supabaseAdmin.from("profiles").select("id, full_name, email").in("id", ids)
+            : { data: [], error: null };
+          if (profilesError) return jsonResponse({ success: false, error: "No se pudieron consultar los usuarios del historial." }, 500);
+          const byId = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile]));
+          return jsonResponse({
+            success: true,
+            grants: (grants || []).map((grant) => ({ ...grant, actor: byId[grant.actor_user_id] || null, target: byId[grant.target_user_id] || null })),
+            pagination: { limit, offset, total: count ?? 0 }
+          });
+        }
+
         if (action === "stats") {
           if (callerProfile.role !== "ceo") {
             return jsonResponse({ success: false, error: "Solo el CEO puede consultar las estadísticas." }, 403);
