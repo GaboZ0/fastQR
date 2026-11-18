@@ -46,7 +46,9 @@ import {
   BarChart3,
   ChevronLeft,
   ChevronRight,
-  ClipboardList
+  ChevronDown,
+  ClipboardList,
+  SlidersHorizontal
 } from "lucide-react";
 
 import "./styles/global.css";
@@ -241,7 +243,9 @@ function ColorEditor({
   onGradientColor2Change,
   rotation,
   onRotationChange,
-  onReset
+  onReset,
+  isPremiumActive,
+  onPremiumClick
 }) {
   const gradientPreview =
     gradientType === "linear"
@@ -268,11 +272,13 @@ function ColorEditor({
         </button>
         <button
           type="button"
-          className={mode === "gradient" ? "active" : ""}
-          onClick={() => onModeChange("gradient")}
+          className={`${mode === "gradient" ? "active" : ""} ${!isPremiumActive ? "premium-feature-locked" : ""}`}
+          onClick={() => isPremiumActive ? onModeChange("gradient") : onPremiumClick?.()}
           aria-pressed={mode === "gradient"}
+          aria-label={isPremiumActive ? "Usar degradado" : "Degradado, función Premium"}
         >
           Degradado
+          {!isPremiumActive && <Crown size={13} aria-hidden="true" />}
         </button>
       </div>
 
@@ -361,6 +367,15 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordNotice, setPasswordNotice] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [historyItems, setHistoryItems] = useState([]);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
@@ -445,6 +460,10 @@ function App() {
 
     return () => { active = false; };
   }, [authUser]);
+
+  useEffect(() => {
+    setProfileName(authProfile?.full_name || authUser?.user_metadata?.full_name || "");
+  }, [authProfile, authUser]);
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
@@ -734,6 +753,78 @@ function App() {
     }
   };
 
+  const handleProfileSave = async (event) => {
+    event.preventDefault();
+    const cleanName = profileName.trim();
+    if (!cleanName) {
+      setProfileError("Ingresá un nombre para continuar.");
+      setProfileNotice("");
+      return;
+    }
+    if (cleanName.length > 100) {
+      setProfileError("El nombre no puede superar los 100 caracteres.");
+      setProfileNotice("");
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError("");
+    setProfileNotice("");
+    try {
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: { full_name: cleanName }
+      });
+      if (metadataError) throw metadataError;
+
+      const { error: profileUpdateError } = await supabase
+        .from("profiles")
+        .update({ full_name: cleanName })
+        .eq("id", authUser.id);
+      if (profileUpdateError) throw profileUpdateError;
+
+      const { data, error: profileReadError } = await supabase
+        .from("profiles")
+        .select("id, email, full_name, plan, role, premium_until, is_suspended")
+        .eq("id", authUser.id)
+        .maybeSingle();
+      if (profileReadError) throw profileReadError;
+      setAuthProfile(data ?? { ...authProfile, full_name: cleanName });
+      setProfileNotice("Tu nombre se actualizó correctamente.");
+    } catch (error) {
+      console.error("Error al actualizar el perfil:", error);
+      setProfileError(error.message || "No se pudo actualizar tu nombre. Intentá nuevamente.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  const handleProfilePasswordChange = async (event) => {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordNotice("");
+    if (newPassword.length < 8) {
+      setPasswordError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPasswordNotice("Tu contraseña se actualizó correctamente.");
+    } catch (error) {
+      setPasswordError(error.message || "No se pudo cambiar la contraseña. Volvé a iniciar sesión e intentá nuevamente.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setAuthError("");
     setAuthMessage("");
@@ -774,6 +865,7 @@ function App() {
   const qrContainerRef = useRef(null);
 
   const qrCodeRef = useRef(null);
+  const qrGenerationTokenRef = useRef(0);
 
   const smallDotsRef = useRef(false);
 
@@ -877,7 +969,7 @@ function App() {
 
   const [qrType, setQrType] = useState("url");
 
-  const [content, setContent] = useState("https://fastqr.com.ar");
+  const [content, setContent] = useState("");
 
   const [color, setColor] = useState("#171717");
 
@@ -931,7 +1023,11 @@ function App() {
       (!authProfile?.premium_until || new Date(authProfile.premium_until).getTime() > currentTime)) ||
     ["ceo", "admin"].includes(authProfile?.role);
 
+  const [premiumInfoOpen, setPremiumInfoOpen] = useState(false);
+  const openPremiumInfo = () => setPremiumInfoOpen(true);
+
   const [loading, setLoading] = useState(false);
+  const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
 
   const [error, setError] = useState("");
 
@@ -943,6 +1039,17 @@ function App() {
   const [logoSize, setLogoSize] = useState(25);
   const [logoWhiteBackground, setLogoWhiteBackground] = useState(true);
   const [logoError, setLogoError] = useState("");
+
+  useEffect(() => {
+    if (isPremiumActive) return;
+    if (qrColorMode === "gradient") setQrColorMode("solid");
+    if (backgroundMode === "gradient") setBackgroundMode("solid");
+    if (logoForQr) {
+      setLogoForQr("");
+      setLogoData("");
+      setLogoFileName("");
+    }
+  }, [isPremiumActive, qrColorMode, backgroundMode, logoForQr]);
 
   const getLibraryDotStyle = useCallback(
     (style) => (style === "small-dots" ? "dots" : style),
@@ -1066,7 +1173,7 @@ function App() {
 
       type: "canvas",
 
-      data: "https://fastqr.com.ar",
+      data: "",
 
       margin: 8,
 
@@ -1157,17 +1264,6 @@ function App() {
 
   }, []);
 
-  // Actualiza automáticamente el diseño cuando ya existe un QR.
-  useEffect(() => {
-    if (!generated || !qrCodeRef.current) return;
-
-    smallDotsRef.current = dotStyle === "small-dots";
-    qrCodeRef.current.update({
-      width: qrResolution,
-      height: qrResolution,
-      ...getDesignOptions()
-    });
-  }, [generated, dotStyle, getDesignOptions, qrResolution]);
 
 
 
@@ -1222,6 +1318,108 @@ function App() {
     }
 
   };
+
+  // Generación automática: evita resultados fuera de orden y confirma el render real.
+  useEffect(() => {
+    const token = ++qrGenerationTokenRef.current;
+    let ready = false;
+    let successTimer = null;
+
+    setQrSuccessVisible(false);
+
+    if (!qrCodeRef.current) return undefined;
+
+    if (!content.trim()) {
+      setGenerated(false);
+      setLoading(false);
+      setError("");
+      return undefined;
+    }
+
+    let data;
+    try {
+      data = getQRData();
+    } catch (validationError) {
+      setGenerated(false);
+      setLoading(false);
+      setError(validationError.message || "Revisá el contenido ingresado.");
+      return undefined;
+    }
+
+    setError("");
+    setLoading(true);
+    setGenerated(false);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const qr = qrCodeRef.current;
+        if (!qr || token !== qrGenerationTokenRef.current) return;
+
+        smallDotsRef.current = dotStyle === "small-dots";
+        qr.update({
+          width: qrResolution,
+          height: qrResolution,
+          data,
+          ...getDesignOptions()
+        });
+
+        // Confirmamos que qr-code-styling produjo una imagen válida.
+        const renderedBlob = await qr.getRawData("png");
+        if (!(renderedBlob instanceof Blob) || renderedBlob.size === 0) {
+          throw new Error("No se pudo preparar la imagen del código QR.");
+        }
+        if (token !== qrGenerationTokenRef.current) return;
+
+        ready = true;
+        setLoading(false);
+        setError("");
+        // El check se muestra brevemente antes de revelar la previsualización.
+        setQrSuccessVisible(true);
+        successTimer = window.setTimeout(() => {
+          if (token !== qrGenerationTokenRef.current) return;
+          setQrSuccessVisible(false);
+          setGenerated(true);
+        }, 480);
+      } catch (generationError) {
+        if (token !== qrGenerationTokenRef.current) return;
+        setGenerated(false);
+        setLoading(false);
+        setQrSuccessVisible(false);
+        setError(generationError.message || "No se pudo actualizar el código QR.");
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (successTimer !== null) window.clearTimeout(successTimer);
+      if (!ready && token === qrGenerationTokenRef.current) {
+        qrGenerationTokenRef.current += 1;
+      }
+    };
+  }, [
+    qrType,
+    content,
+    color,
+    qrColorMode,
+    qrGradientType,
+    qrGradientColor1,
+    qrGradientColor2,
+    qrGradientRotation,
+    backgroundColor,
+    backgroundMode,
+    backgroundGradientType,
+    backgroundGradientColor1,
+    backgroundGradientColor2,
+    backgroundGradientRotation,
+    transparentBackground,
+    dotStyle,
+    cornerSquareStyle,
+    cornerDotStyle,
+    logoForQr,
+    logoSize,
+    qrResolution,
+    getDesignOptions
+  ]);
 
   const buildHistoryDesign = () => ({
     color,
@@ -1280,62 +1478,7 @@ function App() {
     setHistoryNotice("QR guardado en Mis QR.");
   };
 
-  const generateQR = async () => {
 
-    try {
-
-      setError("");
-
-      if (!content.trim()) {
-
-        throw new Error("Ingresá el contenido que querés convertir en QR.");
-
-      }
-
-      if (!qrCodeRef.current) {
-
-        throw new Error("El generador todavía se está iniciando. Intentá nuevamente.");
-
-      }
-
-      const data = getQRData();
-
-      setGenerated(false);
-
-      setLoading(true);
-
-      await new Promise((resolve) => setTimeout(resolve, 450));
-
-      smallDotsRef.current = dotStyle === "small-dots";
-
-      qrCodeRef.current.update({
-        width: qrResolution,
-        height: qrResolution,
-        data,
-        ...getDesignOptions()
-      });
-
-      setGenerated(true);
-      try {
-        await saveQrToHistory();
-      } catch (historySaveError) {
-        setHistoryNotice("");
-        setError("El QR se generó, pero no pudimos guardarlo en el historial: " + (historySaveError.message || "error desconocido"));
-      }
-
-    } catch (err) {
-
-      setGenerated(false);
-
-      setError(err.message || "No se pudo generar el código QR.");
-
-    } finally {
-
-      setLoading(false);
-
-    }
-
-  };
 
   const prepareLogoImage = (source, withWhiteBackground) => {
     return new Promise((resolve, reject) => {
@@ -1379,6 +1522,11 @@ function App() {
   };
 
   const handleLogoUpload = async (event) => {
+    if (!isPremiumActive) {
+      event.target.value = "";
+      openPremiumInfo();
+      return;
+    }
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -1454,6 +1602,14 @@ function App() {
       name: "FastQR",
       extension: "png"
     });
+
+    // El historial guarda las versiones que el usuario decide descargar,
+    // no cada cambio intermedio de la previsualización.
+    saveQrToHistory().catch((historySaveError) => {
+      setHistoryNotice("");
+      setError("El QR se descargó, pero no pudimos guardarlo en el historial: " +
+        (historySaveError.message || "error desconocido"));
+    });
   };
 
   const updateContent = (value) => {
@@ -1470,7 +1626,7 @@ function App() {
 
     setQrType(type);
 
-    setContent(type === "url" ? "https://fastqr.com.ar" : "");
+    setContent("");
 
     setGenerated(false);
 
@@ -1544,7 +1700,7 @@ function App() {
     setLogoWhiteBackground(design.logoWhiteBackground ?? true);
     setGenerated(false);
     setError("");
-    setHistoryNotice("Configuración recuperada. Presioná Generar QR para reconstruirlo.");
+    setHistoryNotice("Configuración recuperada. La vista previa se actualizará automáticamente.");
     navigateToPage("home");
   };
 
@@ -1579,17 +1735,30 @@ function App() {
 
         </a>
 
+        <nav className="primary-tools-nav" aria-label="Herramientas principales">
+          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")}>
+            <QrCode size={17} />
+            <span>Generador QR</span>
+          </button>
+          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")}>
+            <Link size={17} />
+            <span>Enlaces</span>
+          </button>
+        </nav>
+
         <div className="header-actions">
 
-          {authUser && (authProfile?.role === "ceo" ? (
-            <span className="premium-link account-plan-label account-plan-ceo">CEO</span>
-          ) : isPremiumActive ? (
-            <a href="#premium" className="premium-link account-plan-label">
-              <Crown size={16} /> Premium
-            </a>
-          ) : (
-            <span className="premium-link account-plan-label account-plan-standard">ESTÁNDAR</span>
-          ))}
+          {authUser && (
+            <button
+              type="button"
+              className={`plan-identity-button ${authProfile?.role === "ceo" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}
+              onClick={openPremiumInfo}
+              aria-label={authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Ver estado Premium" : "Conocer Premium"}
+              title={authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Cuenta Premium" : "Conocé Premium"}
+            >
+              <QrCode size={19} strokeWidth={2.3} />
+            </button>
+          )}
 
           <div className="navigation-menu-wrap">
 
@@ -1605,13 +1774,24 @@ function App() {
 
               aria-controls="navigation-panel"
 
-              aria-label={navigationOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-label={navigationOpen ? "Cerrar menú de usuario" : "Abrir menú de usuario"}
 
             >
-
-              {navigationOpen ? <X size={19} /> : <Menu size={19} />}
-
-              <span>Menú</span>
+              {authUser ? (
+                <>
+                  <span className="user-avatar">
+                    {(profileName || authUser.email || "U").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
+                  </span>
+                  <span className="user-menu-name">{profileName || authUser.email?.split("@")[0] || "Mi cuenta"}</span>
+                  <ChevronDown size={16} />
+                </>
+              ) : (
+                <>
+                  <UserRound size={18} />
+                  <span>Ingresar</span>
+                  <ChevronDown size={16} />
+                </>
+              )}
 
             </button>
 
@@ -1623,17 +1803,24 @@ function App() {
                   type="button"
                   className="navigation-account-item"
                   onClick={() => {
-                    openAuthModal(authUser ? "account" : "login");
-                    setNavigationOpen(false);
+                    if (authUser) {
+                      navigateToPage("profile");
+                    } else {
+                      openAuthModal("login");
+                      setNavigationOpen(false);
+                    }
                   }}
                 >
                   <UserRound size={17} />
                   <span>{authUser ? "Mi cuenta" : "Ingresar"}</span>
                 </button>
 
+                <div className="navigation-panel-divider" />
+                <span className="navigation-panel-title">Herramientas</span>
+
                 <button
                   type="button"
-                  className="navigation-account-item"
+                  className={`navigation-account-item ${activePage === "home" ? "active" : ""}`}
                   onClick={() => navigateToPage("home")}
                 >
                   <QrCode size={17} />
@@ -1642,105 +1829,39 @@ function App() {
 
                 <button
                   type="button"
-                  className="navigation-account-item"
-                  onClick={() => { navigateToPage("history"); setNavigationOpen(false); }}
+                  className={`navigation-account-item ${activePage === "shortener" ? "active" : ""}`}
+                  onClick={() => navigateToPage("shortener")}
+                >
+                  <Link size={17} />
+                  <span>Enlaces</span>
+                </button>
+
+                <div className="navigation-panel-divider" />
+                <span className="navigation-panel-title">Mi espacio</span>
+                <button
+                  type="button"
+                  className={`navigation-account-item ${activePage === "history" ? "active" : ""}`}
+                  onClick={() => navigateToPage("history")}
                 >
                   <History size={17} />
                   <span>Mis QR</span>
                 </button>
 
-                <button
-                  type="button"
-                  className="navigation-account-item"
-                  onClick={() => navigateToPage("shortener")}
-                >
-                  <Link size={17} />
-                  <span>Acortador de enlaces</span>
-                </button>
-
                 {["ceo", "admin"].includes(authProfile?.role) && (
-                  <button
-                    type="button"
-                    className="navigation-account-item"
-                    onClick={() => navigateToPage("admin")}
-                  >
-                    <ShieldCheck size={17} />
-                    <span>Panel administrativo</span>
-                  </button>
+                  <>
+                    <div className="navigation-panel-divider" />
+                    <span className="navigation-panel-title">Administración</span>
+                    <button
+                      type="button"
+                      className={`navigation-account-item ${activePage === "admin" ? "active" : ""}`}
+                      onClick={() => navigateToPage("admin")}
+                    >
+                      <ShieldCheck size={17} />
+                      <span>Panel administrativo</span>
+                    </button>
+                  </>
                 )}
 
-                <div className="navigation-panel-divider" />
-                <span className="navigation-panel-title">Apariencia</span>
-
-                <div className="theme-switcher" role="group" aria-label="Elegir apariencia">
-
-                  <button
-
-                    type="button"
-
-                    className={themePreference === "system" ? "active" : ""}
-
-                    onClick={() => { setThemePreference("system"); setNavigationOpen(false); }}
-
-                    aria-label="Usar tema del sistema"
-
-                    aria-pressed={themePreference === "system"}
-
-                    title="Automático según tu computadora"
-
-                  >
-
-                    <Monitor size={16} />
-
-                    <span>Auto</span>
-
-                  </button>
-
-                  <button
-
-                    type="button"
-
-                    className={themePreference === "light" ? "active" : ""}
-
-                    onClick={() => { setThemePreference("light"); setNavigationOpen(false); }}
-
-                    aria-label="Activar modo claro"
-
-                    aria-pressed={themePreference === "light"}
-
-                    title="Modo claro"
-
-                  >
-
-                    <Sun size={16} />
-
-                    <span>Claro</span>
-
-                  </button>
-
-                  <button
-
-                    type="button"
-
-                    className={themePreference === "dark" ? "active" : ""}
-
-                    onClick={() => { setThemePreference("dark"); setNavigationOpen(false); }}
-
-                    aria-label="Activar modo oscuro"
-
-                    aria-pressed={themePreference === "dark"}
-
-                    title="Modo oscuro"
-
-                  >
-
-                    <Moon size={16} />
-
-                    <span>Oscuro</span>
-
-                  </button>
-
-                </div>
 
               </div>
 
@@ -1780,6 +1901,13 @@ function App() {
                     </small>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="auth-submit-button profile-open-button"
+                  onClick={() => { closeAuthModal(); navigateToPage("profile"); }}
+                >
+                  <UserRound size={17} /> Administrar mi perfil
+                </button>
                 {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                 {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
                 <button type="button" className="auth-submit-button auth-signout-button" onClick={handleSignOut} disabled={authBusy}>
@@ -1870,7 +1998,6 @@ function App() {
 
               <h2>Personalizá tu QR</h2>
 
-              <span className="free-label">ESTANDAR</span>
 
             </div>
 
@@ -1926,7 +2053,7 @@ function App() {
 
               onChange={(e) => updateContent(e.target.value)}
 
-              placeholder={qrType === "url" ? "https://ejemplo.com" : "5492641234567"}
+              placeholder={qrType === "url" ? "https://fastqr.com.ar" : "5492641234567"}
 
             />
 
@@ -1970,6 +2097,8 @@ function App() {
 
               onRotationChange={setQrGradientRotation}
 
+              isPremiumActive={isPremiumActive}
+              onPremiumClick={openPremiumInfo}
               onReset={() => {
 
                 setColor("#171717");
@@ -2018,6 +2147,8 @@ function App() {
 
               onRotationChange={setBackgroundGradientRotation}
 
+              isPremiumActive={isPremiumActive}
+              onPremiumClick={openPremiumInfo}
               onReset={() => {
 
                 setBackgroundColor("#ffffff");
@@ -2042,9 +2173,7 @@ function App() {
                   <h3 id="qr-quality-title">Calidad de descarga</h3>
                   <p>La previsualización se actualiza con la resolución elegida.</p>
                 </div>
-                <span className={`qr-plan-pill ${isPremiumActive ? "premium" : "standard"}`}>
-                  {isPremiumActive ? "Premium" : "Estándar"}
-                </span>
+
               </div>
 
               <label className="qr-quality-field" htmlFor="qr-resolution">
@@ -2062,8 +2191,21 @@ function App() {
                   <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px · Premium</option>
                 </select>
               </label>
+              {!isPremiumActive && (
+                <button type="button" className="premium-inline-unlock" onClick={openPremiumInfo}>
+                  <Crown size={13} /> Desbloquear 2048 px con Premium
+                </button>
+              )}
 
-              <label className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}>
+              <label
+                className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}
+                onClick={(event) => {
+                  if (!isPremiumActive) {
+                    event.preventDefault();
+                    openPremiumInfo();
+                  }
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={transparentBackground}
@@ -2093,13 +2235,24 @@ function App() {
                 )}
               </div>
 
-              <input
-                ref={logoInputRef}
-                className="logo-file-input"
-                type="file"
-                accept="image/png,image/jpeg,image/svg+xml"
-                onChange={handleLogoUpload}
-              />
+              {!isPremiumActive ? (
+                <button type="button" className="premium-locked-card" onClick={openPremiumInfo}>
+                  <span className="premium-lock-icon"><Crown size={19} /></span>
+                  <span className="premium-lock-copy">
+                    <strong>Logotipo personalizado</strong>
+                    <small>Colocá tu marca en el centro del QR.</small>
+                  </span>
+                  <span className="premium-lock-action"><Lock size={14} /> Premium</span>
+                </button>
+              ) : (
+                <>
+                  <input
+                    ref={logoInputRef}
+                    className="logo-file-input"
+                    type="file"
+                    accept="image/png,image/jpeg,image/svg+xml"
+                    onChange={handleLogoUpload}
+                  />
 
               {logoForQr ? (
                 <div className="logo-uploaded">
@@ -2156,6 +2309,8 @@ function App() {
               )}
 
               {logoError && <p className="logo-error">{logoError}</p>}
+                </>
+              )}
             </section>
 
             <div className="design-section">
@@ -2222,24 +2377,6 @@ function App() {
 
             <button
 
-              className="generate-button"
-
-              onClick={generateQR}
-
-              disabled={loading}
-
-              type="button"
-
-            >
-
-              <Zap size={18} />
-
-              {loading ? "Generando..." : "Generar QR"}
-
-            </button>
-
-            <button
-
               className="download-button"
 
               onClick={downloadQR}
@@ -2274,9 +2411,14 @@ function App() {
 
               {loading && (
 
-                <div className="loading-preview">
+                <div className="loading-preview" role="status" aria-live="polite">
 
-                  <LoaderCircle className="loading-spinner" size={43} />
+                  <div className="qr-progress-ring" aria-hidden="true">
+                    <svg viewBox="0 0 56 56">
+                      <circle className="qr-progress-track" cx="28" cy="28" r="23" />
+                      <circle className="qr-progress-value" cx="28" cy="28" r="23" />
+                    </svg>
+                  </div>
 
                   <p>Generando tu código QR...</p>
 
@@ -2286,7 +2428,19 @@ function App() {
 
               )}
 
-              {!generated && !loading && (
+              {qrSuccessVisible && !loading && (
+
+                <div className="qr-success-preview" role="status" aria-label="Código QR generado correctamente">
+                  <svg viewBox="0 0 56 56" aria-hidden="true">
+                    <circle className="qr-success-circle" cx="28" cy="28" r="23" />
+                    <path className="qr-success-check" d="M17 29 L24 36 L40 20" />
+                  </svg>
+                  <p>¡Listo!</p>
+                </div>
+
+              )}
+
+              {!generated && !loading && !qrSuccessVisible && (
 
                 <div className="empty-preview">
 
@@ -2324,7 +2478,7 @@ function App() {
 
                   ? "Ya podés personalizarlo o descargarlo."
 
-                  : "Ingresá tu contenido y presioná Generar QR."}
+                  : "Ingresá o modificá el contenido para crear tu QR automáticamente."}
 
             </p>
 
@@ -2642,6 +2796,129 @@ function App() {
             />
           )}
 
+          {activePage === "profile" && (
+            authUser ? (
+              <section className="profile-page">
+                <div className="profile-page-heading">
+                  <span className="eyebrow">TU CUENTA FASTQR</span>
+                  <h1>Mi cuenta</h1>
+                  <p>Administrá tus datos personales, tu plan, la seguridad y tus preferencias.</p>
+                </div>
+
+                <div className="profile-layout">
+                  <section className="profile-panel">
+                    <div className="profile-panel-heading">
+                      <div className="profile-panel-icon"><UserRound size={20} /></div>
+                      <div><h2>Información personal</h2><p>Estos datos identifican tu cuenta en FastQR.</p></div>
+                    </div>
+                    <form className="profile-form" onSubmit={handleProfileSave}>
+                      <label>Nombre visible
+                        <input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre" />
+                      </label>
+                      <label>Correo electrónico
+                        <input value={authUser.email || ""} readOnly disabled />
+                        <small>El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.</small>
+                      </label>
+                      {profileError && <p className="profile-feedback error" role="alert">{profileError}</p>}
+                      {profileNotice && <p className="profile-feedback success" role="status">{profileNotice}</p>}
+                      <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>
+                        {profileSaving ? <><LoaderCircle size={17} className="loading-spinner" /> Guardando...</> : "Guardar cambios"}
+                      </button>
+                    </form>
+                  </section>
+
+                  <section className="profile-panel">
+                    <div className="profile-panel-heading">
+                      <div className="profile-panel-icon"><Crown size={20} /></div>
+                      <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
+                    </div>
+                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
+                      <div>
+                        <span className="profile-plan-caption">PLAN ACTUAL</span>
+                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "PREMIUM" : "ESTÁNDAR"}</strong>
+                      </div>
+                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Activo" : "Plan gratuito"}</span>
+                    </div>
+                    {authProfile?.premium_until && (
+                      <div className="profile-detail-row">
+                        <span>Vigencia Premium</span>
+                        <strong>{new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong>
+                      </div>
+                    )}
+                    <p className="profile-muted-note">La información de pagos, renovación y cancelación estará disponible cuando se habilite la gestión de suscripciones.</p>
+                    {!isPremiumActive && (
+                      <button type="button" className="profile-secondary-button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 120); }}>
+                        Conocer Premium <Crown size={16} />
+                      </button>
+                    )}
+                  </section>
+
+                  <section className="profile-panel profile-security-panel">
+                    <div className="profile-panel-heading">
+                      <div className="profile-panel-icon"><Lock size={20} /></div>
+                      <div><h2>Seguridad</h2><p>Actualizá la contraseña de acceso a tu cuenta.</p></div>
+                    </div>
+                    <form className="profile-form" onSubmit={handleProfilePasswordChange}>
+                      <label>Nueva contraseña
+                        <input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres" />
+                      </label>
+                      <label>Confirmar nueva contraseña
+                        <input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña" />
+                      </label>
+                      {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
+                      {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
+                      <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>
+                        {passwordSaving ? "Actualizando..." : "Cambiar contraseña"}
+                      </button>
+                    </form>
+                  </section>
+
+                  <section className="profile-panel profile-preferences-panel">
+                    <div className="profile-panel-heading">
+                      <div className="profile-panel-icon"><SlidersHorizontal size={20} /></div>
+                      <div><h2>Preferencias</h2><p>Personalizá cómo se ve FastQR en tus dispositivos.</p></div>
+                    </div>
+                    <div className="profile-preference-block">
+                      <div className="profile-preference-copy">
+                        <strong>Apariencia</strong>
+                        <span>Elegí entre el tema automático, claro u oscuro.</span>
+                      </div>
+                      <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
+                        <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo">
+                          <Monitor size={17} /><span>Auto</span>
+                        </button>
+                        <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro">
+                          <Sun size={17} /><span>Claro</span>
+                        </button>
+                        <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro">
+                          <Moon size={17} /><span>Oscuro</span>
+                        </button>
+                      </div>
+                    </div>
+                    <p className="profile-muted-note">Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.</p>
+                  </section>
+
+                  <section className="profile-panel profile-session-panel">
+                    <div className="profile-panel-heading">
+                      <div className="profile-panel-icon"><ShieldCheck size={20} /></div>
+                      <div><h2>Sesión</h2><p>Controlá el acceso a tu cuenta en este dispositivo.</p></div>
+                    </div>
+                    <div className="profile-detail-row"><span>Cuenta</span><strong>{authUser.email}</strong></div>
+                    <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}>
+                      <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
+                    </button>
+                  </section>
+                </div>
+              </section>
+            ) : (
+              <section className="profile-page profile-login-required">
+                <UserRound size={38} /><h1>Iniciá sesión para ver tu perfil</h1>
+                <p>Tu información personal y configuración están disponibles al ingresar a tu cuenta.</p>
+                <button type="button" className="generate-button" onClick={() => openAuthModal("login")}>Iniciar sesión</button>
+              </section>
+            )
+          )}
+
           {activePage === "history" && (
             <section className="qr-history-page">
               <div className="qr-history-heading">
@@ -2729,6 +3006,45 @@ function App() {
         </main>
       )}
 
+      {premiumInfoOpen && (
+        <div className="premium-info-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setPremiumInfoOpen(false);
+        }}>
+          <section className={`premium-info-modal ${authProfile?.role === "ceo" ? "identity-ceo" : isPremiumActive ? "identity-premium" : "identity-standard"}`} role="dialog" aria-modal="true" aria-labelledby="premium-info-title">
+            <button type="button" className="premium-info-close" onClick={() => setPremiumInfoOpen(false)} aria-label="Cerrar"><X size={19} /></button>
+            <div className="premium-info-mark"><QrCode size={30} /></div>
+            <span className="premium-info-eyebrow">FASTQR IDENTITY</span>
+            <h2 id="premium-info-title">
+              {authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Tu experiencia Premium" : "Descubrí FastQR Premium"}
+            </h2>
+            <p className="premium-info-description">
+              {authProfile?.role === "ceo"
+                ? "Acceso de administración y control de la plataforma."
+                : isPremiumActive
+                  ? "Tu cuenta tiene acceso a las herramientas y opciones avanzadas de FastQR."
+                  : "Llevá tus códigos QR un paso más allá con herramientas avanzadas de personalización."}
+            </p>
+            <div className="premium-benefit-list">
+              <div><span className="premium-benefit-symbol"><Zap size={17} /></span><span><strong>Degradados personalizados</strong><small>Combiná colores y estilos para crear QR únicos.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
+              <div><span className="premium-benefit-symbol"><ImagePlus size={17} /></span><span><strong>Logotipo en el centro</strong><small>Incorporá tu marca a tus códigos QR.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
+              <div><span className="premium-benefit-symbol"><Download size={17} /></span><span><strong>Exportación avanzada</strong><small>Resolución de 2048 px y fondo transparente.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
+            </div>
+            {authProfile?.role === "ceo" ? (
+              <p className="premium-info-footnote">La cuenta CEO mantiene sus privilegios administrativos y no requiere una suscripción Premium.</p>
+            ) : isPremiumActive ? (
+              <p className="premium-info-footnote">Tu acceso Premium está activo. Podés utilizar las funciones habilitadas en el editor.</p>
+            ) : (
+              <>
+                <div className="premium-info-price"><strong>USD 5</strong><span>por mes · suscripción mensual</span></div>
+                <div className="premium-info-price secondary-price"><strong>USD 5</strong><span>por 30 días · pago único</span></div>
+                <p className="premium-info-footnote">El importe se convierte a pesos argentinos según dólar MEP vendedor. La contratación estará disponible próximamente.</p>
+                <button type="button" className="premium-info-cta" onClick={() => setPremiumInfoOpen(false)}>Seguir con el plan Estándar</button>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
       <footer className="footer footer-expanded" aria-label="Pie de página">
         <div className="footer-main">
           <div className="footer-brand-block">
@@ -2746,7 +3062,7 @@ function App() {
               <button type="button" onClick={() => navigateToPage("home")}>Generador QR</button>
               <button type="button" onClick={() => navigateToPage("history")}>Mis QR</button>
               <button type="button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 100); }}>Premium</button>
-              <button type="button" onClick={() => openAuthModal(authUser ? "account" : "login")}>
+              <button type="button" onClick={() => authUser ? navigateToPage("profile") : openAuthModal("login")}>
                 {authUser ? "Mi cuenta" : "Ingresar"}
               </button>
             </div>
