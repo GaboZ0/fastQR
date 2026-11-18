@@ -352,6 +352,49 @@ function ColorEditor({
 function App() {
 
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [navigationClosing, setNavigationClosing] = useState(false);
+  const navigationWrapRef = useRef(null);
+  const navigationCloseTimerRef = useRef(null);
+
+  const closeNavigationMenu = () => {
+    if (!navigationOpen) return;
+    setNavigationOpen(false);
+    setNavigationClosing(true);
+    if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
+    navigationCloseTimerRef.current = window.setTimeout(() => {
+      setNavigationClosing(false);
+      navigationCloseTimerRef.current = null;
+    }, 190);
+  };
+
+  const toggleNavigationMenu = () => {
+    if (navigationOpen) {
+      closeNavigationMenu();
+      return;
+    }
+    if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
+    navigationCloseTimerRef.current = null;
+    setNavigationClosing(false);
+    setNavigationOpen(true);
+  };
+
+  useEffect(() => {
+    const handlePointerDown = (event) => {
+      if (navigationWrapRef.current && !navigationWrapRef.current.contains(event.target)) {
+        closeNavigationMenu();
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") closeNavigationMenu();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+      if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
+    };
+  }, [navigationOpen]);
   const [activePage, setActivePage] = useState("home");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -1706,7 +1749,7 @@ function App() {
 
   const navigateToPage = (page) => {
     setActivePage(page);
-    setNavigationOpen(false);
+    closeNavigationMenu();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -1760,7 +1803,7 @@ function App() {
             </button>
           )}
 
-          <div className="navigation-menu-wrap">
+          <div className="navigation-menu-wrap" ref={navigationWrapRef}>
 
             <button
 
@@ -1768,7 +1811,7 @@ function App() {
 
               className={`navigation-toggle ${navigationOpen ? "active" : ""}`}
 
-              onClick={() => setNavigationOpen((open) => !open)}
+              onClick={toggleNavigationMenu}
 
               aria-expanded={navigationOpen}
 
@@ -1795,9 +1838,9 @@ function App() {
 
             </button>
 
-            {navigationOpen && (
+            {(navigationOpen || navigationClosing) && (
 
-              <div className="navigation-panel" id="navigation-panel">
+              <div className={`navigation-panel ${navigationClosing ? "closing" : ""}`} id="navigation-panel" aria-hidden={navigationClosing}>
 
                 <button
                   type="button"
@@ -1807,7 +1850,7 @@ function App() {
                       navigateToPage("profile");
                     } else {
                       openAuthModal("login");
-                      setNavigationOpen(false);
+                      closeNavigationMenu();
                     }
                   }}
                 >

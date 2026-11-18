@@ -2992,7 +2992,18 @@ body {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 14px 36px rgba(0, 0, 0, .14);
-  animation: navigationPanelIn .16s ease-out;
+  animation: navigationPanelIn .19s cubic-bezier(.2, .75, .25, 1) both;
+  transform-origin: top right;
+  will-change: opacity, transform;
+}
+
+.navigation-panel.closing {
+  pointer-events: none;
+  animation: navigationPanelOut .18s cubic-bezier(.4, 0, 1, 1) both;
+}
+
+.navigation-panel.closing button {
+  pointer-events: none;
 }
 
 .navigation-panel-title {
@@ -3004,8 +3015,18 @@ body {
 }
 
 @keyframes navigationPanelIn {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-7px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes navigationPanelOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-5px) scale(.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-panel,
+  .navigation-panel.closing { animation-duration: .01ms; }
 }
 
 @media (max-width: 480px) {
