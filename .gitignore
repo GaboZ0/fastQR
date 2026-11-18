@@ -38,3 +38,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase local CLI state (project-specific)
+supabase/.temp/

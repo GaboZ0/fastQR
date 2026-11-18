@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
+import ShortenerPage from "./components/ShortenerPage";
 
 import {
 
@@ -1568,10 +1569,28 @@ function App() {
                 <button
                   type="button"
                   className="navigation-account-item"
+                  onClick={() => navigateToPage("home")}
+                >
+                  <QrCode size={17} />
+                  <span>Generador QR</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="navigation-account-item"
                   onClick={() => { navigateToPage("history"); setNavigationOpen(false); }}
                 >
                   <History size={17} />
                   <span>Mis QR</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="navigation-account-item"
+                  onClick={() => navigateToPage("shortener")}
+                >
+                  <Link size={17} />
+                  <span>Acortador de enlaces</span>
                 </button>
 
                 {["ceo", "admin"].includes(authProfile?.role) && (
@@ -2488,6 +2507,20 @@ function App() {
                 <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
               </section>
             )
+          )}
+
+          {activePage === "shortener" && (
+            <ShortenerPage
+              user={authUser}
+              onRequireAuth={() => openAuthModal("login")}
+              onCreateQr={(shortUrl) => {
+                setQrType("url");
+                setContent(shortUrl);
+                setGenerated(false);
+                setError("");
+                navigateToPage("home");
+              }}
+            />
           )}
 
           {activePage === "history" && (
