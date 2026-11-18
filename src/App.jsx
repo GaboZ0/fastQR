@@ -702,6 +702,8 @@ function App() {
       return;
     }
     setAuthProfile(null);
+    setQrResolution(1024);
+    setTransparentBackground(false);
     setAuthMode("login");
     setAuthMessage("Cerraste sesión correctamente.");
   };
@@ -850,6 +852,22 @@ function App() {
 
   const [generated, setGenerated] = useState(false);
 
+  // Calidad de salida del QR. La vista previa se adapta visualmente al espacio disponible.
+  const [qrResolution, setQrResolution] = useState(1024);
+  const [transparentBackground, setTransparentBackground] = useState(false);
+
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setCurrentTime(Date.now()), 30000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  const isPremiumActive =
+    (authProfile?.plan === "premium" &&
+      (!authProfile?.premium_until || new Date(authProfile.premium_until).getTime() > currentTime)) ||
+    ["ceo", "admin"].includes(authProfile?.role);
+
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
@@ -901,26 +919,17 @@ function App() {
 
         : { color, gradient: undefined };
 
-    const backgroundOptions =
-
-      backgroundMode === "gradient"
-
+    const backgroundOptions = transparentBackground
+      ? { color: "rgba(0, 0, 0, 0)", gradient: undefined }
+      : backgroundMode === "gradient"
         ? {
-
             gradient: createGradient(
-
               backgroundGradientType,
-
               backgroundGradientColor1,
-
               backgroundGradientColor2,
-
               backgroundGradientRotation
-
             )
-
           }
-
         : { color: backgroundColor, gradient: undefined };
 
     return {
@@ -974,6 +983,7 @@ function App() {
     backgroundGradientColor2,
     backgroundGradientRotation,
     backgroundColor,
+    transparentBackground,
     dotStyle,
     cornerSquareStyle,
     cornerDotStyle,
@@ -987,9 +997,9 @@ function App() {
 
     const qr = new QRCodeStyling({
 
-      width: 260,
+      width: 1024,
 
-      height: 260,
+      height: 1024,
 
       type: "canvas",
 
@@ -1089,8 +1099,13 @@ function App() {
     if (!generated || !qrCodeRef.current) return;
 
     smallDotsRef.current = dotStyle === "small-dots";
-    qrCodeRef.current.update(getDesignOptions());
-  }, [generated, dotStyle, getDesignOptions]);
+    qrCodeRef.current.update({
+      width: qrResolution,
+      height: qrResolution,
+      ...getDesignOptions()
+    });
+  }, [generated, dotStyle, getDesignOptions, qrResolution]);
+
 
 
   const types = [
@@ -1231,11 +1246,10 @@ function App() {
       smallDotsRef.current = dotStyle === "small-dots";
 
       qrCodeRef.current.update({
-
+        width: qrResolution,
+        height: qrResolution,
         data,
-
         ...getDesignOptions()
-
       });
 
       setGenerated(true);
@@ -1357,17 +1371,26 @@ function App() {
   };
 
   const downloadQR = () => {
-
     if (!generated || !qrCodeRef.current) return;
 
-    qrCodeRef.current.download({
+    // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
+    const allowedResolution = isPremiumActive ? 2048 : 1024;
+    const exportResolution = Math.min(qrResolution, allowedResolution);
+    const exportTransparent = isPremiumActive && transparentBackground;
 
-      name: "FastQR",
-
-      extension: "png"
-
+    qrCodeRef.current.update({
+      width: exportResolution,
+      height: exportResolution,
+      ...getDesignOptions(),
+      backgroundOptions: exportTransparent
+        ? { color: "rgba(0, 0, 0, 0)", gradient: undefined }
+        : getDesignOptions().backgroundOptions
     });
 
+    qrCodeRef.current.download({
+      name: "FastQR",
+      extension: "png"
+    });
   };
 
   const updateContent = (value) => {
@@ -1495,13 +1518,12 @@ function App() {
 
         <div className="header-actions">
 
-          <a href="#premium" className="premium-link">
-
-            <Crown size={16} />
-
-            Premium
-
-          </a>
+          {isPremiumActive && (
+            <a href="#premium" className="premium-link">
+              <Crown size={16} />
+              Premium
+            </a>
+          )}
 
           <div className="navigation-menu-wrap">
 
@@ -1764,7 +1786,7 @@ function App() {
 
               <h2>Personalizá tu QR</h2>
 
-              <span className="free-label">GRATIS</span>
+              <span className="free-label">ESTANDAR</span>
 
             </div>
 
@@ -1929,6 +1951,49 @@ function App() {
               }}
 
             />
+
+            <section className="qr-quality-settings" aria-labelledby="qr-quality-title">
+              <div className="qr-quality-heading">
+                <div>
+                  <h3 id="qr-quality-title">Calidad de descarga</h3>
+                  <p>La previsualización se actualiza con la resolución elegida.</p>
+                </div>
+                <span className={`qr-plan-pill ${isPremiumActive ? "premium" : "standard"}`}>
+                  {isPremiumActive ? "Premium" : "Estándar"}
+                </span>
+              </div>
+
+              <label className="qr-quality-field" htmlFor="qr-resolution">
+                Resolución del código QR
+                <select
+                  id="qr-resolution"
+                  value={qrResolution}
+                  onChange={(event) => {
+                    const nextResolution = Number(event.target.value);
+                    if (nextResolution === 2048 && !isPremiumActive) return;
+                    setQrResolution(nextResolution);
+                  }}
+                >
+                  <option value={1024}>1024 × 1024 px · Estándar</option>
+                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px · Premium</option>
+                </select>
+              </label>
+
+              <label className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={transparentBackground}
+                  disabled={!isPremiumActive}
+                  onChange={(event) => setTransparentBackground(event.target.checked)}
+                />
+                <span>
+                  <strong>PNG con fondo transparente</strong>
+                  <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
+                </span>
+                {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
+              </label>
+              <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
+            </section>
 
             <section className="logo-settings" aria-labelledby="logo-settings-title">
               <div className="logo-settings-heading">
@@ -2121,7 +2186,7 @@ function App() {
 
             <span className="preview-label">VISTA PREVIA</span>
 
-            <div className="qr-frame">
+            <div className={`qr-frame ${transparentBackground ? "transparent-preview" : ""}`}>
 
               {loading && (
 
@@ -2544,7 +2609,7 @@ function App() {
 
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} FastQR. Todos los derechos reservados.</span>
-          <span className="footer-made">Hecho para crear, compartir y conectar.</span>
+          <span className="footer-made">Creado por Gabriel Arrieta · Hecho para crear, compartir y conectar.</span>
         </div>
       </footer>
 

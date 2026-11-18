@@ -3513,3 +3513,89 @@ body {
 .admin-suspension-action.reactivate:hover { background: #d1fae5; }
 .admin-suspension-action:disabled, .admin-role-action:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 700px) { .admin-user-actions { min-width: 140px; flex-direction: column; align-items: stretch; } }
+
+
+/* CALIDAD DE EXPORTACION DEL QR */
+.qr-quality-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.qr-quality-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.qr-quality-heading h3 { margin: 0; color: var(--text); font-size: 13px; font-weight: 750; }
+.qr-quality-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.qr-plan-pill, .qr-locked-label {
+  flex: 0 0 auto; padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 750;
+}
+.qr-plan-pill.standard { color: #166534; background: #dcfce7; }
+.qr-plan-pill.premium { color: #7e22ce; background: #f3e8ff; }
+.qr-quality-field { display: flex; flex-direction: column; gap: 7px; color: var(--text); font-size: 11px; font-weight: 700; }
+.qr-quality-field select {
+  width: 100%; min-height: 40px; padding: 0 11px; border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); background: var(--surface); font: inherit; font-size: 12px;
+}
+.qr-transparent-option {
+  display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer;
+}
+/* El checkbox necesita una regla más específica que los inputs generales del editor. */
+.editor .qr-transparent-option {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+}
+.editor .qr-transparent-option input[type="checkbox"] {
+  display: block;
+  box-sizing: border-box;
+  width: 16px;
+  min-width: 16px;
+  max-width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex: 0 0 16px;
+  accent-color: var(--primary);
+}
+.editor .qr-transparent-option > span:nth-of-type(1) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.editor .qr-transparent-option strong,
+.editor .qr-transparent-option small {
+  display: block;
+  max-width: 100%;
+  line-height: 1.4;
+}
+.qr-transparent-option > span:nth-of-type(1) { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.qr-transparent-option strong { color: var(--text); font-size: 11px; }
+.qr-transparent-option small { color: var(--muted); font-size: 10px; }
+.qr-transparent-option.locked { cursor: not-allowed; opacity: .72; }
+.qr-locked-label { color: #7e22ce; background: #f3e8ff; }
+.qr-quality-note { margin: -3px 0 0; color: var(--muted); font-size: 10px; }
+:root[data-theme="dark"] .qr-plan-pill.standard { color: #bbf7d0; background: rgba(22, 101, 52, .28); }
+:root[data-theme="dark"] .qr-plan-pill.premium,
+:root[data-theme="dark"] .qr-locked-label { color: #e9d5ff; background: rgba(126, 34, 206, .25); }
+
+.qr-frame.transparent-preview {
+  background-color: #ffffff;
+  background-image: linear-gradient(45deg, #e5e5e5 25%, transparent 25%),
+    linear-gradient(-45deg, #e5e5e5 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e5e5 75%),
+    linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
