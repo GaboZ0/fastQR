@@ -465,6 +465,10 @@ function App() {
   const [grantBusy, setGrantBusy] = useState(false);
   const [grantError, setGrantError] = useState("");
   const [grantNotice, setGrantNotice] = useState("");
+  const [removeDays, setRemoveDays] = useState("1");
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [removeError, setRemoveError] = useState("");
+  const [removeNotice, setRemoveNotice] = useState("");
   const [premiumGrants, setPremiumGrants] = useState([]);
   const [premiumGrantsLoading, setPremiumGrantsLoading] = useState(false);
   const [premiumGrantsTotal, setPremiumGrantsTotal] = useState(0);
@@ -763,6 +767,41 @@ function App() {
       setGrantError(error.message || "No se pudieron conceder los días Premium.");
     } finally {
       setGrantBusy(false);
+    }
+  };
+
+  const removePremiumDays = async (event) => {
+    event.preventDefault();
+    if (authProfile?.role !== "ceo") return;
+    const days = Number(removeDays);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      setRemoveError("Ingresá una cantidad entera entre 1 y 3650 días.");
+      return;
+    }
+    if (!grantEmail.trim()) {
+      setRemoveError("Ingresá el correo de la cuenta destinataria.");
+      return;
+    }
+    if (!window.confirm(`¿Quitar ${days} días Premium a ${grantEmail.trim()}? Esta acción adelantará el vencimiento y, si corresponde, quitará el plan Premium.`)) return;
+    setRemoveBusy(true);
+    setRemoveError("");
+    setRemoveNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action: "remove_premium_days", email: grantEmail.trim(), days }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudieron quitar los días Premium.");
+      const newUntil = data.adjustment?.premium_until;
+      setRemoveNotice(newUntil && new Date(newUntil).getTime() > Date.now()
+        ? `Se quitaron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. Nuevo vencimiento: ${new Date(newUntil).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}.`
+        : `Se quitaron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. La cuenta quedó en el plan Estándar.`);
+      if (data.warning) setRemoveNotice((current) => `${current} ${data.warning}`);
+      await Promise.all([loadAdminPanel(), loadAuditLogs()]);
+    } catch (error) {
+      setRemoveError(error.message || "No se pudieron quitar los días Premium.");
+    } finally {
+      setRemoveBusy(false);
     }
   };
 
@@ -2918,6 +2957,21 @@ function App() {
                       </label>
                       <button type="submit" className="admin-grant-button" disabled={grantBusy}>
                         {grantBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Concediendo...</> : <><Crown size={16} /> Conceder Premium</>}
+                      </button>
+                    </form>
+                    <div className="admin-grants-history-heading" style={{ marginTop: "1.5rem" }}>
+                      <h3>Quitar días Premium</h3>
+                    </div>
+                    <p>Adelanta la fecha de vencimiento. Si se agotan los días vigentes, la cuenta vuelve al plan Estándar. No cancela suscripciones ni modifica pagos de Mercado Pago.</p>
+                    {removeError && <p className="admin-feedback error" role="alert">{removeError}</p>}
+                    {removeNotice && <p className="admin-feedback success" role="status">{removeNotice}</p>}
+                    <form className="admin-grant-form" onSubmit={removePremiumDays}>
+                      <label>
+                        Cantidad de días a quitar
+                        <input type="number" min="1" max="3650" step="1" value={removeDays} onChange={(event) => setRemoveDays(event.target.value)} required />
+                      </label>
+                      <button type="submit" className="admin-grant-button" disabled={removeBusy || grantBusy}>
+                        {removeBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Quitando...</> : <>Quitar días Premium</>}
                       </button>
                     </form>
                     <div className="admin-grants-history-heading">
