@@ -4,7 +4,7 @@ const MP_API = "https://api.mercadopago.com";
 const USD_PRICE = 5;
 // Precio temporal de producción limitado a la cuenta confirmada por el usuario.
 const TEMPORARY_TEST_EMAIL = "arrietagabriel91@gmail.com";
-const TEMPORARY_TEST_AMOUNT_ARS = 100;
+const TEMPORARY_TEST_AMOUNT_ARS = 1000;
 
 type ProviderEnvironment = "test" | "production";
 
