@@ -101,6 +101,68 @@ export default {
           return jsonResponse({ success: true, grant, target: targetProfile });
         }
 
+        if (action === "remove_premium_days") {
+          if (callerProfile.role !== "ceo") {
+            return jsonResponse({ success: false, error: "Solo el CEO puede quitar días Premium." }, 403);
+          }
+
+          const email = String(body.email ?? "").trim().toLowerCase();
+          const days = Number(body.days);
+          if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return jsonResponse({ success: false, error: "Ingresá un correo electrónico válido." }, 400);
+          }
+          if (!Number.isInteger(days) || days < 1 || days > 3650) {
+            return jsonResponse({ success: false, error: "La cantidad de días debe ser un número entero entre 1 y 3650." }, 400);
+          }
+
+          const { data: targetProfile, error: targetError } = await ctx.supabaseAdmin
+            .from("profiles")
+            .select("id, email, full_name, role, plan, premium_until")
+            .ilike("email", email)
+            .maybeSingle();
+          if (targetError || !targetProfile) {
+            return jsonResponse({ success: false, error: "No se encontró una cuenta registrada con ese correo." }, 404);
+          }
+          if (targetProfile.role === "ceo") {
+            return jsonResponse({ success: false, error: "No se pueden modificar los días Premium de la cuenta CEO." }, 403);
+          }
+          if (targetProfile.plan !== "premium" || !targetProfile.premium_until || new Date(targetProfile.premium_until).getTime() <= Date.now()) {
+            return jsonResponse({ success: false, error: "La cuenta seleccionada no tiene Premium vigente para descontar." }, 409);
+          }
+
+          const { data: adjustment, error: adjustmentError } = await ctx.supabaseAdmin.rpc("remove_premium_days", {
+            p_actor_user_id: userId,
+            p_target_user_id: targetProfile.id,
+            p_days: days
+          });
+          if (adjustmentError || !adjustment) {
+            console.error("Error al quitar días Premium:", adjustmentError);
+            return jsonResponse({ success: false, error: adjustmentError?.message || "No se pudieron quitar los días Premium." }, 500);
+          }
+
+          const { error: auditError } = await ctx.supabaseAdmin
+            .from("admin_audit_logs")
+            .insert({
+              actor_user_id: userId,
+              target_user_id: targetProfile.id,
+              action: "remove_premium_days",
+              details: {
+                days_removed: days,
+                previous_premium_until: adjustment.previous_premium_until,
+                new_premium_until: adjustment.premium_until,
+                target_email: targetProfile.email
+              }
+            });
+
+          return jsonResponse({
+            success: true,
+            adjustment,
+            target: targetProfile,
+            auditLogged: !auditError,
+            warning: auditError ? "Los días se quitaron, pero no se pudo guardar el registro de auditoría." : undefined
+          });
+        }
+
         if (action === "list_premium_grants") {
           if (callerProfile.role !== "ceo") {
             return jsonResponse({ success: false, error: "Solo el CEO puede consultar las concesiones Premium." }, 403);
