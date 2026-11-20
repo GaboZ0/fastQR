@@ -420,6 +420,11 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [authUser, setAuthUser] = useState(null);
   const [authProfile, setAuthProfile] = useState(null);
+  const [subscriptionInfo, setSubscriptionInfo] = useState(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState("");
+  const [subscriptionNotice, setSubscriptionNotice] = useState("");
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -523,6 +528,149 @@ function App() {
   useEffect(() => {
     setProfileName(authProfile?.full_name || authUser?.user_metadata?.full_name || "");
   }, [authProfile, authUser]);
+
+  const refreshAuthProfile = useCallback(async () => {
+    if (!authUser?.id) return;
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, email, full_name, plan, role, premium_until, is_suspended")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (error) {
+      console.error("Error actualizando el perfil:", error);
+      return;
+    }
+    setAuthProfile(data ?? null);
+  }, [authUser]);
+
+  const loadSubscriptionStatus = useCallback(async () => {
+    if (!authUser?.id) {
+      setSubscriptionInfo(null);
+      return;
+    }
+    setSubscriptionLoading(true);
+    setSubscriptionError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("mp-cancel-subscription", {
+        body: { action: "status" },
+      });
+      if (error || !data?.success) {
+        console.error("Error consultando suscripción:", error || data);
+        setSubscriptionError(data?.error || "No se pudo consultar el estado de la suscripción.");
+        return;
+      }
+      setSubscriptionInfo(data.subscription ?? null);
+    } catch (error) {
+      console.error("Error consultando suscripción:", error);
+      setSubscriptionError("No se pudo consultar el estado de la suscripción.");
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  }, [authUser]);
+
+  useEffect(() => {
+    if (!authUser?.id) {
+      setSubscriptionInfo(null);
+      return;
+    }
+    loadSubscriptionStatus();
+  }, [authUser, loadSubscriptionStatus]);
+
+  // Mercado Pago vuelve a estas rutas. La confirmación real siempre llega por webhook;
+  // al regresar solo refrescamos los datos del perfil y la suscripción.
+  useEffect(() => {
+    if (!authUser?.id || !window.location.pathname.startsWith("/premium/")) return;
+    refreshAuthProfile();
+  }, [authUser, refreshAuthProfile]);
+
+  const startPremiumCheckout = async (kind) => {
+    if (!authUser) {
+      setPremiumInfoOpen(false);
+      openAuthModal("login");
+      notify("Iniciá sesión para contratar FastQR Premium.", "info");
+      return;
+    }
+    if (authProfile?.is_suspended) {
+      notify("Tu cuenta está suspendida y no puede contratar Premium.", "error");
+      return;
+    }
+    if (subscriptionBusy) return;
+    setSubscriptionBusy(true);
+    setSubscriptionError("");
+    try {
+      const functionName = kind === "subscription" ? "mp-create-subscription" : "mp-create-payment";
+
+      // Obtener la sesión vigente y enviar explícitamente el JWT del usuario.
+      // La Edge Function usa withSupabase({ auth: "user" }) y necesita este header.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (sessionError || !accessToken) {
+        const message = "Tu sesión no está disponible o venció. Cerrá sesión, volvé a ingresar e intentá nuevamente.";
+        console.error("No se pudo obtener la sesión para iniciar el checkout:", sessionError);
+        setSubscriptionError(message);
+        notify(message, "error");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke(functionName, {
+        body: {},
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      if (error || !data?.success || !data?.checkout_url) {
+        console.error(`Error invocando ${functionName}:`, error || data);
+        let message = data?.error || error?.message || "No se pudo iniciar el pago.";
+        if (error?.name === "FunctionsFetchError" || /Failed to send a request to the Edge Function/i.test(message)) {
+          message = `No se pudo conectar con el servicio de pagos (${functionName}). Verificá que la Edge Function esté desplegada en el proyecto Supabase correcto y que la sesión siga activa. No se realizó ningún cobro.`;
+        } else if (error?.name === "FunctionsRelayError") {
+          message = `Supabase no pudo procesar la solicitud a ${functionName}. Revisá los registros de la función. No se realizó ningún cobro.`;
+        }
+        setSubscriptionError(message);
+        notify(message, "error");
+        return;
+      }
+      window.location.assign(data.checkout_url);
+    } catch (error) {
+      console.error("Error iniciando checkout Premium:", error);
+      const message = "Ocurrió un error al conectar con Mercado Pago. Intentá nuevamente.";
+      setSubscriptionError(message);
+      notify(message, "error");
+    } finally {
+      setSubscriptionBusy(false);
+    }
+  };
+
+  const cancelPremiumSubscription = async () => {
+    if (!window.confirm("¿Querés cancelar la renovación automática? Vas a conservar Premium hasta el final del período que ya pagaste.")) return;
+    if (subscriptionBusy) return;
+    setSubscriptionBusy(true);
+    setSubscriptionError("");
+    setSubscriptionNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("mp-cancel-subscription", {
+        body: { action: "cancel" },
+      });
+      if (error || !data?.success) {
+        const message = data?.error || error?.message || "No se pudo cancelar la renovación.";
+        setSubscriptionError(message);
+        notify(message, "error");
+        return;
+      }
+      setSubscriptionNotice(data.message || "La renovación automática fue cancelada.");
+      notify("Renovación automática cancelada.", "success");
+      await loadSubscriptionStatus();
+      await refreshAuthProfile();
+    } catch (error) {
+      console.error("Error cancelando Premium:", error);
+      const message = "Ocurrió un error al cancelar la renovación.";
+      setSubscriptionError(message);
+      notify(message, "error");
+    } finally {
+      setSubscriptionBusy(false);
+    }
+  };
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
@@ -2921,7 +3069,45 @@ function App() {
                         <strong>{new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong>
                       </div>
                     )}
-                    <p className="profile-muted-note">La información de pagos, renovación y cancelación estará disponible cuando se habilite la gestión de suscripciones.</p>
+                    {subscriptionLoading ? (
+                      <p className="profile-muted-note">Consultando información de suscripción...</p>
+                    ) : subscriptionInfo ? (
+                      <div className="profile-subscription-details">
+                        <div className="profile-detail-row">
+                          <span>Suscripción mensual</span>
+                          <strong>{subscriptionInfo.cancel_at_period_end || subscriptionInfo.status === "cancelled" ? "Cancelada" : subscriptionInfo.status === "active" || subscriptionInfo.status === "authorized" ? "Activa" : subscriptionInfo.status === "pending" ? "Pendiente" : subscriptionInfo.status === "past_due" ? "Pago pendiente" : subscriptionInfo.status}</strong>
+                        </div>
+                        {subscriptionInfo.current_period_end && (
+                          <div className="profile-detail-row">
+                            <span>{subscriptionInfo.cancel_at_period_end || subscriptionInfo.status === "cancelled" ? "Acceso Premium hasta" : "Próximo vencimiento del período"}</span>
+                            <strong>{new Date(subscriptionInfo.current_period_end).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong>
+                          </div>
+                        )}
+                        {subscriptionInfo.next_payment_date && !subscriptionInfo.cancel_at_period_end && (
+                          <div className="profile-detail-row">
+                            <span>Próximo cobro estimado</span>
+                            <strong>{new Date(subscriptionInfo.next_payment_date).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong>
+                          </div>
+                        )}
+                        {subscriptionInfo.current_amount_ars != null && (
+                          <div className="profile-detail-row">
+                            <span>Importe mensual registrado</span>
+                            <strong>{Number(subscriptionInfo.current_amount_ars).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong>
+                          </div>
+                        )}
+                        {subscriptionInfo.cancel_at_period_end || subscriptionInfo.status === "cancelled" ? (
+                          <p className="profile-feedback success" role="status">La renovación automática está cancelada. Conservás el acceso hasta el final del período abonado.</p>
+                        ) : ["active", "authorized", "past_due", "pending"].includes(subscriptionInfo.status) && subscriptionInfo.provider_subscription_id !== null ? (
+                          <button type="button" className="profile-secondary-button profile-cancel-subscription" onClick={cancelPremiumSubscription} disabled={subscriptionBusy}>
+                            {subscriptionBusy ? "Procesando..." : "Cancelar renovación automática"}
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p className="profile-muted-note">No tenés una suscripción mensual registrada. El pago único de 30 días no genera renovación automática.</p>
+                    )}
+                    {subscriptionError && <p className="profile-feedback error" role="alert">{subscriptionError}</p>}
+                    {subscriptionNotice && <p className="profile-feedback success" role="status">{subscriptionNotice}</p>}
                     {!isPremiumActive && (
                       <button type="button" className="profile-secondary-button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 120); }}>
                         Conocer Premium <Crown size={16} />
@@ -3054,8 +3240,8 @@ function App() {
               <h2>1. Sobre FastQR</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
               <h2>2. Uso permitido</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
               <h2>3. Cuentas</h2><p>Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.</p>
-              <h2>4. Plan gratuito y Premium</h2><p>FastQR ofrece actualmente funciones gratuitas. Las funciones, precios, duración, renovación y condiciones del plan Premium se informarán antes de habilitar una compra. Hasta que la contratación esté disponible, las referencias a Premium son informativas y no constituyen una oferta de suscripción activa.</p>
-              <h2>5. Pagos y cancelaciones</h2><p>El medio de pago previsto para Premium es Mercado Pago. La integración no se considera activa por el solo hecho de mencionarse aquí. Cuando se habilite, se informarán precio final, moneda, periodicidad, impuestos, renovación y procedimiento de cancelación antes de confirmar el pago. Las operaciones también estarán sujetas a las condiciones del proveedor de pagos.</p>
+              <h2>4. Plan gratuito y Premium</h2><p>FastQR ofrece un plan gratuito y un plan Premium con herramientas avanzadas. Premium puede contratarse mediante una suscripción mensual de USD 5 o mediante un pago único de USD 5 que habilita 30 días de acceso. El importe se convierte a pesos argentinos tomando como referencia la cotización del dólar MEP vendedor consultada al iniciar la operación. El importe final en pesos se muestra antes de continuar al checkout de Mercado Pago.</p>
+              <h2>5. Pagos, renovación y cancelaciones</h2><p>Los pagos se procesan mediante Mercado Pago y la habilitación de Premium se realiza una vez que FastQR verifica la aprobación del pago. La suscripción mensual se renueva automáticamente según la periodicidad indicada durante la contratación. El usuario puede cancelar la renovación automática desde su cuenta; la cancelación detiene futuros cobros y conserva el acceso hasta el final del período ya abonado. El pago único de 30 días no se renueva automáticamente. Las operaciones también están sujetas a las condiciones de Mercado Pago.</p>
               <h2>6. Disponibilidad y cambios</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
               <h2>7. Propiedad intelectual</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
               <h2>8. Responsabilidad</h2><p>Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.</p>
@@ -3111,10 +3297,21 @@ function App() {
               <p className="premium-info-footnote">Tu acceso Premium está activo. Podés utilizar las funciones habilitadas en el editor.</p>
             ) : (
               <>
-                <div className="premium-info-price"><strong>USD 5</strong><span>por mes · suscripción mensual</span></div>
-                <div className="premium-info-price secondary-price"><strong>USD 5</strong><span>por 30 días · pago único</span></div>
-                <p className="premium-info-footnote">El importe se convierte a pesos argentinos según dólar MEP vendedor. La contratación estará disponible próximamente.</p>
-                <button type="button" className="premium-info-cta" onClick={() => setPremiumInfoOpen(false)}>Seguir con el plan Estándar</button>
+                <div className="premium-checkout-options" aria-label="Elegí cómo contratar Premium">
+                  <button type="button" className="premium-checkout-option premium-checkout-monthly" onClick={() => startPremiumCheckout("subscription")} disabled={subscriptionBusy}>
+                    <span className="premium-checkout-option-top"><strong>USD 5</strong><span className="premium-checkout-period">/ mes</span><span className="premium-checkout-tag">Renovación automática</span></span>
+                    <span className="premium-checkout-option-description">Suscripción mensual. Se renueva cada mes y podés cancelar la renovación cuando quieras.</span>
+                    <span className="premium-checkout-option-action">{subscriptionBusy ? "Conectando con Mercado Pago…" : "Elegir suscripción mensual"}<ChevronRight size={16} /></span>
+                  </button>
+                  <button type="button" className="premium-checkout-option premium-checkout-onetime" onClick={() => startPremiumCheckout("one_time")} disabled={subscriptionBusy}>
+                    <span className="premium-checkout-option-top"><strong>USD 5</strong><span className="premium-checkout-period">/ 30 días</span><span className="premium-checkout-tag">Pago único</span></span>
+                    <span className="premium-checkout-option-description">Un solo pago para disfrutar Premium durante 30 días. No se renueva automáticamente.</span>
+                    <span className="premium-checkout-option-action">{subscriptionBusy ? "Conectando con Mercado Pago…" : "Elegir pago único"}<ChevronRight size={16} /></span>
+                  </button>
+                </div>
+                <p className="premium-info-footnote">El importe se convierte a pesos argentinos según el dólar MEP vendedor. Vas a conocer el monto final antes de confirmar el pago en Mercado Pago.</p>
+                {subscriptionError && <p className="profile-feedback error premium-checkout-error" role="alert">{subscriptionError}</p>}
+                <button type="button" className="premium-info-dismiss" onClick={() => setPremiumInfoOpen(false)}>Seguir con el plan Estándar</button>
               </>
             )}
           </section>

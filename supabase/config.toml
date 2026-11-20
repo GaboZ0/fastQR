@@ -449,3 +449,18 @@ entrypoint = "./functions/mp-webhook/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/mp-create-payment/index.ts"
+
+[functions.mp-create-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/mp-create-subscription/index.ts"
+
+[functions.mp-cancel-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/mp-cancel-subscription/index.ts"
+
+[functions.mp-reconcile-subscriptions]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/mp-reconcile-subscriptions/index.ts"

@@ -3,6 +3,10 @@
     {
       "source": "/s/:slug",
       "destination": "/api/redirect?slug=:slug"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }

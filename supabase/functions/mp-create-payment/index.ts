@@ -11,7 +11,7 @@ const PREMIUM_DAYS = 30;
 const PREFERENCE_VALIDITY_MINUTES = 30;
 
 const MP_API = "https://api.mercadopago.com";
-const FRONTEND_URL = "http://localhost:5173";
+const FRONTEND_URL = (Deno.env.get("FRONTEND_URL") || "https://fastqr.com.ar").replace(/\/$/, "");
 
 async function getExchangeRate() {
   const response = await fetch(
@@ -63,6 +63,7 @@ export default {
     { auth: "user" },
     async (req, ctx) => {
       let paymentId: string | null = null;
+      let preferenceRequestStarted = false;
 
       try {
         if (req.method !== "POST") {
@@ -85,7 +86,7 @@ export default {
         const { data: profile, error: profileError } =
           await ctx.supabaseAdmin
             .from("profiles")
-            .select("id, plan, is_suspended")
+            .select("id, plan, premium_until, is_suspended")
             .eq("id", userId)
             .maybeSingle();
 
@@ -105,10 +106,10 @@ export default {
           }, 403);
         }
 
-        if (profile.plan === "premium") {
+        if (profile.plan === "premium" && (!profile.premium_until || new Date(profile.premium_until).getTime() > Date.now())) {
           return jsonResponse({
             success: false,
-            error: "Tu cuenta ya tiene Premium.",
+            error: "Tu cuenta ya tiene Premium vigente.",
           }, 409);
         }
 
@@ -202,6 +203,10 @@ export default {
 
         paymentId = payment.id;
 
+        if (!FRONTEND_URL.startsWith("https://")) {
+          throw new Error("La URL pública de FastQR no está configurada de forma segura.");
+        }
+
         // Crear una preferencia con vencimiento de 30 minutos.
         const now = new Date();
         const expiration = new Date(
@@ -248,6 +253,11 @@ export default {
           },
         };
 
+        // Desde este punto, un timeout o corte de conexión deja incierto si
+        // Mercado Pago alcanzó a crear la preferencia. En ese caso conservamos
+        // el registro pending para impedir que el usuario genere otro intento
+        // inmediatamente y potencialmente duplique el checkout.
+        preferenceRequestStarted = true;
         const mpResponse = await fetch(
           `${MP_API}/checkout/preferences`,
           {
@@ -338,9 +348,10 @@ export default {
       } catch (error) {
         console.error("Error creando pago:", error);
 
-        // Si hubo un error después de crear el registro,
-        // intentar marcarlo como rechazado.
-        if (paymentId) {
+        // Antes de contactar a Mercado Pago podemos cerrar el registro fallido.
+        // Después de iniciar la petición no sabemos si MP creó la preferencia:
+        // conservar pending evita habilitar otro intento que pueda duplicarla.
+        if (paymentId && !preferenceRequestStarted) {
           const { error: cleanupError } = await ctx.supabaseAdmin
             .from("premium_payments")
             .update({
@@ -355,6 +366,11 @@ export default {
               cleanupError,
             );
           }
+        } else if (paymentId && preferenceRequestStarted) {
+          console.error(
+            "Se conserva el pago como pending porque no se pudo confirmar el resultado de la petición a Mercado Pago:",
+            paymentId,
+          );
         }
 
         return jsonResponse({
