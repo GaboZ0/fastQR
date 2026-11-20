@@ -2,6 +2,14 @@ import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
 const USD_PRICE = 5;
+
+type ProviderEnvironment = "test" | "production";
+
+function getProviderEnvironment(accessToken: string): ProviderEnvironment {
+  if (accessToken.startsWith("TEST-")) return "test";
+  if (accessToken.startsWith("APP_USR-")) return "production";
+  throw new Error("El token de Mercado Pago no permite identificar de forma segura el entorno.");
+}
 const jsonResponse = (body: Record<string, unknown>, status = 200) =>
   Response.json(body, { status });
 
@@ -73,6 +81,8 @@ export default {
         return jsonResponse({ success: false, error: "El servicio de pagos no está configurado." }, 500);
       }
 
+      const providerEnvironment = getProviderEnvironment(accessToken);
+
       const frontendUrl = (Deno.env.get("FRONTEND_URL") || "https://fastqr.com.ar").replace(/\/$/, "");
       if (!frontendUrl.startsWith("https://")) {
         return jsonResponse({ success: false, error: "La URL pública de FastQR no está configurada de forma segura." }, 500);
@@ -84,6 +94,7 @@ export default {
         .from("premium_subscriptions")
         .select("id, status, provider_subscription_id, current_amount_ars, reference_amount_usd, exchange_rate_ars, exchange_rate_source, exchange_rate_at, next_payment_date")
         .eq("user_id", userId)
+        .eq("provider_environment", providerEnvironment)
         .in("status", ["pending", "authorized", "active", "past_due", "paused"])
         .order("created_at", { ascending: false })
         .limit(1)
@@ -119,7 +130,9 @@ export default {
           });
           return jsonResponse({
             success: false,
-            error: "No pudimos verificar tu suscripción pendiente con Mercado Pago. No se creó otro cobro; intentá nuevamente más tarde.",
+            error: remoteResponse.status === 403
+              ? "Mercado Pago no autorizó consultar una suscripción anterior de este mismo entorno. No se creó otro cobro. Contactá al soporte para revisar el acceso de la cuenta de Mercado Pago."
+              : "No pudimos verificar tu suscripción pendiente con Mercado Pago. No se creó otro cobro; intentá nuevamente más tarde.",
           }, 502);
         }
 
@@ -212,6 +225,7 @@ export default {
         .insert({
           user_id: userId,
           provider: "mercadopago",
+          provider_environment: providerEnvironment,
           status: "pending",
           reference_amount_usd: USD_PRICE,
           exchange_rate_ars: exchange.rate,

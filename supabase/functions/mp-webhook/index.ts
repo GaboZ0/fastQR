@@ -2,6 +2,12 @@ import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
 
+function getProviderEnvironment(accessToken: string): "test" | "production" {
+  if (accessToken.startsWith("TEST-")) return "test";
+  if (accessToken.startsWith("APP_USR-")) return "production";
+  throw new Error("El token de Mercado Pago no permite identificar de forma segura el entorno.");
+}
+
 type JsonRecord = Record<string, any>;
 
 const jsonResponse = (body: JsonRecord, status = 200) =>
@@ -182,6 +188,7 @@ async function processSubscriptionPaymentByPaymentId(
 ) {
   // Los pagos de suscripción también llegan como eventos "payment".
   // Primero verificamos el pago directamente con Mercado Pago.
+  const providerEnvironment = getProviderEnvironment(accessToken);
   const payment = await mpGet(
     `/v1/payments/${encodeURIComponent(dataId)}`,
     accessToken,
@@ -210,6 +217,7 @@ async function processSubscriptionPaymentByPaymentId(
       .select("id, user_id, provider_subscription_id, current_amount_ars")
       .eq("id", externalReference)
       .eq("provider", "mercadopago")
+      .eq("provider_environment", providerEnvironment)
       .maybeSingle();
 
   if (subscriptionError) {
@@ -270,12 +278,14 @@ async function processSubscriptionPreapproval(
     `/preapproval/${encodeURIComponent(dataId)}`,
     accessToken,
   );
+  const providerEnvironment = getProviderEnvironment(accessToken);
 
   const localId = preapproval.external_reference;
   let query = ctx.supabaseAdmin
     .from("premium_subscriptions")
     .select("id, user_id, status, cancel_at_period_end")
-    .eq("provider", "mercadopago");
+    .eq("provider", "mercadopago")
+    .eq("provider_environment", providerEnvironment);
 
   if (typeof localId === "string" && localId) {
     query = query.eq("id", localId);
@@ -354,6 +364,7 @@ async function processAuthorizedSubscriptionPayment(
     `/authorized_payments/${encodeURIComponent(dataId)}`,
     accessToken,
   );
+  const providerEnvironment = getProviderEnvironment(accessToken);
 
   // Una factura programada no significa que el cobro esté aprobado.
   const providerPaymentId = invoice?.payment?.id;
@@ -397,6 +408,7 @@ async function processAuthorizedSubscriptionPayment(
       .from("premium_subscriptions")
       .select("id, user_id, provider_subscription_id, current_amount_ars")
       .eq("provider", "mercadopago")
+      .eq("provider_environment", providerEnvironment)
       .eq("provider_subscription_id", String(preapprovalId))
       .maybeSingle();
 

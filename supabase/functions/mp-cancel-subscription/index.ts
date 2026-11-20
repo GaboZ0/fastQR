@@ -1,6 +1,12 @@
 import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
+
+function getProviderEnvironment(accessToken: string): "test" | "production" {
+  if (accessToken.startsWith("TEST-")) return "test";
+  if (accessToken.startsWith("APP_USR-")) return "production";
+  throw new Error("El token de Mercado Pago no permite identificar de forma segura el entorno.");
+}
 const jsonResponse = (body: Record<string, unknown>, status = 200) =>
   Response.json(body, { status });
 
@@ -17,6 +23,10 @@ export default {
       const body = await req.json().catch(() => ({}));
       const action = body?.action === "status" ? "status" : "cancel";
 
+      const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
+      if (!accessToken) return jsonResponse({ success: false, error: "El servicio de pagos no está configurado." }, 500);
+      const providerEnvironment = getProviderEnvironment(accessToken);
+
       // La consulta se realiza con service_role dentro de la función; el cliente
       // nunca recibe permisos directos sobre premium_subscriptions.
       if (action === "status") {
@@ -25,6 +35,7 @@ export default {
           .select("status, provider_subscription_id, current_period_start, current_period_end, next_payment_date, cancel_at_period_end, current_amount_ars, reference_amount_usd, exchange_rate_ars, created_at")
           .eq("user_id", userId)
           .eq("provider", "mercadopago")
+          .eq("provider_environment", providerEnvironment)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -37,14 +48,12 @@ export default {
         return jsonResponse({ success: true, subscription: subscription ?? null });
       }
 
-      const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
-      if (!accessToken) return jsonResponse({ success: false, error: "El servicio de pagos no está configurado." }, 500);
-
       const { data: subscription, error: lookupError } = await ctx.supabaseAdmin
         .from("premium_subscriptions")
         .select("id, provider, provider_subscription_id, status, current_period_end, cancel_at_period_end")
         .eq("user_id", userId)
         .eq("provider", "mercadopago")
+        .eq("provider_environment", providerEnvironment)
         .in("status", ["authorized", "active", "past_due", "pending"])
         .order("created_at", { ascending: false })
         .limit(1)

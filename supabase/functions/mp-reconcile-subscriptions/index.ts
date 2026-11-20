@@ -3,6 +3,12 @@ import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
 
+function getProviderEnvironment(accessToken: string): "test" | "production" {
+  if (accessToken.startsWith("TEST-")) return "test";
+  if (accessToken.startsWith("APP_USR-")) return "production";
+  throw new Error("El token de Mercado Pago no permite identificar de forma segura el entorno.");
+}
+
 type JsonRecord = Record<string, any>;
 
 type Candidate = {
@@ -276,6 +282,7 @@ export default {
       }
 
       try {
+        const providerEnvironment = getProviderEnvironment(accessToken);
         const { data: subscriptions, error } =
           await ctx.supabaseAdmin
             .from("premium_subscriptions")
@@ -289,6 +296,7 @@ export default {
               next_payment_date
             `)
             .eq("provider", "mercadopago")
+            .eq("provider_environment", providerEnvironment)
             .eq("status", "active")
             .not("provider_subscription_id", "is", null)
             .not("last_payment_at", "is", null)
