@@ -2,6 +2,9 @@ import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
 const USD_PRICE = 5;
+// Precio temporal de producción limitado a la cuenta confirmada por el usuario.
+const TEMPORARY_TEST_EMAIL = "arrietagabriel91@gmail.com";
+const TEMPORARY_TEST_AMOUNT_ARS = 100;
 
 type ProviderEnvironment = "test" | "production";
 
@@ -82,6 +85,9 @@ export default {
       }
 
       const providerEnvironment = getProviderEnvironment(accessToken);
+      const isTemporaryTestPrice =
+        providerEnvironment === "production" &&
+        String(profile.email ?? "").trim().toLowerCase() === TEMPORARY_TEST_EMAIL;
 
       const frontendUrl = (Deno.env.get("FRONTEND_URL") || "https://fastqr.com.ar").replace(/\/$/, "");
       if (!frontendUrl.startsWith("https://")) {
@@ -217,7 +223,12 @@ export default {
       }
 
       const exchange = await getExchangeRate();
-      const amount = Math.round(USD_PRICE * exchange.rate * 100) / 100;
+      const amount = isTemporaryTestPrice
+        ? TEMPORARY_TEST_AMOUNT_ARS
+        : Math.round(USD_PRICE * exchange.rate * 100) / 100;
+      const referenceAmountUsd = isTemporaryTestPrice
+        ? Math.round((amount / exchange.rate) * 10000) / 10000
+        : USD_PRICE;
       if (!Number.isFinite(amount) || amount <= 0) throw new Error("El importe calculado no es válido.");
 
       const { data: subscription, error: insertError } = await ctx.supabaseAdmin
@@ -227,7 +238,7 @@ export default {
           provider: "mercadopago",
           provider_environment: providerEnvironment,
           status: "pending",
-          reference_amount_usd: USD_PRICE,
+          reference_amount_usd: referenceAmountUsd,
           exchange_rate_ars: exchange.rate,
           exchange_rate_source: exchange.source,
           exchange_rate_at: exchange.updatedAt,
@@ -300,10 +311,11 @@ export default {
         subscription_id: subscription.id,
         amount,
         currency: "ARS",
-        reference_amount_usd: USD_PRICE,
+        reference_amount_usd: referenceAmountUsd,
         exchange_rate: exchange.rate,
         exchange_rate_source: exchange.source,
         exchange_rate_at: exchange.updatedAt,
+        temporary_test_price: isTemporaryTestPrice,
       });
     } catch (error) {
       console.error("Error creando suscripción mensual:", error);

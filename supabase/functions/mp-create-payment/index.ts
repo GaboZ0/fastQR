@@ -8,6 +8,9 @@ const jsonResponse = (
 
 const USD_PRICE = 5;
 const PREMIUM_DAYS = 30;
+// Precio temporal de producción, limitado por correo verificado en el perfil del servidor.
+const TEMPORARY_TEST_EMAIL = "arrietagabriel91@gmail.com";
+const TEMPORARY_TEST_AMOUNT_ARS = 100;
 const PREFERENCE_VALIDITY_MINUTES = 30;
 
 const MP_API = "https://api.mercadopago.com";
@@ -86,7 +89,7 @@ export default {
         const { data: profile, error: profileError } =
           await ctx.supabaseAdmin
             .from("profiles")
-            .select("id, plan, premium_until, is_suspended")
+            .select("id, email, plan, premium_until, is_suspended")
             .eq("id", userId)
             .maybeSingle();
 
@@ -162,12 +165,19 @@ export default {
           }, 409);
         }
 
-        // Consultar la cotización MEP vendedor.
+        // Precio especial temporal SOLO para la cuenta de prueba confirmada.
+        // La autorización se realiza en servidor contra el email del perfil autenticado;
+        // nunca se confía en un importe enviado por el navegador.
+        const isTemporaryTestPrice =
+          accessToken.startsWith("APP_USR-") &&
+          String(profile.email ?? "").trim().toLowerCase() === TEMPORARY_TEST_EMAIL;
         const exchange = await getExchangeRate();
-
-        const amount = Math.round(
-          USD_PRICE * exchange.rate * 100,
-        ) / 100;
+        const amount = isTemporaryTestPrice
+          ? TEMPORARY_TEST_AMOUNT_ARS
+          : Math.round(USD_PRICE * exchange.rate * 100) / 100;
+        const referenceAmountUsd = isTemporaryTestPrice
+          ? Math.round((amount / exchange.rate) * 10000) / 10000
+          : USD_PRICE;
 
         if (!Number.isFinite(amount) || amount <= 0) {
           throw new Error("El importe calculado no es válido.");
@@ -184,7 +194,7 @@ export default {
               status: "pending",
               amount,
               currency: "ARS",
-              reference_amount_usd: USD_PRICE,
+              reference_amount_usd: referenceAmountUsd,
               exchange_rate_ars: exchange.rate,
               exchange_rate_source: exchange.source,
               exchange_rate_at: exchange.updatedAt,
@@ -247,9 +257,10 @@ export default {
             payment_record_id: payment.id,
             payment_type: "one_time",
             premium_days: PREMIUM_DAYS,
-            reference_amount_usd: USD_PRICE,
+            reference_amount_usd: referenceAmountUsd,
             exchange_rate_ars: exchange.rate,
             exchange_rate_at: exchange.updatedAt,
+            temporary_test_price: isTemporaryTestPrice,
           },
         };
 
@@ -339,10 +350,11 @@ export default {
           payment_id: payment.id,
           amount,
           currency: "ARS",
-          reference_amount_usd: USD_PRICE,
+          reference_amount_usd: referenceAmountUsd,
           exchange_rate: exchange.rate,
           exchange_rate_source: exchange.source,
           exchange_rate_at: exchange.updatedAt,
+          temporary_test_price: isTemporaryTestPrice,
           expires_at: expiration.toISOString(),
         });
       } catch (error) {

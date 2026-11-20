@@ -420,6 +420,8 @@ function App() {
   const [authMode, setAuthMode] = useState("login");
   const [authUser, setAuthUser] = useState(null);
   const [authProfile, setAuthProfile] = useState(null);
+  const isTemporaryPremiumTestAccount =
+    String(authUser?.email ?? "").trim().toLowerCase() === "arrietagabriel91@gmail.com";
   const [subscriptionInfo, setSubscriptionInfo] = useState(null);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
@@ -633,6 +635,18 @@ function App() {
         }
         setSubscriptionError(message);
         notify(message, "error");
+        return;
+      }
+      const formattedAmount = new Intl.NumberFormat("es-AR", {
+        style: "currency",
+        currency: data.currency || "ARS",
+        maximumFractionDigits: 2,
+      }).format(Number(data.amount));
+      const paymentDescription = kind === "subscription"
+        ? `Vas a autorizar una suscripción mensual de ${formattedAmount}. Mercado Pago podrá cobrar este importe de forma recurrente hasta que canceles la renovación.`
+        : `Vas a realizar un pago único de ${formattedAmount} por 30 días de FastQR Premium.`;
+      if (!window.confirm(`${paymentDescription}\\n\\n¿Querés continuar a Mercado Pago?`)) {
+        notify("No se abrió Mercado Pago. El intento quedó pendiente y podrás retomarlo desde Premium.", "info");
         return;
       }
       window.location.assign(data.checkout_url);
@@ -3353,17 +3367,21 @@ function App() {
               <>
                 <div className="premium-checkout-options" aria-label="Elegí cómo contratar Premium">
                   <button type="button" className="premium-checkout-option premium-checkout-monthly" onClick={() => startPremiumCheckout("subscription")} disabled={subscriptionBusy}>
-                    <span className="premium-checkout-option-top"><strong>USD 5</strong><span className="premium-checkout-period">/ mes</span><span className="premium-checkout-tag">Renovación automática</span></span>
+                    <span className="premium-checkout-option-top"><strong>{isTemporaryPremiumTestAccount ? "$100 ARS" : "USD 5"}</strong><span className="premium-checkout-period">/ mes</span><span className="premium-checkout-tag">Renovación automática</span></span>
                     <span className="premium-checkout-option-description">Suscripción mensual. Se renueva cada mes y podés cancelar la renovación cuando quieras.</span>
                     <span className="premium-checkout-option-action">{subscriptionBusy ? "Conectando con Mercado Pago…" : "Elegir suscripción mensual"}<ChevronRight size={16} /></span>
                   </button>
                   <button type="button" className="premium-checkout-option premium-checkout-onetime" onClick={() => startPremiumCheckout("one_time")} disabled={subscriptionBusy}>
-                    <span className="premium-checkout-option-top"><strong>USD 5</strong><span className="premium-checkout-period">/ 30 días</span><span className="premium-checkout-tag">Pago único</span></span>
+                    <span className="premium-checkout-option-top"><strong>{isTemporaryPremiumTestAccount ? "$100 ARS" : "USD 5"}</strong><span className="premium-checkout-period">/ 30 días</span><span className="premium-checkout-tag">Pago único</span></span>
                     <span className="premium-checkout-option-description">Un solo pago para disfrutar Premium durante 30 días. No se renueva automáticamente.</span>
                     <span className="premium-checkout-option-action">{subscriptionBusy ? "Conectando con Mercado Pago…" : "Elegir pago único"}<ChevronRight size={16} /></span>
                   </button>
                 </div>
-                <p className="premium-info-footnote">El importe se convierte a pesos argentinos según el dólar MEP vendedor. Vas a conocer el monto final antes de confirmar el pago en Mercado Pago.</p>
+                {isTemporaryPremiumTestAccount ? (
+                  <p className="premium-info-footnote" role="note">Cuenta habilitada para una prueba temporal de producción: $100 ARS por modalidad. El cobro es real y se procesa con Mercado Pago.</p>
+                ) : (
+                  <p className="premium-info-footnote">El importe se convierte a pesos argentinos según el dólar MEP vendedor. Vas a conocer el monto final antes de confirmar el pago en Mercado Pago.</p>
+                )}
                 {subscriptionError && <p className="profile-feedback error premium-checkout-error" role="alert">{subscriptionError}</p>}
                 <button type="button" className="premium-info-dismiss" onClick={() => setPremiumInfoOpen(false)}>Seguir con el plan Estándar</button>
               </>
