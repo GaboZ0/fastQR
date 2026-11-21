@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { Analytics } from "@vercel/analytics/react";
 import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
 import ShortenerPage from "./components/ShortenerPage";
@@ -1848,7 +1848,7 @@ function App() {
           );
         })}
       </div>
-
+      <Analytics />
       <header className="header">
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
