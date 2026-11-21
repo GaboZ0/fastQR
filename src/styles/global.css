@@ -4509,47 +4509,27 @@ body {
 }
 
 
-/* FastQR Premium checkout and subscription management */
-.premium-info-one-time-cta { margin-top: 9px; background: #27364b; }
-.premium-info-cta:disabled { opacity: .65; cursor: wait; }
+/* Modal informativo Premium sin contratación habilitada. */
+.premium-info-cta:disabled { opacity: .65; cursor: not-allowed; }
 .premium-info-dismiss { width: 100%; margin-top: 10px; padding: 10px; border: 0; background: transparent; color: var(--text-secondary, #777); cursor: pointer; font-size: 12px; }
-.profile-cancel-subscription { margin-top: 12px; border-color: #e5b7b7; color: #a33b3b; }
-.profile-subscription-details { margin-top: 10px; }
-
-
-/* FastQR Premium: opciones de contratación compactas y sin precios duplicados */
-.premium-info-modal {
-  width: min(100%, 470px);
-  padding: 27px 28px 22px;
-}
+.premium-info-footnote { margin: 11px 0 9px; font-size: 10px; }
+.premium-info-modal { width: min(100%, 470px); padding: 27px 28px 22px; }
 .premium-info-description { margin-bottom: 15px; }
 .premium-benefit-list { gap: 8px; margin: 14px 0 17px; }
 .premium-benefit-list > div { padding: 10px 12px; }
-.premium-checkout-options { display: grid; gap: 11px; margin-top: 17px; text-align: left; }
-.premium-checkout-option {
-  display: grid; gap: 8px; width: 100%; padding: 15px 16px 13px;
-  border: 1px solid #e3e7ee; border-radius: 16px; background: #fff; color: #202b3b;
-  text-align: left; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+@media (max-width: 480px) { .premium-info-modal { padding: 24px 16px 18px; } }
+
+/* Estado temporal de funciones Premium: no hay contrataciones ni cobros habilitados. */
+.premium-coming-soon {
+  display: grid; gap: 8px; margin-top: 18px; padding: 17px 18px;
+  border: 1px solid var(--border, #e2e8f0); border-radius: 15px;
+  background: var(--surface-secondary, rgba(148, 163, 184, .08)); text-align: left;
 }
-.premium-checkout-option:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(24,39,60,.10); border-color: #d49a36; }
-.premium-checkout-option:focus-visible { outline: 3px solid rgba(209,138,22,.3); outline-offset: 2px; }
-.premium-checkout-option:disabled { opacity: .65; cursor: wait; transform: none; }
-.premium-checkout-monthly { border-color: #d99a2b; background: linear-gradient(135deg, #fffaf0, #fff 72%); }
-.premium-checkout-onetime { background: linear-gradient(135deg, #f4f7fb, #fff 75%); }
-.premium-checkout-option-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
-.premium-checkout-option-top > strong { font-size: 25px; line-height: 1; letter-spacing: -.045em; color: #172235; }
-.premium-checkout-period { color: #697386; font-size: 13px; font-weight: 650; }
-.premium-checkout-tag { margin-left: auto; padding: 5px 8px; border-radius: 999px; background: #fff0d4; color: #96600d; font-size: 9px; font-weight: 850; letter-spacing: .035em; }
-.premium-checkout-onetime .premium-checkout-tag { background: #e8edf5; color: #42536b; }
-.premium-checkout-option-description { color: #687386; font-size: 11px; line-height: 1.45; }
-.premium-checkout-option-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(120,130,145,.16); color: #a66b0e; font-size: 12px; font-weight: 850; }
-.premium-checkout-onetime .premium-checkout-option-action { color: #27364b; }
-.premium-info-footnote { margin: 11px 0 9px; font-size: 10px; }
-.premium-checkout-error { margin: 10px 0 4px; padding: 11px 12px; border-radius: 12px; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
-@media (max-width: 480px) {
-  .premium-info-modal { padding: 24px 16px 18px; }
-  .premium-checkout-option { padding: 13px 12px; }
-  .premium-checkout-option-top > strong { font-size: 23px; }
-  .premium-checkout-tag { font-size: 8px; }
+.premium-coming-soon-label {
+  width: fit-content; padding: 5px 9px; border-radius: 999px;
+  background: rgba(217, 154, 43, .14); color: #98620e;
+  font-size: 9px; font-weight: 850; letter-spacing: .08em;
 }
-@media (prefers-reduced-motion: reduce) { .premium-checkout-option { transition: none; } }
+.premium-coming-soon strong { color: var(--text, #172235); font-size: 15px; }
+.premium-coming-soon p { margin: 0; color: var(--text-secondary, #697386); font-size: 12px; line-height: 1.55; }
+.profile-coming-soon { margin: 14px 0; }

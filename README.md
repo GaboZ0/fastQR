@@ -1,83 +1,42 @@
 # FastQR
 
-**Crea códigos QR personalizados de manera rápida, sencilla y gratuita.**
+FastQR permite crear, personalizar y descargar códigos QR. Esta versión mantiene las funciones de generación, personalización, cuentas e historial, y deja las funciones Premium señaladas como **Próximamente**.
 
-FastQR es una aplicación web que permite generar códigos QR personalizados para enlaces y WhatsApp, con diferentes opciones de diseño, colores y estilos.
+## Funcionalidades
 
-## ✨ Funcionalidades
+* Generación de códigos QR para enlaces y WhatsApp.
+* Personalización de colores, estilos y degradados.
+* Herramientas de edición y vista previa.
+* Descarga del código QR.
+* Cuentas, perfiles e historial conectado a Supabase.
+* Acortador de enlaces.
+* Premium informativo, sin botones de compra, checkout, pagos ni suscripciones.
 
-- Generación de códigos QR para páginas web y enlaces.
-- Generación de códigos QR para WhatsApp.
-- Personalización de colores sólidos y degradados.
-- Diferentes estilos para los puntos y las esquinas del código QR.
-- Posibilidad de agregar un logo o imagen en el centro.
-- Ajuste del tamaño del logo y opción de fondo blanco.
-- Modo claro, oscuro y automático.
-- Vista previa del código QR.
-- Descarga del código generado en formato PNG.
+## Configuración local
 
-## 🛠️ Tecnologías
+Creá un archivo `.env.local` en la raíz con las variables públicas del proyecto Supabase:
 
-El proyecto está desarrollado utilizando:
-
-- **React 19** – Biblioteca para construir interfaces.
-- **Vite** – Herramienta de desarrollo y compilación.
-- **JavaScript** – Lenguaje principal.
-- **qr-code-styling** – Generación y personalización de códigos QR.
-- **Lucide React** – Iconografía.
-
-## 🚀 Instalación y ejecución
-
-Para ejecutar FastQR localmente:
-
-1. Clonar el repositorio:
-
-   ```bash
-   git clone URL_DEL_REPOSITORIO
-   ```
-
-2. Entrar en la carpeta del proyecto:
-
-   ```bash
-   cd fastQR
-   ```
-
-3. Instalar las dependencias:
-
-   ```bash
-   npm install
-   ```
-
-4. Iniciar el servidor de desarrollo:
-
-   ```bash
-   npm run dev
-   ```
-
-5. Abrir en el navegador la dirección indicada por Vite.
-
-## 📦 Compilación
-
-Para generar la versión de producción:
-
-```bash
-npm run build
+```env
+VITE\_SUPABASE\_URL=https://TU-PROYECTO.supabase.co
+VITE\_SUPABASE\_ANON\_KEY=TU\_CLAVE\_PUBLICABLE
 ```
 
-Para probar la compilación localmente:
+No agregues claves `service\_role`, `sb\_secret\_`, tokens privados ni credenciales de proveedores al frontend o al repositorio.
 
 ```bash
-npm run preview
+npm install
+npm run dev
 ```
 
-## 🔒 Privacidad
+Compilación: `npm run build`.
 
-La generación y personalización de los códigos QR se realiza directamente en el navegador. Los logos cargados se procesan localmente en la aplicación.
+## Supabase
 
-## 📌 Estado del proyecto
+La aplicación sigue utilizando Supabase para autenticación, perfiles e historial. Se conserva `admin-users` porque administra funciones de cuenta y no procesa cobros. Esta distribución ya no incluye Edge Functions de Mercado Pago ni scripts SQL de pagos.
 
-FastQR se encuentra en desarrollo. Se prevén futuras funcionalidades y mejoras.
+La limpieza de los servicios remotos de pagos se realiza por separado. Esta versión no elimina automáticamente tablas, registros, funciones ni secretos que ya estén desplegados.
 
----
+## Estado de Premium
 
-**FastQR** – Simple. Rápido. A tu manera.
+Premium se muestra como **Próximamente**. No hay compras ni cobros habilitados desde esta versión.
+
