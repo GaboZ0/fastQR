@@ -1848,7 +1848,9 @@ function App() {
           );
         })}
       </div>
+
       <Analytics />
+      
       <header className="header">
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
