@@ -1044,6 +1044,12 @@ function App() {
   const [cornerSquareStyle, setCornerSquareStyle] = useState("square");
 
   const [cornerDotStyle, setCornerDotStyle] = useState("square");
+  const [customCornerSquareColorEnabled, setCustomCornerSquareColorEnabled] = useState(false);
+  const [customCornerSquareColor, setCustomCornerSquareColor] = useState("#171717");
+  const [customCornerDotColorEnabled, setCustomCornerDotColorEnabled] = useState(false);
+  const [customCornerDotColor, setCustomCornerDotColor] = useState("#171717");
+  const [quietZone, setQuietZone] = useState(12);
+  const [errorCorrectionLevel, setErrorCorrectionLevel] = useState("H");
 
   const [generated, setGenerated] = useState(false);
 
@@ -1132,6 +1138,8 @@ function App() {
         : { color: backgroundColor, gradient: undefined };
 
     return {
+      margin: quietZone,
+      qrOptions: { errorCorrectionLevel },
 
       dotsOptions: {
 
@@ -1142,19 +1150,17 @@ function App() {
       },
 
       cornersSquareOptions: {
-
-        ...qrColorOptions,
-
+        ...(customCornerSquareColorEnabled
+          ? { color: customCornerSquareColor, gradient: undefined }
+          : qrColorOptions),
         type: cornerSquareStyle
-
       },
 
       cornersDotOptions: {
-
-        ...qrColorOptions,
-
+        ...(customCornerDotColorEnabled
+          ? { color: customCornerDotColor, gradient: undefined }
+          : qrColorOptions),
         type: cornerDotStyle
-
       },
 
       image: logoForQr || undefined,
@@ -1186,6 +1192,12 @@ function App() {
     dotStyle,
     cornerSquareStyle,
     cornerDotStyle,
+    customCornerSquareColorEnabled,
+    customCornerSquareColor,
+    customCornerDotColorEnabled,
+    customCornerDotColor,
+    quietZone,
+    errorCorrectionLevel,
     logoForQr,
     logoSize,
     createGradient,
@@ -1204,7 +1216,7 @@ function App() {
 
       data: "",
 
-      margin: 8,
+      margin: 12,
 
       qrOptions: {
 
@@ -1476,6 +1488,12 @@ function App() {
     dotStyle,
     cornerSquareStyle,
     cornerDotStyle,
+    customCornerSquareColorEnabled,
+    customCornerSquareColor,
+    customCornerDotColorEnabled,
+    customCornerDotColor,
+    quietZone,
+    errorCorrectionLevel,
     logoForQr,
     logoData,
     logoFileName,
@@ -1734,6 +1752,12 @@ function App() {
     if (design.dotStyle) setDotStyle(design.dotStyle);
     if (design.cornerSquareStyle) setCornerSquareStyle(design.cornerSquareStyle);
     if (design.cornerDotStyle) setCornerDotStyle(design.cornerDotStyle);
+    setCustomCornerSquareColorEnabled(design.customCornerSquareColorEnabled ?? false);
+    setCustomCornerSquareColor(design.customCornerSquareColor || "#171717");
+    setCustomCornerDotColorEnabled(design.customCornerDotColorEnabled ?? false);
+    setCustomCornerDotColor(design.customCornerDotColor || "#171717");
+    setQuietZone(design.quietZone ?? 12);
+    setErrorCorrectionLevel(design.errorCorrectionLevel || "H");
     setLogoForQr(design.logoForQr || "");
     setLogoData(design.logoData || "");
     setLogoFileName(design.logoFileName || "");
@@ -2193,6 +2217,51 @@ function App() {
                 onChange={setCornerDotStyle}
 
               />
+              <section className="qr-advanced-design" aria-labelledby="qr-advanced-title">
+                <div className="qr-advanced-heading">
+                  <h4 id="qr-advanced-title">Personalización avanzada</h4>
+                  <p>Ajustes adicionales para adaptar el QR a tu marca.</p>
+                </div>
+
+                <div className="qr-advanced-grid">
+                  <label className="qr-advanced-field">
+                    <span>Margen de seguridad</span>
+                    <strong>{quietZone} px</strong>
+                    <input
+                      type="range"
+                      min="0"
+                      max="40"
+                      step="2"
+                      value={quietZone}
+                      onChange={(event) => setQuietZone(Number(event.target.value))}
+                    />
+                    <small>Espacio libre alrededor del código. Recomendado: 8–16 px.</small>
+                  </label>
+
+                  <label className="qr-advanced-field">
+                    <span>Nivel de corrección de errores</span>
+                    <select value={errorCorrectionLevel} onChange={(event) => setErrorCorrectionLevel(event.target.value)}>
+                      <option value="L">Bajo · L (7%)</option>
+                      <option value="M">Medio · M (15%)</option>
+                      <option value="Q">Alto · Q (25%)</option>
+                      <option value="H">Muy alto · H (30%)</option>
+                    </select>
+                    <small>Un nivel alto ayuda si el QR lleva un logo o sufre daños.</small>
+                  </label>
+
+                  <label className="qr-advanced-color">
+                    <input type="checkbox" checked={customCornerSquareColorEnabled} onChange={(event) => setCustomCornerSquareColorEnabled(event.target.checked)} />
+                    <span>Color independiente de esquinas exteriores</span>
+                    <input aria-label="Color de esquinas exteriores" type="color" value={customCornerSquareColor} onChange={(event) => setCustomCornerSquareColor(event.target.value)} disabled={!customCornerSquareColorEnabled} />
+                  </label>
+
+                  <label className="qr-advanced-color">
+                    <input type="checkbox" checked={customCornerDotColorEnabled} onChange={(event) => setCustomCornerDotColorEnabled(event.target.checked)} />
+                    <span>Color independiente de puntos interiores</span>
+                    <input aria-label="Color de puntos interiores" type="color" value={customCornerDotColor} onChange={(event) => setCustomCornerDotColor(event.target.value)} disabled={!customCornerDotColorEnabled} />
+                  </label>
+                </div>
+              </section>
 
             </div>
 
