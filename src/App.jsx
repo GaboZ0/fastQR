@@ -1076,6 +1076,7 @@ function App() {
   const [logoSize, setLogoSize] = useState(25);
   const [logoWhiteBackground, setLogoWhiteBackground] = useState(true);
   const [logoRemoveWhiteBackground, setLogoRemoveWhiteBackground] = useState(false);
+  const [logoRemoveAllWhites, setLogoRemoveAllWhites] = useState(false);
   const [logoWhiteTolerance, setLogoWhiteTolerance] = useState(45);
   const [logoError, setLogoError] = useState("");
 
@@ -1507,6 +1508,7 @@ function App() {
     logoSize,
     logoWhiteBackground,
     logoRemoveWhiteBackground,
+    logoRemoveAllWhites,
     logoWhiteTolerance
   });
 
@@ -1546,7 +1548,7 @@ function App() {
 
 
 
-  const prepareLogoImage = (source, withWhiteBackground, removeWhiteBackground = false, tolerance = 45) => {
+  const prepareLogoImage = (source, withWhiteBackground, removeWhiteBackground = false, tolerance = 45, removeAllWhites = false) => {
     return new Promise((resolve, reject) => {
       const image = new Image();
 
@@ -1587,6 +1589,29 @@ function App() {
           const pixels = imageData.data;
           const pixelCount = canvas.width * canvas.height;
           const fadeStart = Math.max(175, 255 - Number(tolerance));
+          if (removeAllWhites) {
+            // Modo global: elimina blancos en toda la imagen, incluso zonas interiores.
+            // Los grises de antialias se convierten en transparencia parcial.
+            const whiteThreshold = Math.max(150, 255 - Number(tolerance));
+            for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+              const offset = pixelIndex * 4;
+              if (pixels[offset + 3] === 0) continue;
+              const red = pixels[offset];
+              const green = pixels[offset + 1];
+              const blue = pixels[offset + 2];
+              const minChannel = Math.min(red, green, blue);
+              const maxChannel = Math.max(red, green, blue);
+              const saturation = maxChannel - minChannel;
+              if (minChannel >= whiteThreshold && saturation <= 65) {
+                const alphaFactor = Math.max(0, Math.min(1, (255 - minChannel) / (255 - whiteThreshold)));
+                pixels[offset + 3] = Math.round(pixels[offset + 3] * alphaFactor);
+              }
+            }
+            context.putImageData(imageData, 0, 0);
+            resolve(canvas.toDataURL("image/png"));
+            return;
+          }
+
           const visited = new Uint8Array(pixelCount);
           const queue = new Uint32Array(pixelCount);
           let head = 0;
@@ -1688,7 +1713,7 @@ function App() {
         reader.readAsDataURL(file);
       });
 
-      const preparedImage = await prepareLogoImage(source, logoWhiteBackground, logoRemoveWhiteBackground, logoWhiteTolerance);
+      const preparedImage = await prepareLogoImage(source, logoWhiteBackground, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites);
       setLogoData(source);
       setLogoForQr(preparedImage);
       setLogoFileName(file.name);
@@ -1702,7 +1727,7 @@ function App() {
     if (!logoData) return;
 
     try {
-      const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance);
+      const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites);
       setLogoForQr(preparedImage);
     } catch {
       setLogoError("No se pudo actualizar el fondo del logo.");
@@ -1713,7 +1738,7 @@ function App() {
     setLogoRemoveWhiteBackground(checked);
     if (!logoData) return;
     try {
-      const preparedImage = await prepareLogoImage(logoData, logoWhiteBackground, checked, logoWhiteTolerance);
+      const preparedImage = await prepareLogoImage(logoData, logoWhiteBackground, checked, logoWhiteTolerance, logoRemoveAllWhites);
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
@@ -1721,11 +1746,23 @@ function App() {
     }
   };
 
+  const toggleLogoRemoveAllWhites = async (checked) => {
+    setLogoRemoveAllWhites(checked);
+    if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground) return;
+    try {
+      const preparedImage = await prepareLogoImage(logoData, false, true, logoWhiteTolerance, checked);
+      setLogoForQr(preparedImage);
+      setLogoError("");
+    } catch {
+      setLogoError("No se pudieron procesar los blancos del logo.");
+    }
+  };
+
   const updateLogoWhiteTolerance = async (value) => {
     setLogoWhiteTolerance(value);
     if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground) return;
     try {
-      const preparedImage = await prepareLogoImage(logoData, false, true, value);
+      const preparedImage = await prepareLogoImage(logoData, false, true, value, logoRemoveAllWhites);
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
@@ -1870,6 +1907,7 @@ function App() {
     setLogoSize(design.logoSize ?? 25);
     setLogoWhiteBackground(design.logoWhiteBackground ?? true);
     setLogoRemoveWhiteBackground(design.logoRemoveWhiteBackground ?? false);
+    setLogoRemoveAllWhites(design.logoRemoveAllWhites ?? false);
     setLogoWhiteTolerance(design.logoWhiteTolerance ?? 45);
     setGenerated(false);
     setError("");
@@ -2643,7 +2681,23 @@ function App() {
                     </label>
                   </div>
                   {logoRemoveWhiteBackground && !logoWhiteBackground && (
-                    <div className="logo-background-option logo-white-tolerance">
+                    <>
+                      <label className="logo-processing-card logo-processing-card-compact">
+                        <span className="logo-processing-copy">
+                          <strong>Eliminar todos los blancos</strong>
+                          <small>También hace transparentes las zonas blancas interiores. Ideal para logos monocromáticos.</small>
+                        </span>
+                        <input
+                          className="logo-switch-input"
+                          type="checkbox"
+                          role="switch"
+                          aria-label="Eliminar todos los blancos del logo"
+                          checked={logoRemoveAllWhites}
+                          onChange={(event) => toggleLogoRemoveAllWhites(event.target.checked)}
+                        />
+                        <span className="logo-switch" aria-hidden="true" />
+                      </label>
+                      <div className="logo-background-option logo-white-tolerance">
                       <label htmlFor="logo-white-tolerance">
                         Intensidad de eliminación
                         <strong>{logoWhiteTolerance}</strong>
@@ -2657,8 +2711,9 @@ function App() {
                         value={logoWhiteTolerance}
                         onChange={(event) => updateLogoWhiteTolerance(Number(event.target.value))}
                       />
-                      <small>Un valor mayor elimina tonos más cercanos al blanco. Revisá que no desaparezcan partes blancas del diseño.</small>
-                    </div>
+                      <small>En este modo también se eliminan blancos interiores y grises muy claros.</small>
+                      </div>
+                    </>
                   )}
                 </>
               )}
