@@ -10,7 +10,7 @@ function normalizeUrl(value){
  return parsed.toString();
 }
 export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
- const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
+ const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[quote,setQuote]=useState(null),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
  const loadData=useCallback(async()=>{
   if(!user){setItems([]);setBalance(null);setLoading(false);return;}setLoading(true);
   const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
