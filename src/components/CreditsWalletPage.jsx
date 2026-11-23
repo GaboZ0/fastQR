@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {Clock3,Coins,LoaderCircle,RefreshCw,Wallet} from "lucide-react";
 import {supabase} from "../lib/supabase";
+import friendlyError from "../utils/friendlyError";
 const money=value=>Number(value||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
 const date=value=>value?new Date(value).toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"}):"—";
 export default function CreditsWalletPage({user,notify}){
@@ -12,9 +13,9 @@ export default function CreditsWalletPage({user,notify}){
    supabase.from("credit_orders").select("id,product_code,credit_type,credits_granted,amount_usd,amount_ars,exchange_rate_ars,exchange_rate_at,status,created_at,approved_at").eq("user_id",user.id).order("created_at",{ascending:false}),
    supabase.from("credit_refund_requests").select("id,order_id,reason,status,admin_note,created_at,reviewed_at").eq("user_id",user.id).order("created_at",{ascending:false})
   ]);
-  if(walletError||!wallet?.success)setError("No pudimos cargar tu saldo de créditos.");
+  if(walletError||!wallet?.success){const message=friendlyError(wallet?.error||walletError,"No pudimos cargar tu saldo de créditos.");setError(message);notify?.(message,"error");}
   else{setBalance(wallet.balance);setUnlimited(wallet.unlimited===true);setLots(wallet.lots||[]);setTransactions(wallet.transactions||[]);}
-  if(ordersError||refundError)setError("No pudimos cargar todo el historial de compras y devoluciones.");
+  if(ordersError||refundError){const message=friendlyError(ordersError||refundError,"No pudimos cargar todo el historial de compras y devoluciones.");setError(message);notify?.(message,"error");}
   setOrders(orderRows||[]);setRefunds(refundRows||[]);setLoading(false);
  },[user]);
  useEffect(()=>{load();},[load]);
@@ -23,7 +24,7 @@ export default function CreditsWalletPage({user,notify}){
   if(!window.confirm("¿Enviar esta solicitud para revisión administrativa? No se realizará un reembolso automático."))return;
   setBusy(true);setError("");setNotice("");
   const {data,error:invokeError}=await supabase.functions.invoke("credits-request-refund",{body:{orderId,reason:reason.trim()}});
-  if(invokeError||!data?.success)setError(data?.error||"No se pudo enviar la solicitud.");
+  if(invokeError||!data?.success){const message=friendlyError(data?.error||invokeError,"No se pudo enviar la solicitud.");setError(message);notify?.(message,"error");}
   else{setNotice(data.message);setReason("");setRefundOrderId("");notify?.("Solicitud enviada para revisión.","success");await load();}
   setBusy(false);
  };
