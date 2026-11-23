@@ -2437,13 +2437,7 @@ function App() {
 
             </div>
 
-            <div className="editor-actions">
-
             {error && <p className="error-message">{error}</p>}
-
-
-
-            </div>
 
           </div>
 
