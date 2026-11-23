@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/react";
 import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
 import ShortenerPage from "./components/ShortenerPage";
+import DynamicQrPage from "./components/DynamicQrPage";
 
 import {
 
@@ -1130,10 +1131,8 @@ function App() {
     return () => window.clearInterval(clock);
   }, []);
 
-  const isPremiumActive =
-    (authProfile?.plan === "premium" &&
-      (!authProfile?.premium_until || new Date(authProfile.premium_until).getTime() > currentTime)) ||
-    ["ceo", "admin"].includes(authProfile?.role);
+  // Las opciones de los QR estáticos son gratuitas para todas las cuentas.
+  const isPremiumActive = true;
 
   const [premiumInfoOpen, setPremiumInfoOpen] = useState(false);
   const openPremiumInfo = () => setPremiumInfoOpen(true);
@@ -1874,6 +1873,10 @@ function App() {
             <Link size={17} />
             <span>Enlaces</span>
           </button>
+          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")}>
+            <QrCode size={17} />
+            <span>QR dinámicos</span>
+          </button>
         </nav>
 
         <div className="header-actions">
@@ -1881,10 +1884,10 @@ function App() {
           {authUser && (
             <button
               type="button"
-              className={`plan-identity-button ${authProfile?.role === "ceo" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}
-              onClick={openPremiumInfo}
-              aria-label={authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Ver estado Premium" : "Conocer Premium"}
-              title={authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Cuenta Premium" : "Conocé Premium"}
+              className="plan-identity-button"
+              onClick={() => navigateToPage("profile")}
+              aria-label="Mi cuenta"
+              title="Mi cuenta"
             >
               <QrCode size={19} strokeWidth={2.3} />
             </button>
@@ -1964,6 +1967,14 @@ function App() {
                 >
                   <Link size={17} />
                   <span>Enlaces</span>
+                </button>
+                <button
+                  type="button"
+                  className={`navigation-account-item ${activePage === "dynamic-qr" ? "active" : ""}`}
+                  onClick={() => navigateToPage("dynamic-qr")}
+                >
+                  <QrCode size={17} />
+                  <span>QR dinámicos</span>
                 </button>
 
                 <div className="navigation-panel-divider" />
@@ -2925,6 +2936,21 @@ function App() {
                 <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
               </section>
             )
+          )}
+
+          {activePage === "dynamic-qr" && (
+            <DynamicQrPage
+              notify={notify}
+              user={authUser}
+              onRequireAuth={() => openAuthModal("login")}
+              onCreateQr={(dynamicUrl) => {
+                setQrType("url");
+                setContent(dynamicUrl);
+                setGenerated(false);
+                setError("");
+                navigateToPage("home");
+              }}
+            />
           )}
 
           {activePage === "shortener" && (
