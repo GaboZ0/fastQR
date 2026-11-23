@@ -1612,13 +1612,21 @@ function App() {
             queue[tail++] = pixelIndex;
           };
 
-          for (let x = 0; x < canvas.width; x += 1) {
-            enqueue(x);
-            enqueue((canvas.height - 1) * canvas.width + x);
+          // Sembrar desde el perímetro real de la imagen dibujada.
+          // La imagen suele tener un margen transparente alrededor dentro del canvas;
+          // iniciar desde el borde del canvas impediría alcanzar su fondo blanco.
+          const left = Math.max(0, Math.floor(x));
+          const top = Math.max(0, Math.floor(y));
+          const right = Math.min(canvas.width - 1, Math.ceil(x + width) - 1);
+          const bottom = Math.min(canvas.height - 1, Math.ceil(y + height) - 1);
+
+          for (let px = left; px <= right; px += 1) {
+            enqueue(top * canvas.width + px);
+            enqueue(bottom * canvas.width + px);
           }
-          for (let y = 0; y < canvas.height; y += 1) {
-            enqueue(y * canvas.width);
-            enqueue(y * canvas.width + canvas.width - 1);
+          for (let py = top; py <= bottom; py += 1) {
+            enqueue(py * canvas.width + left);
+            enqueue(py * canvas.width + right);
           }
 
           while (head < tail) {
