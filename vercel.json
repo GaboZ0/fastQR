@@ -5,6 +5,10 @@
       "destination": "/api/redirect?slug=:slug"
     },
     {
+      "source": "/d/:slug",
+      "destination": "/api/dynamic-redirect?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
