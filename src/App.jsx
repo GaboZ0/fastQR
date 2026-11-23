@@ -1585,19 +1585,60 @@ function App() {
         if (removeWhiteBackground && !withWhiteBackground) {
           const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
           const pixels = imageData.data;
-          const fadeStart = Math.max(150, 255 - Number(tolerance));
-          for (let i = 0; i < pixels.length; i += 4) {
-            const red = pixels[i];
-            const green = pixels[i + 1];
-            const blue = pixels[i + 2];
+          const pixelCount = canvas.width * canvas.height;
+          const fadeStart = Math.max(175, 255 - Number(tolerance));
+          const visited = new Uint8Array(pixelCount);
+          const queue = new Uint32Array(pixelCount);
+          let head = 0;
+          let tail = 0;
+
+          // Sólo se considera fondo el blanco/neutro conectado con los bordes.
+          // Así se conservan, en lo posible, letras y detalles blancos encerrados
+          // dentro de contornos oscuros del propio logotipo.
+          const isBackgroundCandidate = (pixelIndex) => {
+            const offset = pixelIndex * 4;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
             const minChannel = Math.min(red, green, blue);
             const maxChannel = Math.max(red, green, blue);
-            const saturation = maxChannel - minChannel;
-            if (minChannel >= fadeStart && saturation <= 65) {
-              const alphaFactor = Math.max(0, Math.min(1, (255 - minChannel) / (255 - fadeStart)));
-              pixels[i + 3] = Math.round(pixels[i + 3] * alphaFactor);
-            }
+            return minChannel >= fadeStart && (maxChannel - minChannel) <= 65;
+          };
+
+          const enqueue = (pixelIndex) => {
+            if (pixelIndex < 0 || pixelIndex >= pixelCount || visited[pixelIndex]) return;
+            if (!isBackgroundCandidate(pixelIndex)) return;
+            visited[pixelIndex] = 1;
+            queue[tail++] = pixelIndex;
+          };
+
+          for (let x = 0; x < canvas.width; x += 1) {
+            enqueue(x);
+            enqueue((canvas.height - 1) * canvas.width + x);
           }
+          for (let y = 0; y < canvas.height; y += 1) {
+            enqueue(y * canvas.width);
+            enqueue(y * canvas.width + canvas.width - 1);
+          }
+
+          while (head < tail) {
+            const pixelIndex = queue[head++];
+            const x = pixelIndex % canvas.width;
+            const y = Math.floor(pixelIndex / canvas.width);
+            if (x > 0) enqueue(pixelIndex - 1);
+            if (x < canvas.width - 1) enqueue(pixelIndex + 1);
+            if (y > 0) enqueue(pixelIndex - canvas.width);
+            if (y < canvas.height - 1) enqueue(pixelIndex + canvas.width);
+          }
+
+          for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+            if (!visited[pixelIndex]) continue;
+            const offset = pixelIndex * 4;
+            const brightness = Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+            const alphaFactor = Math.max(0, Math.min(1, (255 - brightness) / (255 - fadeStart)));
+            pixels[offset + 3] = Math.round(pixels[offset + 3] * alphaFactor);
+          }
+
           context.putImageData(imageData, 0, 0);
         }
 
@@ -2560,23 +2601,39 @@ function App() {
                       onChange={(event) => setLogoSize(Number(event.target.value))}
                     />
                   </div>
-                  <label className="logo-background-option">
-                    <input
-                      type="checkbox"
-                      checked={logoWhiteBackground}
-                      onChange={(event) => toggleLogoWhiteBackground(event.target.checked)}
-                    />
-                    <span>Agregar fondo blanco al logo</span>
-                  </label>
-                  <label className="logo-background-option">
-                    <input
-                      type="checkbox"
-                      checked={logoRemoveWhiteBackground}
-                      onChange={(event) => toggleLogoWhiteRemoval(event.target.checked)}
-                      disabled={logoWhiteBackground}
-                    />
-                    <span>Eliminar fondo blanco automáticamente</span>
-                  </label>
+                  <div className="logo-processing-options">
+                    <label className="logo-processing-card">
+                      <span className="logo-processing-copy">
+                        <strong>Fondo blanco</strong>
+                        <small>Coloca una base blanca detrás del logo.</small>
+                      </span>
+                      <input
+                        className="logo-switch-input"
+                        type="checkbox"
+                        role="switch"
+                        aria-label="Agregar fondo blanco al logo"
+                        checked={logoWhiteBackground}
+                        onChange={(event) => toggleLogoWhiteBackground(event.target.checked)}
+                      />
+                      <span className="logo-switch" aria-hidden="true" />
+                    </label>
+                    <label className={`logo-processing-card ${logoWhiteBackground ? "is-disabled" : ""}`}>
+                      <span className="logo-processing-copy">
+                        <strong>Quitar fondo blanco</strong>
+                        <small>Hace transparente el fondo exterior y conserva detalles interiores cuando es posible.</small>
+                      </span>
+                      <input
+                        className="logo-switch-input"
+                        type="checkbox"
+                        role="switch"
+                        aria-label="Eliminar fondo blanco automáticamente"
+                        checked={logoRemoveWhiteBackground}
+                        onChange={(event) => toggleLogoWhiteRemoval(event.target.checked)}
+                        disabled={logoWhiteBackground}
+                      />
+                      <span className="logo-switch" aria-hidden="true" />
+                    </label>
+                  </div>
                   {logoRemoveWhiteBackground && !logoWhiteBackground && (
                     <div className="logo-background-option logo-white-tolerance">
                       <label htmlFor="logo-white-tolerance">
