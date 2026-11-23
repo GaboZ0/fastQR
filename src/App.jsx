@@ -458,18 +458,6 @@ function App() {
   const [auditError, setAuditError] = useState("");
   const [auditOffset, setAuditOffset] = useState(0);
   const [auditTotal, setAuditTotal] = useState(0);
-  const [grantEmail, setGrantEmail] = useState("");
-  const [grantDays, setGrantDays] = useState("30");
-  const [grantBusy, setGrantBusy] = useState(false);
-  const [grantError, setGrantError] = useState("");
-  const [grantNotice, setGrantNotice] = useState("");
-  const [removeDays, setRemoveDays] = useState("1");
-  const [removeBusy, setRemoveBusy] = useState(false);
-  const [removeError, setRemoveError] = useState("");
-  const [removeNotice, setRemoveNotice] = useState("");
-  const [premiumGrants, setPremiumGrants] = useState([]);
-  const [premiumGrantsLoading, setPremiumGrantsLoading] = useState(false);
-  const [premiumGrantsTotal, setPremiumGrantsTotal] = useState(0);
 
 
   useEffect(() => {
@@ -588,92 +576,6 @@ function App() {
     }
   }, [authUser, authProfile, adminOffset]);
 
-  const loadPremiumGrants = useCallback(async () => {
-    if (!authUser || authProfile?.role !== "ceo") return;
-    setPremiumGrantsLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("admin-users", {
-        body: { action: "list_premium_grants", limit: 50, offset: 0 }
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "No se pudo cargar el historial de concesiones.");
-      setPremiumGrants(data.grants || []);
-      setPremiumGrantsTotal(data.pagination?.total || 0);
-    } catch (error) {
-      setGrantError(error.message || "No se pudo cargar el historial de concesiones.");
-    } finally {
-      setPremiumGrantsLoading(false);
-    }
-  }, [authUser, authProfile?.role]);
-
-  const grantPremiumDays = async (event) => {
-    event.preventDefault();
-    if (authProfile?.role !== "ceo") return;
-    const days = Number(grantDays);
-    if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      setGrantError("Ingresá una cantidad entera entre 1 y 3650 días.");
-      return;
-    }
-    if (!grantEmail.trim()) {
-      setGrantError("Ingresá el correo de la cuenta destinataria.");
-      return;
-    }
-    if (!window.confirm(`¿Conceder ${days} días Premium a ${grantEmail.trim()}? Los días se acumularán al vencimiento vigente.`)) return;
-    setGrantBusy(true);
-    setGrantError("");
-    setGrantNotice("");
-    try {
-      const { data, error } = await supabase.functions.invoke("admin-users", {
-        body: { action: "grant_premium_days", email: grantEmail.trim(), days }
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "No se pudieron conceder los días Premium.");
-      setGrantNotice(`Se concedieron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. Nuevo vencimiento: ${new Date(data.grant.premium_until).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}.`);
-      setGrantEmail("");
-      await Promise.all([loadPremiumGrants(), loadAdminPanel()]);
-      await loadAuditLogs();
-    } catch (error) {
-      setGrantError(error.message || "No se pudieron conceder los días Premium.");
-    } finally {
-      setGrantBusy(false);
-    }
-  };
-
-  const removePremiumDays = async (event) => {
-    event.preventDefault();
-    if (authProfile?.role !== "ceo") return;
-    const days = Number(removeDays);
-    if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      setRemoveError("Ingresá una cantidad entera entre 1 y 3650 días.");
-      return;
-    }
-    if (!grantEmail.trim()) {
-      setRemoveError("Ingresá el correo de la cuenta destinataria.");
-      return;
-    }
-    if (!window.confirm(`¿Quitar ${days} días Premium a ${grantEmail.trim()}? Esta acción adelantará el vencimiento y, si corresponde, quitará el plan Premium.`)) return;
-    setRemoveBusy(true);
-    setRemoveError("");
-    setRemoveNotice("");
-    try {
-      const { data, error } = await supabase.functions.invoke("admin-users", {
-        body: { action: "remove_premium_days", email: grantEmail.trim(), days }
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "No se pudieron quitar los días Premium.");
-      const newUntil = data.adjustment?.premium_until;
-      setRemoveNotice(newUntil && new Date(newUntil).getTime() > Date.now()
-        ? `Se quitaron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. Nuevo vencimiento: ${new Date(newUntil).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}.`
-        : `Se quitaron ${days} días Premium a ${data.target?.email || grantEmail.trim()}. La cuenta quedó en el plan Estándar.`);
-      if (data.warning) setRemoveNotice((current) => `${current} ${data.warning}`);
-      await Promise.all([loadAdminPanel(), loadAuditLogs()]);
-    } catch (error) {
-      setRemoveError(error.message || "No se pudieron quitar los días Premium.");
-    } finally {
-      setRemoveBusy(false);
-    }
-  };
-
   const loadAuditLogs = useCallback(async () => {
     if (!authUser || authProfile?.role !== "ceo") {
       setAuditLogs([]);
@@ -791,10 +693,9 @@ function App() {
       loadAdminPanel();
       if (authProfile?.role === "ceo") {
         loadAuditLogs();
-        loadPremiumGrants();
       }
     }
-  }, [activePage, loadAdminPanel, loadAuditLogs, loadPremiumGrants, authProfile?.role]);
+  }, [activePage, loadAdminPanel, loadAuditLogs, authProfile?.role]);
 
   const openAuthModal = (mode = "login") => {
     setAuthMode(mode);
@@ -2037,7 +1938,7 @@ function App() {
                         : authProfile?.role === "admin"
                           ? "ADMIN · "
                           : ""}
-                      Plan {authProfile?.plan === "premium" ? "Premium" : "Estándar"}
+                      Cuenta gratuita
                     </small>
                   </div>
                 </div>
@@ -2679,7 +2580,7 @@ function App() {
                     </article>
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><Heart size={19} /></span>
-                      <span className="admin-stat-label">Cuentas Premium</span>
+                      <span className="admin-stat-label">Cuentas con plan legado</span>
                       <strong>{adminStats.premiumUsers}</strong>
                     </article>
                     <article className="admin-stat-card">
@@ -2751,7 +2652,7 @@ function App() {
                                 </td>
                                 <td><span className={`admin-role-badge role-${user.role}`}>{user.role === "ceo" ? "CEO" : user.role === "admin" ? "ADMIN" : "USER"}</span></td>
                                 <td><span className={`admin-account-status ${user.is_suspended ? "suspended" : "active"}`}>{user.is_suspended ? "Suspendida" : "Activa"}</span></td>
-                                <td><span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Premium" : "Estándar"}</span></td>
+                                <td><span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Legado" : "Gratuita"}</span></td>
                                 <td>{user.created_at ? new Date(user.created_at).toLocaleDateString("es-AR") : "—"}</td>
                                 {authProfile.role === "ceo" && (
                                   <td>
@@ -2804,75 +2705,6 @@ function App() {
                     </div>
                   </div>
                 </section>
-
-                {authProfile.role === "ceo" && (
-                  <section className="admin-premium-grants-section">
-                    <div className="admin-audit-heading">
-                      <div>
-                        <h2><Heart size={19} /> Conceder días Premium</h2>
-                        <p>Herramienta exclusiva del CEO. Los días se acumulan al vencimiento actual de la cuenta.</p>
-                      </div>
-                    </div>
-                    {grantError && <p className="admin-feedback error" role="alert">{grantError}</p>}
-                    {grantNotice && <p className="admin-feedback success" role="status">{grantNotice}</p>}
-                    <form className="admin-grant-form" onSubmit={grantPremiumDays}>
-                      <label>
-                        Correo electrónico del usuario
-                        <input type="email" value={grantEmail} onChange={(event) => setGrantEmail(event.target.value)} placeholder="usuario@correo.com" required />
-                      </label>
-                      <label>
-                        Cantidad de días
-                        <input type="number" min="1" max="3650" step="1" value={grantDays} onChange={(event) => setGrantDays(event.target.value)} required />
-                      </label>
-                      <button type="submit" className="admin-grant-button" disabled={grantBusy}>
-                        {grantBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Concediendo...</> : <><Heart size={16} /> Conceder Premium</>}
-                      </button>
-                    </form>
-                    <div className="admin-grants-history-heading" style={{ marginTop: "1.5rem" }}>
-                      <h3>Quitar días Premium</h3>
-                    </div>
-                    <p>Adelanta la fecha de vencimiento. Si se agotan los días vigentes, la cuenta vuelve al plan Estándar. Esta herramienta solo administra la vigencia Premium de forma interna.</p>
-                    {removeError && <p className="admin-feedback error" role="alert">{removeError}</p>}
-                    {removeNotice && <p className="admin-feedback success" role="status">{removeNotice}</p>}
-                    <form className="admin-grant-form" onSubmit={removePremiumDays}>
-                      <label>
-                        Cantidad de días a quitar
-                        <input type="number" min="1" max="3650" step="1" value={removeDays} onChange={(event) => setRemoveDays(event.target.value)} required />
-                      </label>
-                      <button type="submit" className="admin-grant-button" disabled={removeBusy || grantBusy}>
-                        {removeBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Quitando...</> : <>Quitar días Premium</>}
-                      </button>
-                    </form>
-                    <div className="admin-grants-history-heading">
-                      <h3>Historial de concesiones</h3>
-                      <span>{premiumGrantsTotal} registros</span>
-                      <button type="button" className="admin-refresh-button" onClick={loadPremiumGrants} disabled={premiumGrantsLoading}>
-                        <RefreshCw size={14} className={premiumGrantsLoading ? "admin-spinning" : ""} /> Actualizar
-                      </button>
-                    </div>
-                    {premiumGrantsLoading ? (
-                      <div className="admin-empty"><LoaderCircle size={22} className="admin-spinning" /> Cargando concesiones...</div>
-                    ) : premiumGrants.length === 0 ? (
-                      <div className="admin-empty">Todavía no se concedieron días Premium manualmente.</div>
-                    ) : (
-                      <div className="admin-table-wrap">
-                        <table className="admin-table">
-                          <thead><tr><th>Usuario destinatario</th><th>Días</th><th>Concedido por</th><th>Inicio del período</th><th>Vencimiento resultante</th><th>Fecha de concesión</th></tr></thead>
-                          <tbody>{premiumGrants.map((grant) => (
-                            <tr key={grant.id}>
-                              <td><strong>{grant.target?.full_name || "Sin nombre"}</strong><span>{grant.target?.email || "—"}</span></td>
-                              <td><strong>+{grant.days}</strong></td>
-                              <td><strong>{grant.actor?.full_name || "CEO"}</strong><span>{grant.actor?.email || "—"}</span></td>
-                              <td>{new Date(grant.starts_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
-                              <td>{new Date(grant.premium_until).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
-                              <td>{new Date(grant.created_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
-                            </tr>
-                          ))}</tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
-                )}
 
                 {authProfile.role === "ceo" && (
                   <section className="admin-audit-section">
@@ -3148,7 +2980,7 @@ function App() {
               <h2>1. Sobre FastQR</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
               <h2>2. Uso permitido</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
               <h2>3. Cuentas</h2><p>Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.</p>
-              <h2>4. Funciones gratuitas y futuras funciones Premium</h2><p>FastQR ofrece actualmente sus herramientas gratuitas de generación y personalización de códigos QR. Algunas funciones avanzadas se encuentran en desarrollo y se anunciarán cuando estén disponibles. Actualmente no se ofrecen contrataciones, pagos ni suscripciones Premium desde la plataforma.</p>
+              <h2>4. Herramientas gratuitas y créditos</h2><p>La generación de QR estáticos y todas sus opciones de personalización son gratuitas. La creación de QR dinámicos y enlaces cortos utiliza créditos adquiridos en paquetes separados. Los créditos tienen una vigencia de un año desde su acreditación; los recursos creados continúan funcionando y sus destinos pueden modificarse gratuitamente. La eliminación de un recurso no reintegra el crédito utilizado.</p>
               <h2>5. Disponibilidad de funciones</h2><p>Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. FastQR comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.</p>
               <h2>6. Disponibilidad y cambios</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
               <h2>7. Propiedad intelectual</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
@@ -3167,7 +2999,7 @@ function App() {
               <form className="contact-form" onSubmit={handleContactSubmit}>
                 <label>Nombre<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
                 <label>Correo electrónico<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
-                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>Problema técnico</option><option>Cuenta y acceso</option><option>Funciones Premium</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
+                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>Problema técnico</option><option>Cuenta y acceso</option><option>Créditos, QR dinámicos y enlaces</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
                 <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder="Contanos cómo podemos ayudarte..." /></label>
                 <button type="submit" className="contact-submit"><Mail size={17} /> Preparar correo</button>
               </form>
