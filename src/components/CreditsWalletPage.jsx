@@ -1,0 +1,55 @@
+import {useCallback,useEffect,useState} from "react";
+import {Clock3,Coins,LoaderCircle,RefreshCw,Wallet} from "lucide-react";
+import {supabase} from "../lib/supabase";
+const money=value=>Number(value||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=value=>value?new Date(value).toLocaleDateString("es-AR",{day:"2-digit",month:"short",year:"numeric"}):"—";
+export default function CreditsWalletPage({user,notify}){
+ const [balance,setBalance]=useState({dynamic_qr:0,short_link:0}),[lots,setLots]=useState([]),[transactions,setTransactions]=useState([]),[orders,setOrders]=useState([]),[refunds,setRefunds]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[refundOrderId,setRefundOrderId]=useState(""),[reason,setReason]=useState(""),[busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{
+  if(!user){setLoading(false);return;}setLoading(true);setError("");
+  const [{data:wallet,error:walletError},{data:orderRows,error:ordersError},{data:refundRows,error:refundError}]=await Promise.all([
+   supabase.functions.invoke("credits-get-balance",{body:{}}),
+   supabase.from("credit_orders").select("id,product_code,credit_type,credits_granted,amount_usd,amount_ars,exchange_rate_ars,exchange_rate_at,status,created_at,approved_at").eq("user_id",user.id).order("created_at",{ascending:false}),
+   supabase.from("credit_refund_requests").select("id,order_id,reason,status,admin_note,created_at,reviewed_at").eq("user_id",user.id).order("created_at",{ascending:false})
+  ]);
+  if(walletError||!wallet?.success)setError("No pudimos cargar tu saldo de créditos.");
+  else{setBalance(wallet.balance);setLots(wallet.lots||[]);setTransactions(wallet.transactions||[]);}
+  if(ordersError||refundError)setError("No pudimos cargar todo el historial de compras y devoluciones.");
+  setOrders(orderRows||[]);setRefunds(refundRows||[]);setLoading(false);
+ },[user]);
+ useEffect(()=>{load();},[load]);
+ const requestRefund=async(orderId)=>{
+  if(reason.trim().length<10){setError("Explicá el motivo con al menos 10 caracteres.");return;}
+  if(!window.confirm("¿Enviar esta solicitud para revisión administrativa? No se realizará un reembolso automático."))return;
+  setBusy(true);setError("");setNotice("");
+  const {data,error:invokeError}=await supabase.functions.invoke("credits-request-refund",{body:{orderId,reason:reason.trim()}});
+  if(invokeError||!data?.success)setError(data?.error||"No se pudo enviar la solicitud.");
+  else{setNotice(data.message);setReason("");setRefundOrderId("");notify?.("Solicitud enviada para revisión.","success");await load();}
+  setBusy(false);
+ };
+ const pendingOrderIds=new Set(refunds.filter(x=>["pending","approved"].includes(x.status)).map(x=>x.order_id));
+ return <main className="shortener-page">
+  <section className="shortener-intro"><span className="eyebrow">MI ESPACIO FASTQR</span><h1>Mis créditos.</h1><p>Consultá tus saldos, vencimientos, compras y solicitudes de devolución. Los QR estáticos no consumen créditos.</p></section>
+  {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
+  <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><Wallet size={22}/></span><div><h2>Saldo disponible</h2><p>Los dos tipos de créditos son independientes.</p></div></div>
+   <div className="admin-stats-grid"><article className="admin-stat-card"><span className="admin-stat-icon"><Coins size={19}/></span><span className="admin-stat-label">QR dinámicos</span><strong>{balance.dynamic_qr}</strong></article><article className="admin-stat-card"><span className="admin-stat-icon"><Coins size={19}/></span><span className="admin-stat-label">Enlaces cortos</span><strong>{balance.short_link}</strong></article></div>
+  </section>
+  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Mis paquetes</h2><p>{orders.length} compra{orders.length===1?"":"s"} registrada{orders.length===1?"":"s"}</p></div><button type="button" className="shortener-refresh" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
+   {loading?<div className="shortener-empty"><LoaderCircle className="loading-spinner" size={26}/> Cargando créditos...</div>:orders.length===0?<div className="shortener-empty"><Wallet size={32}/><h3>Todavía no tenés compras</h3><p>Cuando conectemos Mercado Pago, tus paquetes adquiridos aparecerán acá.</p></div>:
+   <div className="shortener-links">{orders.map(order=><article className="shortener-link-card" key={order.id}><div className="shortener-link-main"><strong>{order.credit_type==="dynamic_qr"?"Paquete de QR dinámicos":"Paquete de enlaces cortos"}</strong><p>{order.credits_granted} créditos · USD {money(order.amount_usd)} · ARS {money(order.amount_ars)}</p><div className="shortener-link-meta"><span>Estado: {order.status}</span><span>Compra: {date(order.created_at)}</span><span>Vence un año después de acreditarse</span></div></div>
+    {order.status==="approved"&&!pendingOrderIds.has(order.id)&&<div className="shortener-link-actions"><button type="button" onClick={()=>{setRefundOrderId(order.id);setReason("");}}>Solicitar devolución</button></div>}
+    {refundOrderId===order.id&&<div className="shortener-form"><label htmlFor={`refund-${order.id}`}>Motivo de la solicitud</label><textarea id={`refund-${order.id}`} value={reason} onChange={e=>setReason(e.target.value)} maxLength={1000} rows={3} placeholder="Contanos qué ocurrió con esta compra..."/><div className="shortener-link-actions"><button type="button" onClick={()=>requestRefund(order.id)} disabled={busy}>{busy?<LoaderCircle className="loading-spinner" size={15}/>:null} Enviar solicitud</button><button type="button" onClick={()=>setRefundOrderId("")}>Cancelar</button></div></div>}
+   </article>)}</div>}
+  </section>
+  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Vencimientos de créditos</h2><p>Los lotes más próximos a vencer aparecen primero.</p></div></div>
+   {lots.length===0?<div className="shortener-empty"><Clock3 size={28}/><p>No tenés lotes de créditos activos.</p></div>:<div className="shortener-links">{lots.map(lot=><article className="shortener-link-card" key={lot.id}><div className="shortener-link-main"><strong>{lot.credit_type==="dynamic_qr"?"QR dinámicos":"Enlaces cortos"}</strong><p>{lot.credits_remaining} de {lot.credits_granted} créditos disponibles</p><div className="shortener-link-meta"><span>Acreditados: {date(lot.credited_at)}</span><span>Vencen: {date(lot.expires_at)}</span></div></div></article>)}</div>}
+  </section>
+  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Movimientos recientes</h2><p>Registro de compras, consumos y vencimientos.</p></div></div>
+   {transactions.length===0?<div className="shortener-empty"><p>Todavía no hay movimientos.</p></div>:<div className="shortener-links">{transactions.map(tx=><article className="shortener-link-card" key={tx.id}><div className="shortener-link-main"><strong>{tx.description||tx.transaction_type}</strong><p>{tx.credit_type==="dynamic_qr"?"QR dinámicos":"Enlaces cortos"} · {tx.credits_delta>0?"+":""}{tx.credits_delta} créditos</p><div className="shortener-link-meta"><span>{date(tx.created_at)}</span><span>{tx.transaction_type}</span></div></div></article>)}</div>}
+  </section>
+  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Solicitudes de devolución</h2><p>Las solicitudes son revisadas por el equipo administrativo.</p></div></div>
+   {refunds.length===0?<div className="shortener-empty"><p>No tenés solicitudes de devolución.</p></div>:<div className="shortener-links">{refunds.map(item=><article className="shortener-link-card" key={item.id}><div className="shortener-link-main"><strong>Solicitud {item.status==="pending"?"pendiente":item.status==="approved"?"aprobada":"rechazada"}</strong><p>{item.reason}</p><div className="shortener-link-meta"><span>Enviada: {date(item.created_at)}</span><span>{item.reviewed_at?"Revisada: "+date(item.reviewed_at):"En espera de revisión"}</span></div>{item.admin_note&&<p>{item.admin_note}</p>}</div></article>)}</div>}
+  </section>
+  <p className="shortener-disclaimer">Los créditos vencen al año de su acreditación. Los recursos creados siguen funcionando después del vencimiento y modificar sus destinos no consume créditos.</p>
+ </main>;
+}
