@@ -5070,3 +5070,11 @@ body {
 .logo-background-option input[type="checkbox"]:disabled + span {
   opacity: .5;
 }
+
+.logo-processing-card-compact {
+  grid-column: 1 / -1;
+  min-height: 76px;
+}
+.logo-processing-card-compact .logo-processing-copy small {
+  max-width: 680px;
+}
