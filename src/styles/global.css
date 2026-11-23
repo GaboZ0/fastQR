@@ -5078,3 +5078,50 @@ body {
 .logo-processing-card-compact .logo-processing-copy small {
   max-width: 680px;
 }
+
+.logo-processing-mode,
+.logo-key-color {
+  align-items: center;
+}
+.logo-processing-mode select {
+  box-sizing: border-box;
+  width: min(100%, 290px);
+  min-width: 210px;
+  min-height: 40px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--background, #171a1e);
+  color: var(--text);
+  font: inherit;
+}
+.logo-key-color > input[type="color"] {
+  display: block;
+  box-sizing: border-box;
+  width: 46px;
+  min-width: 46px;
+  height: 42px;
+  min-height: 42px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+}
+.logo-key-color-value {
+  min-width: 76px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 650px) {
+  .logo-processing-mode,
+  .logo-key-color {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .logo-processing-mode select {
+    width: 100%;
+    min-width: 0;
+  }
+}
