@@ -26,7 +26,8 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [deleting, setDeleting] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [creditBalance, setCreditBalance] = useState(null);\n  const [unlimitedAccess, setUnlimitedAccess] = useState(false);
+  const [creditBalance, setCreditBalance] = useState(null);
+  const [unlimitedAccess, setUnlimitedAccess] = useState(false);
   const [creditQuote, setCreditQuote] = useState(null);
   const [editingId, setEditingId] = useState("");
   const [editingDestination, setEditingDestination] = useState("");
@@ -48,7 +49,8 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     if (!user) { setCreditBalance(null); setUnlimitedAccess(false); return; }
     const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
     if (balanceError || !data?.success) { setCreditBalance(null); return; }
-    setCreditBalance(Number(data.balance?.short_link ?? 0));\n    setUnlimitedAccess(data.unlimited === true);
+    setCreditBalance(Number(data.balance?.short_link ?? 0));
+    setUnlimitedAccess(data.unlimited === true);
   }, [user]);
 
   const loadQuote = useCallback(async () => {
