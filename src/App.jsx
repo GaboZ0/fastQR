@@ -1075,6 +1075,8 @@ function App() {
   const [logoFileName, setLogoFileName] = useState("");
   const [logoSize, setLogoSize] = useState(25);
   const [logoWhiteBackground, setLogoWhiteBackground] = useState(true);
+  const [logoRemoveWhiteBackground, setLogoRemoveWhiteBackground] = useState(false);
+  const [logoWhiteTolerance, setLogoWhiteTolerance] = useState(45);
   const [logoError, setLogoError] = useState("");
 
   useEffect(() => {
@@ -1503,7 +1505,9 @@ function App() {
     logoData,
     logoFileName,
     logoSize,
-    logoWhiteBackground
+    logoWhiteBackground,
+    logoRemoveWhiteBackground,
+    logoWhiteTolerance
   });
 
   const saveQrToHistory = async () => {
@@ -1542,7 +1546,7 @@ function App() {
 
 
 
-  const prepareLogoImage = (source, withWhiteBackground) => {
+  const prepareLogoImage = (source, withWhiteBackground, removeWhiteBackground = false, tolerance = 45) => {
     return new Promise((resolve, reject) => {
       const image = new Image();
 
@@ -1575,6 +1579,28 @@ function App() {
         const y = (canvas.height - height) / 2;
 
         context.drawImage(image, x, y, width, height);
+
+        // Eliminación opcional de blancos: se ejecuta localmente en el navegador.
+        // Conserva píxeles coloreados y suaviza los bordes para evitar halos duros.
+        if (removeWhiteBackground && !withWhiteBackground) {
+          const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+          const pixels = imageData.data;
+          const fadeStart = Math.max(150, 255 - Number(tolerance));
+          for (let i = 0; i < pixels.length; i += 4) {
+            const red = pixels[i];
+            const green = pixels[i + 1];
+            const blue = pixels[i + 2];
+            const minChannel = Math.min(red, green, blue);
+            const maxChannel = Math.max(red, green, blue);
+            const saturation = maxChannel - minChannel;
+            if (minChannel >= fadeStart && saturation <= 65) {
+              const alphaFactor = Math.max(0, Math.min(1, (255 - minChannel) / (255 - fadeStart)));
+              pixels[i + 3] = Math.round(pixels[i + 3] * alphaFactor);
+            }
+          }
+          context.putImageData(imageData, 0, 0);
+        }
+
         resolve(canvas.toDataURL("image/png"));
       };
 
@@ -1613,7 +1639,7 @@ function App() {
         reader.readAsDataURL(file);
       });
 
-      const preparedImage = await prepareLogoImage(source, logoWhiteBackground);
+      const preparedImage = await prepareLogoImage(source, logoWhiteBackground, logoRemoveWhiteBackground, logoWhiteTolerance);
       setLogoData(source);
       setLogoForQr(preparedImage);
       setLogoFileName(file.name);
@@ -1627,10 +1653,34 @@ function App() {
     if (!logoData) return;
 
     try {
-      const preparedImage = await prepareLogoImage(logoData, checked);
+      const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance);
       setLogoForQr(preparedImage);
     } catch {
       setLogoError("No se pudo actualizar el fondo del logo.");
+    }
+  };
+
+  const toggleLogoWhiteRemoval = async (checked) => {
+    setLogoRemoveWhiteBackground(checked);
+    if (!logoData) return;
+    try {
+      const preparedImage = await prepareLogoImage(logoData, logoWhiteBackground, checked, logoWhiteTolerance);
+      setLogoForQr(preparedImage);
+      setLogoError("");
+    } catch {
+      setLogoError("No se pudo quitar el fondo blanco del logo.");
+    }
+  };
+
+  const updateLogoWhiteTolerance = async (value) => {
+    setLogoWhiteTolerance(value);
+    if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground) return;
+    try {
+      const preparedImage = await prepareLogoImage(logoData, false, true, value);
+      setLogoForQr(preparedImage);
+      setLogoError("");
+    } catch {
+      setLogoError("No se pudo ajustar la eliminación del fondo.");
     }
   };
 
@@ -1770,6 +1820,8 @@ function App() {
     setLogoFileName(design.logoFileName || "");
     setLogoSize(design.logoSize ?? 25);
     setLogoWhiteBackground(design.logoWhiteBackground ?? true);
+    setLogoRemoveWhiteBackground(design.logoRemoveWhiteBackground ?? false);
+    setLogoWhiteTolerance(design.logoWhiteTolerance ?? 45);
     setGenerated(false);
     setError("");
     setHistoryNotice("Configuración recuperada. La vista previa se actualizará automáticamente.");
@@ -2516,6 +2568,33 @@ function App() {
                     />
                     <span>Agregar fondo blanco al logo</span>
                   </label>
+                  <label className="logo-background-option">
+                    <input
+                      type="checkbox"
+                      checked={logoRemoveWhiteBackground}
+                      onChange={(event) => toggleLogoWhiteRemoval(event.target.checked)}
+                      disabled={logoWhiteBackground}
+                    />
+                    <span>Eliminar fondo blanco automáticamente</span>
+                  </label>
+                  {logoRemoveWhiteBackground && !logoWhiteBackground && (
+                    <div className="logo-background-option logo-white-tolerance">
+                      <label htmlFor="logo-white-tolerance">
+                        Intensidad de eliminación
+                        <strong>{logoWhiteTolerance}</strong>
+                      </label>
+                      <input
+                        id="logo-white-tolerance"
+                        type="range"
+                        min="20"
+                        max="80"
+                        step="5"
+                        value={logoWhiteTolerance}
+                        onChange={(event) => updateLogoWhiteTolerance(Number(event.target.value))}
+                      />
+                      <small>Un valor mayor elimina tonos más cercanos al blanco. Revisá que no desaparezcan partes blancas del diseño.</small>
+                    </div>
+                  )}
                 </>
               )}
 
