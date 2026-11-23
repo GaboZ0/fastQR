@@ -2342,7 +2342,7 @@ function App() {
                 onClick={(event) => {
                   if (!isPremiumActive) {
                     event.preventDefault();
-                    () => {}();
+                    return;
                   }
                 }}
               >
