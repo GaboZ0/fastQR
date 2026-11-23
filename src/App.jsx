@@ -1044,6 +1044,8 @@ function App() {
   const [cornerSquareStyle, setCornerSquareStyle] = useState("square");
 
   const [cornerDotStyle, setCornerDotStyle] = useState("square");
+  const [customDotsColorEnabled, setCustomDotsColorEnabled] = useState(false);
+  const [customDotsColor, setCustomDotsColor] = useState("#171717");
   const [customCornerSquareColorEnabled, setCustomCornerSquareColorEnabled] = useState(false);
   const [customCornerSquareColor, setCustomCornerSquareColor] = useState("#171717");
   const [customCornerDotColorEnabled, setCustomCornerDotColorEnabled] = useState(false);
@@ -1142,11 +1144,10 @@ function App() {
       qrOptions: { errorCorrectionLevel },
 
       dotsOptions: {
-
-        ...qrColorOptions,
-
+        ...(customDotsColorEnabled
+          ? { color: customDotsColor, gradient: undefined }
+          : qrColorOptions),
         type: getLibraryDotStyle(dotStyle)
-
       },
 
       cornersSquareOptions: {
@@ -1192,6 +1193,8 @@ function App() {
     dotStyle,
     cornerSquareStyle,
     cornerDotStyle,
+    customDotsColorEnabled,
+    customDotsColor,
     customCornerSquareColorEnabled,
     customCornerSquareColor,
     customCornerDotColorEnabled,
@@ -1488,6 +1491,8 @@ function App() {
     dotStyle,
     cornerSquareStyle,
     cornerDotStyle,
+    customDotsColorEnabled,
+    customDotsColor,
     customCornerSquareColorEnabled,
     customCornerSquareColor,
     customCornerDotColorEnabled,
@@ -1752,6 +1757,8 @@ function App() {
     if (design.dotStyle) setDotStyle(design.dotStyle);
     if (design.cornerSquareStyle) setCornerSquareStyle(design.cornerSquareStyle);
     if (design.cornerDotStyle) setCornerDotStyle(design.cornerDotStyle);
+    setCustomDotsColorEnabled(design.customDotsColorEnabled ?? false);
+    setCustomDotsColor(design.customDotsColor || "#171717");
     setCustomCornerSquareColorEnabled(design.customCornerSquareColorEnabled ?? false);
     setCustomCornerSquareColor(design.customCornerSquareColor || "#171717");
     setCustomCornerDotColorEnabled(design.customCornerDotColorEnabled ?? false);
@@ -2247,6 +2254,12 @@ function App() {
                       <option value="H">Muy alto · H (30%)</option>
                     </select>
                     <small>Un nivel alto ayuda si el QR lleva un logo o sufre daños.</small>
+                  </label>
+
+                  <label className="qr-advanced-color">
+                    <input type="checkbox" checked={customDotsColorEnabled} onChange={(event) => setCustomDotsColorEnabled(event.target.checked)} />
+                    <span>Color independiente de los módulos</span>
+                    <input aria-label="Color de los módulos del QR" type="color" value={customDotsColor} onChange={(event) => setCustomDotsColor(event.target.value)} disabled={!customDotsColorEnabled} />
                   </label>
 
                   <label className="qr-advanced-color">
