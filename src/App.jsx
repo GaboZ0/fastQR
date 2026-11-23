@@ -7,6 +7,7 @@ import DynamicQrPage from "./components/DynamicQrPage";
 import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
+import friendlyError from "./utils/friendlyError";
 
 import {
 
@@ -362,15 +363,26 @@ function ColorEditor({
 function App() {
 
   const [notifications, setNotifications] = useState([]);
+  const notificationTimersRef = useRef(new Map());
+  const dismissNotification = useCallback((id) => {
+    setNotifications((items) => items.map((item) => item.id === id ? { ...item, exiting: true } : item));
+    const previous = notificationTimersRef.current.get(id);
+    if (previous) window.clearTimeout(previous);
+    const timer = window.setTimeout(() => {
+      setNotifications((items) => items.filter((item) => item.id !== id));
+      notificationTimersRef.current.delete(id);
+    }, 280);
+    notificationTimersRef.current.set(id, timer);
+  }, []);
   const notify = useCallback((message, type = "info", duration = 4200) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setNotifications((items) => [...items, { id, message, type }].slice(-4));
-    if (duration > 0) window.setTimeout(() => {
-      setNotifications((items) => items.filter((item) => item.id !== id));
-    }, duration);
+    setNotifications((items) => [...items, { id, message: friendlyError(message, String(message || "Operación completada.")), type, exiting: false }].slice(-4));
+    if (duration > 0) {
+      const timer = window.setTimeout(() => dismissNotification(id), duration);
+      notificationTimersRef.current.set(id, timer);
+    }
     return id;
-  }, []);
-  const dismissNotification = (id) => setNotifications((items) => items.filter((item) => item.id !== id));
+  }, [dismissNotification]);
 
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [navigationClosing, setNavigationClosing] = useState(false);
@@ -1927,7 +1939,7 @@ function App() {
         {notifications.map((item) => {
           const Icon = item.type === "success" ? CheckCircle2 : item.type === "error" ? AlertCircle : item.type === "warning" ? AlertTriangle : Info;
           return (
-            <div className={`app-notification notification-${item.type}`} key={item.id} role={item.type === "error" ? "alert" : "status"}>
+            <div className={`app-notification notification-${item.type} ${item.exiting ? "is-exiting" : ""}`} key={item.id} role={item.type === "error" ? "alert" : "status"}>
               <Icon size={20} className="notification-icon" />
               <p>{item.message}</p>
               <button type="button" className="notification-dismiss" onClick={() => dismissNotification(item.id)} aria-label="Cerrar notificación"><X size={16} /></button>
