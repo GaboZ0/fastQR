@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState} from "react";
 import {Copy,ExternalLink,LoaderCircle,QrCode,RefreshCw,Trash2,WandSparkles} from "lucide-react";
 import {supabase} from "../lib/supabase";
+import friendlyError from "../utils/friendlyError";
 const BASE="https://www.fastqr.com.ar";
 function normalizeUrl(value){
  const raw=value.trim();if(!raw)throw new Error("Ingresá una dirección web.");
@@ -32,25 +33,25 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   setCreating(true);
   try{
    const {data,error:invokeError}=await supabase.functions.invoke("credits-create-dynamic-qr",{body:{destinationUrl:normalized,title:title.trim(),requestId:crypto.randomUUID()}});
-   if(invokeError)throw new Error(data?.error||invokeError.message);if(!data?.success||!data.qr)throw new Error(data?.error||"No se pudo crear el QR dinámico.");
+   if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos crear el QR dinámico."));if(!data?.success||!data.qr)throw new Error(friendlyError(data?.error,"No pudimos crear el QR dinámico."));
    setDestination("");setTitle("");setNotice("¡QR dinámico creado correctamente!");notify?.("¡QR dinámico creado correctamente!","success");await loadData();
-  }catch(err){setError(err.message||"No se pudo crear el QR dinámico.");}finally{setCreating(false);}
+  }catch(err){const message=friendlyError(err,"No pudimos crear el QR dinámico.");setError(message);notify?.(message,"error");}finally{setCreating(false);}
  };
  const updateDestination=async(item)=>{
   let normalized;try{normalized=normalizeUrl(editingDestination);}catch(err){setError(err.message);return;}
   setBusyId(item.id);setError("");setNotice("");
   try{
    const {data,error:invokeError}=await supabase.functions.invoke("credits-update-resource",{body:{resourceType:"dynamic_qr",resourceId:item.id,destinationUrl:normalized}});
-   if(invokeError)throw new Error(data?.error||invokeError.message);if(!data?.success)throw new Error(data?.error||"No se pudo actualizar el destino.");
+   if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos actualizar el destino."));if(!data?.success)throw new Error(friendlyError(data?.error,"No pudimos actualizar el destino."));
    setEditingId("");setEditingDestination("");setNotice("Destino actualizado. El QR sigue siendo el mismo.");await loadData();
-  }catch(err){setError(err.message||"No se pudo actualizar el destino.");}finally{setBusyId("");}
+  }catch(err){const message=friendlyError(err,"No pudimos actualizar el destino.");setError(message);notify?.(message,"error");}finally{setBusyId("");}
  };
  const deleteQr=async(item)=>{
   if(!window.confirm("¿Eliminar este QR dinámico? Dejará de redirigir y el crédito utilizado no se reintegra."))return;
   setBusyId(item.id);setError("");const {error:deleteError}=await supabase.from("dynamic_qrs").delete().eq("id",item.id).eq("user_id",user.id);
-  if(deleteError)setError("No pudimos eliminar el QR dinámico.");else{setItems(cur=>cur.filter(x=>x.id!==item.id));notify?.("QR dinámico eliminado. El crédito no se reintegra.","success");}setBusyId("");
+  if(deleteError){const message=friendlyError(deleteError,"No pudimos eliminar el QR dinámico.");setError(message);notify?.(message,"error");}else{setItems(cur=>cur.filter(x=>x.id!==item.id));notify?.("QR dinámico eliminado. El crédito no se reintegra.","success");}setBusyId("");
  };
- const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice("Enlace del QR copiado.");}catch{setError("No se pudo copiar el enlace. Seleccionalo manualmente.");}};
+ const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice("Enlace del QR copiado.");}catch{const message="No se pudo copiar el enlace. Seleccionalo manualmente.";setError(message);notify?.(message,"warning");}};
  return <main className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">HERRAMIENTA FASTQR</span><h1>QR dinámicos.</h1><p>Creá un QR cuyo destino podés cambiar cuando quieras, sin modificar el código que ya compartiste o imprimiste.</p></section>
   <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><QrCode size={22}/></span><div><h2>Crear QR dinámico</h2><p>Cada creación consume un crédito. El destino se puede modificar gratis.</p></div></div>
