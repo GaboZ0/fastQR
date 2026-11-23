@@ -1,12 +1,13 @@
 import {useCallback,useEffect,useState} from "react";
 import {CheckCircle2,LoaderCircle,RefreshCw,XCircle} from "lucide-react";
 import {supabase} from "../lib/supabase";
+import friendlyError from "../utils/friendlyError";
 export default function CreditsAdminPage({user,onRequireAuth,notify}){
  const [requests,setRequests]=useState([]),[loading,setLoading]=useState(true),[busyId,setBusyId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!user){setRequests([]);setLoading(false);return;}setLoading(true);setError("");
   const {data,error:invokeError}=await supabase.functions.invoke("credits-admin",{body:{action:"list_refund_requests",status:"pending"}});
-  if(invokeError||!data?.success){setError(data?.error||"No se pudieron cargar las solicitudes.");setRequests([]);}
+  if(invokeError||!data?.success){const message=friendlyError(data?.error||invokeError,"No se pudieron cargar las solicitudes.");setError(message);notify?.(message,"error");setRequests([]);}
   else setRequests(data.requests||[]);
   setLoading(false);
  },[user]);
@@ -19,7 +20,7 @@ export default function CreditsAdminPage({user,onRequireAuth,notify}){
   if(!window.confirm(message))return;
   setBusyId(item.id);setError("");setNotice("");
   const {data,error:invokeError}=await supabase.functions.invoke("credits-admin",{body:{action:"review_refund_request",requestId:item.id,decision}});
-  if(invokeError||!data?.success)setError(data?.error||`No se pudo ${label} la solicitud.`);
+  if(invokeError||!data?.success){const message=friendlyError(data?.error||invokeError,`No se pudo ${label} la solicitud.`);setError(message);notify?.(message,"error");}
   else{setNotice(data.message||"Solicitud revisada.");notify?.("Solicitud revisada.","success");await load();}
   setBusyId("");
  };
