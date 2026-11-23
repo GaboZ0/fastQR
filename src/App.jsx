@@ -1048,7 +1048,7 @@ function App() {
   const [customCornerSquareColor, setCustomCornerSquareColor] = useState("#171717");
   const [customCornerDotColorEnabled, setCustomCornerDotColorEnabled] = useState(false);
   const [customCornerDotColor, setCustomCornerDotColor] = useState("#171717");
-  const [quietZone, setQuietZone] = useState(12);
+  const [quietZone, setQuietZone] = useState(16);
   const [errorCorrectionLevel, setErrorCorrectionLevel] = useState("H");
 
   const [generated, setGenerated] = useState(false);
@@ -1216,7 +1216,7 @@ function App() {
 
       data: "",
 
-      margin: 12,
+      margin: 16,
 
       qrOptions: {
 
@@ -1756,7 +1756,7 @@ function App() {
     setCustomCornerSquareColor(design.customCornerSquareColor || "#171717");
     setCustomCornerDotColorEnabled(design.customCornerDotColorEnabled ?? false);
     setCustomCornerDotColor(design.customCornerDotColor || "#171717");
-    setQuietZone(design.quietZone ?? 12);
+    setQuietZone(design.quietZone ?? 16);
     setErrorCorrectionLevel(design.errorCorrectionLevel || "H");
     setLogoForQr(design.logoForQr || "");
     setLogoData(design.logoData || "");
@@ -2229,9 +2229,9 @@ function App() {
                     <strong>{quietZone} px</strong>
                     <input
                       type="range"
-                      min="0"
+                      min="8"
                       max="40"
-                      step="2"
+                      step="4"
                       value={quietZone}
                       onChange={(event) => setQuietZone(Number(event.target.value))}
                     />
