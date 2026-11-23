@@ -286,7 +286,7 @@ function ColorEditor({
           aria-label={isPremiumActive ? "Usar degradado" : "Degradado, función Premium"}
         >
           Degradado
-          {!isPremiumActive && <Crown size={13} aria-hidden="true" />}
+          {!isPremiumActive && <Heart size={13} aria-hidden="true" />}
         </button>
       </div>
 
@@ -3012,7 +3012,7 @@ function App() {
                       <div className="profile-panel-icon"><Crown size={20} /></div>
                       <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
                     </div>
-                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
+                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : "plan-standard"}`}>
                       <div>
                         <span className="profile-plan-caption">PLAN ACTUAL</span>
                         <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : "CUENTA GRATUITA"}</strong>
