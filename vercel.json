@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/s/:slug",
-      "destination": "/api/redirect?slug=:slug"
+      "destination": "https://iilapyilhqqlckwswrii.supabase.co/functions/v1/credits-resolve-short-link?slug=:slug"
     },
     {
       "source": "/d/:slug",
-      "destination": "/api/dynamic-redirect?slug=:slug"
+      "destination": "https://iilapyilhqqlckwswrii.supabase.co/functions/v1/credits-resolve-dynamic-qr?slug=:slug"
     },
     {
       "source": "/(.*)",
