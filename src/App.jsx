@@ -4,6 +4,7 @@ import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
 import ShortenerPage from "./components/ShortenerPage";
 import DynamicQrPage from "./components/DynamicQrPage";
+import CreditsAdminPage from "./components/CreditsAdminPage";
 
 import {
 
@@ -2000,6 +2001,14 @@ function App() {
                       <ShieldCheck size={17} />
                       <span>Panel administrativo</span>
                     </button>
+                    <button
+                      type="button"
+                      className={`navigation-account-item ${activePage === "credits-admin" ? "active" : ""}`}
+                      onClick={() => navigateToPage("credits-admin")}
+                    >
+                      <ClipboardList size={17} />
+                      <span>Devoluciones</span>
+                    </button>
                   </>
                 )}
 
@@ -2951,6 +2960,22 @@ function App() {
                 navigateToPage("home");
               }}
             />
+          )}
+
+          {activePage === "credits-admin" && (
+            ["ceo", "admin"].includes(authProfile?.role) ? (
+              <CreditsAdminPage
+                user={authUser}
+                notify={notify}
+              />
+            ) : (
+              <section className="admin-access-denied">
+                <ShieldCheck size={38} />
+                <h1>Acceso restringido</h1>
+                <p>Esta sección está disponible únicamente para el equipo administrativo de FastQR.</p>
+                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
+              </section>
+            )
           )}
 
           {activePage === "shortener" && (
