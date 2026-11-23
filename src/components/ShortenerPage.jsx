@@ -27,6 +27,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [creditBalance, setCreditBalance] = useState(null);
+  const [creditQuote, setCreditQuote] = useState(null);
   const [editingId, setEditingId] = useState("");
   const [editingDestination, setEditingDestination] = useState("");
 
@@ -50,7 +51,16 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setCreditBalance(Number(data.balance?.short_link ?? 0));
   }, [user]);
 
-  useEffect(() => { loadLinks(); loadCredits(); }, [loadLinks, loadCredits]);
+  const loadQuote = useCallback(async () => {
+    if (!user) { setCreditQuote(null); return; }
+    const { data, error: quoteError } = await supabase.functions.invoke("credits-get-quote", {
+      body: { creditType: "short_link", packageQuantity: 1 },
+    });
+    if (!quoteError && data?.success) setCreditQuote(data);
+    else setCreditQuote(null);
+  }, [user]);
+
+  useEffect(() => { loadLinks(); loadCredits(); loadQuote(); }, [loadLinks, loadCredits, loadQuote]);
 
   const createLink = async (event) => {
     event.preventDefault();
@@ -138,6 +148,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             {creditBalance !== null && <small>Créditos de enlaces cortos disponibles: {creditBalance}</small>}
           </form>
         )}
+        {creditQuote && <p className="shortener-disclaimer">Paquete de 20 enlaces cortos: USD 1 · Cotización MEP vendedora: ARS {Number(creditQuote.exchangeRateArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Total estimado: ARS {Number(creditQuote.amountArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. La compra se habilitará al conectar Mercado Pago.</p>}
         {error && <p className="shortener-feedback error" role="alert">{error}</p>}
         {notice && <p className="shortener-feedback success" role="status">{notice}</p>}
       </section>
