@@ -57,6 +57,7 @@ import {
   AlertTriangle,
   Info,
   ClipboardList,
+  Wallet,
   SlidersHorizontal
 } from "lucide-react";
 
