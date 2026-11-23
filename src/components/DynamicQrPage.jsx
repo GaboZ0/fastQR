@@ -20,7 +20,12 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   if(listError)setError("No pudimos cargar tus QR dinámicos.");else{setItems(data||[]);setError("");}
   if(!creditError&&credits?.success)setBalance(Number(credits.balance?.dynamic_qr??0));setLoading(false);
  },[user]);
- useEffect(()=>{loadData();},[loadData]);
+ const loadQuote=useCallback(async()=>{
+  if(!user){setQuote(null);return;}
+  const {data,error}=await supabase.functions.invoke("credits-get-quote",{body:{creditType:"dynamic_qr",packageQuantity:1}});
+  if(!error&&data?.success)setQuote(data);else setQuote(null);
+ },[user]);
+ useEffect(()=>{loadData();loadQuote();},[loadData,loadQuote]);
  const createQr=async(e)=>{
   e.preventDefault();if(!user){onRequireAuth?.();return;}setError("");setNotice("");let normalized;
   try{normalized=normalizeUrl(destination);}catch(err){setError(err.message);return;}
@@ -51,7 +56,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><QrCode size={22}/></span><div><h2>Crear QR dinámico</h2><p>El QR se crea con un crédito y el destino se puede modificar gratis.</p></div></div>
    {!user?<div className="shortener-login"><p>Iniciá sesión para crear y administrar tus QR dinámicos.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>:
    <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">Nombre (opcional)</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder="Ej. Menú del local"/><label htmlFor="dynamic-qr-destination">URL de destino</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":"Crear QR"}</button></div><small>{balance===null?"Consultando créditos disponibles...":`Créditos de QR dinámicos disponibles: ${balance}`}</small></form>}
-   {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
+   {quote&&<p className="shortener-disclaimer">Paquete de 10 QR dinámicos: USD 1 · Cotización MEP vendedora: ARS {Number(quote.exchangeRateArs).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})} · Total estimado: ARS {Number(quote.amountArs).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2})}. La compra se habilitará al conectar Mercado Pago.</p>}{error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
   </section>
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Mis QR dinámicos</h2><p>{user?`${items.length} QR dinámico${items.length===1?"":"s"} `:"Tus QR aparecerán acá cuando inicies sesión."}</p></div>{user&&<button type="button" className="shortener-refresh" onClick={loadData}><RefreshCw size={14}/> Actualizar</button>}</div>
    {!user?<div className="shortener-empty"><QrCode size={34}/><p>Iniciá sesión para consultar tus QR dinámicos.</p></div>:loading?<div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28}/><p>Cargando tus QR...</p></div>:items.length===0?<div className="shortener-empty"><QrCode size={36}/><h3>Todavía no creaste QR dinámicos</h3><p>Cuando crees tu primer QR, aparecerá en esta lista.</p></div>:
