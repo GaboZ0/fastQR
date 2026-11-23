@@ -12,7 +12,7 @@ function normalizeUrl(value){
 export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
  const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[quote,setQuote]=useState(null),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
  const loadData=useCallback(async()=>{
-  if(!user){setItems([]);setBalance(null);setLoading(false);return;}setLoading(true);
+  if(!user){setItems([]);setBalance(null);setUnlimited(false);setLoading(false);return;}setLoading(true);
   const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
    supabase.from("dynamic_qrs").select("id,slug,destination_url,title,click_count,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
    supabase.functions.invoke("credits-get-balance",{body:{}})
