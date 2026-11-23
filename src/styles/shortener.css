@@ -43,3 +43,38 @@
 :root[data-theme="dark"] .shortener-feedback.error { color:#fecaca; background:rgba(185,28,28,.16); }
 :root[data-theme="dark"] .shortener-feedback.success { color:#bbf7d0; background:rgba(4,120,87,.16); }
 @media(max-width:650px) { .shortener-page { width:min(100% - 24px,1040px); padding-top:28px; } .shortener-input-row,.shortener-login { flex-direction:column; align-items:stretch; } .shortener-input-row .shortener-primary { width:100%; } .shortener-link-card { align-items:stretch; flex-direction:column; } .shortener-link-actions { justify-content:flex-start; } .shortener-link-actions button { flex:1 1 auto; justify-content:center; } }
+
+/* Campos de texto del formulario: mismo lenguaje visual que el resto de FastQR */
+.shortener-form > input,
+.shortener-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  outline: none;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.shortener-form > input::placeholder,
+.shortener-form input::placeholder {
+  color: var(--muted);
+  opacity: .72;
+}
+.shortener-form > input:focus,
+.shortener-form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus {
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, .12);
+}
+.shortener-form > input:disabled,
+.shortener-form input:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
