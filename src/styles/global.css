@@ -4850,3 +4850,70 @@ body {
     padding: 14px;
   }
 }
+
+
+/* Fix de layout de los controles avanzados: neutraliza los estilos globales
+   de inputs del editor para checkbox y selector de color. */
+.editor .qr-advanced-grid {
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editor .qr-advanced-color {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 42px;
+  align-items: center;
+  justify-content: stretch;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 82px;
+  padding: 14px;
+  overflow: hidden;
+}
+.editor .qr-advanced-color > input[type="checkbox"] {
+  display: block;
+  box-sizing: border-box;
+  width: 17px;
+  min-width: 17px;
+  max-width: 17px;
+  height: 17px;
+  min-height: 17px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+.editor .qr-advanced-color > span {
+  display: block;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
+  line-height: 1.45;
+}
+.editor .qr-advanced-color > input[type="color"] {
+  display: block;
+  box-sizing: border-box;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  flex: none;
+}
+@media (max-width: 650px) {
+  .editor .qr-advanced-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor .qr-advanced-color {
+    min-height: 70px;
+  }
+}
