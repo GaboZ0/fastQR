@@ -57,7 +57,10 @@ export function errorResponse(req:Request,error:unknown):Response {
     INVALID_JSON:{status:400,message:"La solicitud no tiene un formato válido."},
     INVALID_REQUEST:{status:400,message:"Faltan datos obligatorios."},
     PROFILE_LOOKUP_FAILED:{status:500,message:"No se pudo validar la cuenta."},
-    SERVER_CONFIGURATION_ERROR:{status:500,message:"El servicio todavía no está configurado."}
+    SERVER_CONFIGURATION_ERROR:{status:500,message:"El servicio todavía no está configurado."},
+    EXCHANGE_RATE_UNAVAILABLE:{status:503,message:"No pudimos obtener la cotización MEP. Intentá nuevamente más tarde."},
+    REFUND_REQUEST_FAILED:{status:500,message:"No se pudo registrar la solicitud de devolución."},
+    BALANCE_LOOKUP_FAILED:{status:500,message:"No se pudo consultar el saldo."}
   };
   const result=known[code]??{status:500,message:"No se pudo completar la operación. Intentá nuevamente."};
   if(result.status>=500) console.error("Credits function error:",code,error);
