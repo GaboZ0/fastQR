@@ -5,6 +5,7 @@ import { supabase } from "./lib/supabase";
 import ShortenerPage from "./components/ShortenerPage";
 import DynamicQrPage from "./components/DynamicQrPage";
 import CreditsAdminPage from "./components/CreditsAdminPage";
+import DonationPage from "./components/DonationPage";
 
 import {
 
@@ -2646,20 +2647,11 @@ function App() {
 
         </section>
 
-        <section className="premium-section" id="premium">
-
-          <Crown size={21} />
-
-          <h2>¿Querés llevar tus QR al siguiente nivel?</h2>
-
-          <p>Descubrí las herramientas avanzadas de FastQR Premium.</p>
-
-          <a href="#top" className="premium-cta">
-
-            Próximamente disponible
-
-          </a>
-
+        <section className="premium-section" id="support-fastqr">
+          <Heart size={21} />
+          <h2>¿Te sirve FastQR?</h2>
+          <p>Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.</p>
+          <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>Apoyar FastQR</button>
         </section>
 
       </main>
@@ -2947,6 +2939,8 @@ function App() {
             )
           )}
 
+          {activePage === "donate" && <DonationPage />}
+
           {activePage === "dynamic-qr" && (
             <DynamicQrPage
               notify={notify}
@@ -3032,28 +3026,12 @@ function App() {
                     <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
                       <div>
                         <span className="profile-plan-caption">PLAN ACTUAL</span>
-                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "PREMIUM" : "ESTÁNDAR"}</strong>
+                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : "CUENTA GRATUITA"}</strong>
                       </div>
-                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Activo" : "Plan gratuito"}</span>
+                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>"Cuenta activa"</span>
                     </div>
-                    {authProfile?.premium_until && (
-                      <div className="profile-detail-row">
-                        <span>Vigencia Premium</span>
-                        <strong>{new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong>
-                      </div>
-                    )}
-                    {!isPremiumActive && (
-                      <div className="premium-coming-soon profile-coming-soon" role="status">
-                        <span className="premium-coming-soon-label">PRÓXIMAMENTE</span>
-                        <strong>FastQR Premium</strong>
-                        <p>Estamos preparando nuevas herramientas y beneficios. Próximamente vas a poder conocer todas las novedades.</p>
-                      </div>
-                    )}
-                    {!isPremiumActive && (
-                      <button type="button" className="profile-secondary-button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 120); }}>
-                        Conocer Premium <Crown size={16} />
-                      </button>
-                    )}
+
+
                   </section>
 
                   <section className="profile-panel profile-security-panel">
@@ -3209,47 +3187,6 @@ function App() {
         </main>
       )}
 
-      {premiumInfoOpen && (
-        <div className="premium-info-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setPremiumInfoOpen(false);
-        }}>
-          <section className={`premium-info-modal ${authProfile?.role === "ceo" ? "identity-ceo" : isPremiumActive ? "identity-premium" : "identity-standard"}`} role="dialog" aria-modal="true" aria-labelledby="premium-info-title">
-            <button type="button" className="premium-info-close" onClick={() => setPremiumInfoOpen(false)} aria-label="Cerrar"><X size={19} /></button>
-            <div className="premium-info-mark"><QrCode size={30} /></div>
-            <span className="premium-info-eyebrow">FASTQR IDENTITY</span>
-            <h2 id="premium-info-title">
-              {authProfile?.role === "ceo" ? "Cuenta CEO" : isPremiumActive ? "Tu experiencia Premium" : "Descubrí FastQR Premium"}
-            </h2>
-            <p className="premium-info-description">
-              {authProfile?.role === "ceo"
-                ? "Acceso de administración y control de la plataforma."
-                : isPremiumActive
-                  ? "Tu cuenta tiene acceso a las herramientas y opciones avanzadas de FastQR."
-                  : "Llevá tus códigos QR un paso más allá con herramientas avanzadas de personalización."}
-            </p>
-            <div className="premium-benefit-list">
-              <div><span className="premium-benefit-symbol"><Zap size={17} /></span><span><strong>Degradados personalizados</strong><small>Combiná colores y estilos para crear QR únicos.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
-              <div><span className="premium-benefit-symbol"><ImagePlus size={17} /></span><span><strong>Logotipo en el centro</strong><small>Incorporá tu marca a tus códigos QR.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
-              <div><span className="premium-benefit-symbol"><Download size={17} /></span><span><strong>Exportación avanzada</strong><small>Resolución de 2048 px y fondo transparente.</small></span>{!isPremiumActive && <Lock size={15} />}</div>
-            </div>
-            {authProfile?.role === "ceo" ? (
-              <p className="premium-info-footnote">La cuenta CEO mantiene sus privilegios administrativos.</p>
-            ) : isPremiumActive ? (
-              <p className="premium-info-footnote">Tu acceso Premium está activo. Podés utilizar las funciones habilitadas en el editor.</p>
-            ) : (
-              <>
-                <div className="premium-coming-soon" role="status">
-                  <span className="premium-coming-soon-label">PRÓXIMAMENTE</span>
-                  <strong>FastQR Premium está en camino</strong>
-                  <p>Estamos trabajando en nuevas funciones de personalización y herramientas avanzadas. Te vamos a avisar cuando estén disponibles.</p>
-                </div>
-                <button type="button" className="premium-info-dismiss" onClick={() => setPremiumInfoOpen(false)}>Seguir usando FastQR</button>
-              </>
-            )}
-          </section>
-        </div>
-      )}
-
       <footer className="footer footer-expanded" aria-label="Pie de página">
         <div className="footer-main">
           <div className="footer-brand-block">
@@ -3266,7 +3203,9 @@ function App() {
               <h3>Explorar</h3>
               <button type="button" onClick={() => navigateToPage("home")}>Generador QR</button>
               <button type="button" onClick={() => navigateToPage("history")}>Mis QR</button>
-              <button type="button" onClick={() => { navigateToPage("home"); setTimeout(() => document.getElementById("premium")?.scrollIntoView({ behavior: "smooth" }), 100); }}>Premium</button>
+              <button type="button" onClick={() => navigateToPage("shortener")}>Enlaces cortos</button>
+              <button type="button" onClick={() => navigateToPage("dynamic-qr")}>QR dinámicos</button>
+              <button type="button" onClick={() => navigateToPage("donate")}>Apoyar FastQR</button>
               <button type="button" onClick={() => authUser ? navigateToPage("profile") : openAuthModal("login")}>
                 {authUser ? "Mi cuenta" : "Ingresar"}
               </button>
