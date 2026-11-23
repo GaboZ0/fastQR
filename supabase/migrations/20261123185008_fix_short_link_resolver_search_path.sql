@@ -1,0 +1,1 @@
+alter function public.resolve_short_link(text) set search_path='';
