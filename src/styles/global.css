@@ -5125,3 +5125,66 @@ body {
     min-width: 0;
   }
 }
+
+/* FastQR · notificaciones discretas, accesibles y consistentes */
+.notification-stack {
+  top: auto;
+  right: auto;
+  bottom: 22px;
+  left: 22px;
+  width: min(370px, calc(100vw - 32px));
+  gap: 9px;
+  z-index: 1200;
+}
+.app-notification {
+  min-height: 54px;
+  padding: 13px 14px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-left: 3px solid var(--primary);
+  border-radius: 12px;
+  background: rgba(25, 28, 32, .97);
+  color: #f4f5f6;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: fastqr-toast-in .38s cubic-bezier(.2,.8,.2,1) both;
+  will-change: transform, opacity;
+}
+.app-notification p {
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 550;
+}
+.notification-success { border-left-color: #22c55e; }
+.notification-error { border-left-color: #ef4444; }
+.notification-warning { border-left-color: #f59e0b; }
+.notification-info { border-left-color: #60a5fa; }
+.notification-success .notification-icon { color: #4ade80; }
+.notification-error .notification-icon { color: #f87171; }
+.notification-warning .notification-icon { color: #fbbf24; }
+.notification-info .notification-icon { color: #93c5fd; }
+.app-notification.is-exiting {
+  pointer-events: none;
+  animation: fastqr-toast-out .28s cubic-bezier(.4,0,1,1) both;
+}
+@keyframes fastqr-toast-in {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes fastqr-toast-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 16px, 0) scale(.985); }
+}
+@media (max-width: 600px) {
+  .notification-stack {
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-notification,
+  .app-notification.is-exiting { animation-duration: .01ms; }
+}
