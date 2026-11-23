@@ -3,7 +3,7 @@ import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles }
 import { supabase } from "../lib/supabase";
 import "../styles/shortener.css";
 
-const PUBLIC_BASE_URL = "https://fastqr.com.ar";
+const PUBLIC_BASE_URL = "https://www.fastqr.com.ar";
 function normalizeUrl(value) {
   const raw = value.trim();
   if (!raw) throw new Error("Ingresá una dirección web.");
@@ -89,7 +89,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   };
 
   const deleteLink = async (id) => {
-    if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir. El crédito utilizado no se reintegra.")) return;
+    if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir. El crédito utilizado no se reintegra. El crédito utilizado no se reintegra.")) return;
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
     if (deleteError) { setError(`No pudimos eliminar el enlace. ${deleteError.message}`); notify?.("No pudimos eliminar el enlace.", "error"); }
