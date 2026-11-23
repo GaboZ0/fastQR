@@ -1590,7 +1590,6 @@ function App() {
           const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
           const pixels = imageData.data;
           const pixelCount = canvas.width * canvas.height;
-          const fadeStart = Math.max(175, 255 - Number(tolerance));
           if (removeAllWhites) {
             // Modo monocromático recomendado: transforma la luminosidad en alfa.
             // El blanco desaparece, el negro queda opaco y los grises de los bordes
@@ -1652,67 +1651,6 @@ function App() {
           resolve(canvas.toDataURL("image/png"));
           return;
 
-          const visited = new Uint8Array(pixelCount);
-          const queue = new Uint32Array(pixelCount);
-          let head = 0;
-          let tail = 0;
-
-          // Sólo se considera fondo el blanco/neutro conectado con los bordes.
-          // Así se conservan, en lo posible, letras y detalles blancos encerrados
-          // dentro de contornos oscuros del propio logotipo.
-          const isBackgroundCandidate = (pixelIndex) => {
-            const offset = pixelIndex * 4;
-            const red = pixels[offset];
-            const green = pixels[offset + 1];
-            const blue = pixels[offset + 2];
-            const minChannel = Math.min(red, green, blue);
-            const maxChannel = Math.max(red, green, blue);
-            return minChannel >= fadeStart && (maxChannel - minChannel) <= 65;
-          };
-
-          const enqueue = (pixelIndex) => {
-            if (pixelIndex < 0 || pixelIndex >= pixelCount || visited[pixelIndex]) return;
-            if (!isBackgroundCandidate(pixelIndex)) return;
-            visited[pixelIndex] = 1;
-            queue[tail++] = pixelIndex;
-          };
-
-          // Sembrar desde el perímetro real de la imagen dibujada.
-          // La imagen suele tener un margen transparente alrededor dentro del canvas;
-          // iniciar desde el borde del canvas impediría alcanzar su fondo blanco.
-          const left = Math.max(0, Math.floor(x));
-          const top = Math.max(0, Math.floor(y));
-          const right = Math.min(canvas.width - 1, Math.ceil(x + width) - 1);
-          const bottom = Math.min(canvas.height - 1, Math.ceil(y + height) - 1);
-
-          for (let px = left; px <= right; px += 1) {
-            enqueue(top * canvas.width + px);
-            enqueue(bottom * canvas.width + px);
-          }
-          for (let py = top; py <= bottom; py += 1) {
-            enqueue(py * canvas.width + left);
-            enqueue(py * canvas.width + right);
-          }
-
-          while (head < tail) {
-            const pixelIndex = queue[head++];
-            const x = pixelIndex % canvas.width;
-            const y = Math.floor(pixelIndex / canvas.width);
-            if (x > 0) enqueue(pixelIndex - 1);
-            if (x < canvas.width - 1) enqueue(pixelIndex + 1);
-            if (y > 0) enqueue(pixelIndex - canvas.width);
-            if (y < canvas.height - 1) enqueue(pixelIndex + canvas.width);
-          }
-
-          for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
-            if (!visited[pixelIndex]) continue;
-            const offset = pixelIndex * 4;
-            const brightness = Math.min(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
-            const alphaFactor = Math.max(0, Math.min(1, (255 - brightness) / (255 - fadeStart)));
-            pixels[offset + 3] = Math.round(pixels[offset + 3] * alphaFactor);
-          }
-
-          context.putImageData(imageData, 0, 0);
         }
 
         resolve(canvas.toDataURL("image/png"));
@@ -2718,8 +2656,8 @@ function App() {
                     </label>
                     <label className={`logo-processing-card ${logoWhiteBackground ? "is-disabled" : ""}`}>
                       <span className="logo-processing-copy">
-                        <strong>Quitar fondo blanco</strong>
-                        <small>Hace transparente el fondo exterior y conserva detalles interiores cuando es posible.</small>
+                        <strong>Eliminar color de fondo</strong>
+                        <small>Hace transparente el color elegido, incluso en zonas interiores del logo.</small>
                       </span>
                       <input
                         className="logo-switch-input"
@@ -2778,7 +2716,7 @@ function App() {
                         value={logoWhiteTolerance}
                         onChange={(event) => updateLogoWhiteTolerance(Number(event.target.value))}
                       />
-                      <small>Ajusta cuánto detalle gris se conserva en los bordes. El blanco queda transparente y el trazo se normaliza a negro.</small>
+                      <small>Ajusta la tolerancia del color seleccionado. En modo a color se conservan los tonos del logo; en modo monocromático se conserva el trazo negro.</small>
                       </div>
                     </>
                   )}
