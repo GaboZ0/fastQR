@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import friendlyError from "../utils/friendlyError";
 import "../styles/shortener.css";
 
 const PUBLIC_BASE_URL = "https://www.fastqr.com.ar";
@@ -40,7 +41,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       .select("id, slug, destination_url, title, click_count, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    if (queryError) { setError(`No pudimos cargar tus enlaces. ${queryError.message}`); notify?.("No pudimos cargar tus enlaces.", "error"); }
+    if (queryError) { const message=friendlyError(queryError,"No pudimos cargar tus enlaces."); setError(message); notify?.(message,"error"); }
     else { setLinks(data || []); setError(""); }
     setLoading(false);
   }, [user, notify]);
@@ -80,15 +81,15 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
           requestId: crypto.randomUUID(),
         },
       });
-      if (invokeError) throw new Error(data?.error || invokeError.message);
-      if (!data?.success || !data.link) throw new Error(data?.error || "No pudimos crear el enlace.");
+      if (invokeError) throw new Error(friendlyError(data?.error || invokeError,"No pudimos crear el enlace."));
+      if (!data?.success || !data.link) throw new Error(friendlyError(data?.error,"No pudimos crear el enlace."));
       setLinks((current) => [data.link, ...current]);
       setDestination("");
       setNotice("¡Enlace corto creado correctamente!");
       notify?.("¡Enlace corto creado correctamente!", "success");
       await loadCredits();
     } catch (createError) {
-      const message = createError.message || "No pudimos crear el enlace. Intentá nuevamente.";
+      const message = friendlyError(createError,"No pudimos crear el enlace. Intentá nuevamente.");
       setError(message);
       notify?.(message, "error");
     } finally {
@@ -105,13 +106,13 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       const { data, error: invokeError } = await supabase.functions.invoke("credits-update-resource", {
         body: { resourceType: "short_link", resourceId: item.id, destinationUrl: normalized },
       });
-      if (invokeError) throw new Error(data?.error || invokeError.message);
-      if (!data?.success) throw new Error(data?.error || "No se pudo actualizar el destino.");
+      if (invokeError) throw new Error(friendlyError(data?.error || invokeError,"No pudimos actualizar el destino."));
+      if (!data?.success) throw new Error(friendlyError(data?.error,"No pudimos actualizar el destino."));
       setEditingId(""); setEditingDestination("");
       setLinks((current) => current.map((link) => link.id === item.id ? { ...link, destination_url: normalized } : link));
       setNotice("Destino actualizado. No se consumió ningún crédito.");
     } catch (updateError) {
-      setError(updateError.message || "No se pudo actualizar el destino.");
+      const message=friendlyError(updateError,"No pudimos actualizar el destino."); setError(message); notify?.(message,"error");
     } finally { setDeleting(""); }
   };
 
@@ -125,7 +126,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir. El crédito utilizado no se reintegra. El crédito utilizado no se reintegra.")) return;
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
-    if (deleteError) { setError(`No pudimos eliminar el enlace. ${deleteError.message}`); notify?.("No pudimos eliminar el enlace.", "error"); }
+    if (deleteError) { const message=friendlyError(deleteError,"No pudimos eliminar el enlace."); setError(message); notify?.(message,"error"); }
     else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice("Enlace eliminado."); notify?.("Enlace eliminado.", "success"); }
     setDeleting("");
   };
