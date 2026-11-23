@@ -2288,7 +2288,7 @@ function App() {
               onRotationChange={setBackgroundGradientRotation}
 
               isPremiumActive={isPremiumActive}
-              onPremiumClick={openPremiumInfo}
+              onPremiumClick={() => {}}
               onReset={() => {
 
                 setBackgroundColor("#ffffff");
@@ -2333,7 +2333,7 @@ function App() {
               </label>
               {!isPremiumActive && (
                 <button type="button" className="premium-inline-unlock" onClick={() => {}}>
-                  <Crown size={13} /> Desbloquear 2048 px con Premium
+                  <Heart size={13} /> Desbloquear 2048 px con Premium
                 </button>
               )}
 
@@ -2342,7 +2342,7 @@ function App() {
                 onClick={(event) => {
                   if (!isPremiumActive) {
                     event.preventDefault();
-                    openPremiumInfo();
+                    () => {}();
                   }
                 }}
               >
@@ -2376,8 +2376,8 @@ function App() {
               </div>
 
               {!isPremiumActive ? (
-                <button type="button" className="premium-locked-card" onClick={openPremiumInfo}>
-                  <span className="premium-lock-icon"><Crown size={19} /></span>
+                <button type="button" className="premium-locked-card" onClick={() => {}}>
+                  <span className="premium-lock-icon"><Heart size={19} /></span>
                   <span className="premium-lock-copy">
                     <strong>Logotipo personalizado</strong>
                     <small>Colocá tu marca en el centro del QR.</small>
@@ -2678,7 +2678,7 @@ function App() {
                       <strong>{adminStats.totalUsers}</strong>
                     </article>
                     <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><Crown size={19} /></span>
+                      <span className="admin-stat-icon"><Heart size={19} /></span>
                       <span className="admin-stat-label">Cuentas Premium</span>
                       <strong>{adminStats.premiumUsers}</strong>
                     </article>
@@ -2809,7 +2809,7 @@ function App() {
                   <section className="admin-premium-grants-section">
                     <div className="admin-audit-heading">
                       <div>
-                        <h2><Crown size={19} /> Conceder días Premium</h2>
+                        <h2><Heart size={19} /> Conceder días Premium</h2>
                         <p>Herramienta exclusiva del CEO. Los días se acumulan al vencimiento actual de la cuenta.</p>
                       </div>
                     </div>
@@ -2825,7 +2825,7 @@ function App() {
                         <input type="number" min="1" max="3650" step="1" value={grantDays} onChange={(event) => setGrantDays(event.target.value)} required />
                       </label>
                       <button type="submit" className="admin-grant-button" disabled={grantBusy}>
-                        {grantBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Concediendo...</> : <><Crown size={16} /> Conceder Premium</>}
+                        {grantBusy ? <><LoaderCircle size={16} className="admin-spinning" /> Concediendo...</> : <><Heart size={16} /> Conceder Premium</>}
                       </button>
                     </form>
                     <div className="admin-grants-history-heading" style={{ marginTop: "1.5rem" }}>
@@ -3009,7 +3009,7 @@ function App() {
 
                   <section className="profile-panel">
                     <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><Crown size={20} /></div>
+                      <div className="profile-panel-icon"><Heart size={20} /></div>
                       <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
                     </div>
                     <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : "plan-standard"}`}>
