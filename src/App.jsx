@@ -17,7 +17,7 @@ import {
 
   MessageCircle,
 
-  Crown,
+  Heart,
 
   Zap,
 
@@ -1126,18 +1126,8 @@ function App() {
   const [qrResolution, setQrResolution] = useState(1024);
   const [transparentBackground, setTransparentBackground] = useState(false);
 
-  const [currentTime, setCurrentTime] = useState(() => Date.now());
-
-  useEffect(() => {
-    const clock = window.setInterval(() => setCurrentTime(Date.now()), 30000);
-    return () => window.clearInterval(clock);
-  }, []);
-
   // Las opciones de los QR estáticos son gratuitas para todas las cuentas.
   const isPremiumActive = true;
-
-  const [premiumInfoOpen, setPremiumInfoOpen] = useState(false);
-  const openPremiumInfo = () => setPremiumInfoOpen(true);
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
@@ -1637,7 +1627,6 @@ function App() {
   const handleLogoUpload = async (event) => {
     if (!isPremiumActive) {
       event.target.value = "";
-      openPremiumInfo();
       return;
     }
     const file = event.target.files?.[0];
@@ -2249,7 +2238,7 @@ function App() {
               onRotationChange={setQrGradientRotation}
 
               isPremiumActive={isPremiumActive}
-              onPremiumClick={openPremiumInfo}
+              onPremiumClick={() => {}}
               onReset={() => {
 
                 setColor("#171717");
@@ -2339,11 +2328,11 @@ function App() {
                   }}
                 >
                   <option value={1024}>1024 × 1024 px · Estándar</option>
-                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px · Premium</option>
+                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
                 </select>
               </label>
               {!isPremiumActive && (
-                <button type="button" className="premium-inline-unlock" onClick={openPremiumInfo}>
+                <button type="button" className="premium-inline-unlock" onClick={() => {}}>
                   <Crown size={13} /> Desbloquear 2048 px con Premium
                 </button>
               )}
@@ -3028,7 +3017,7 @@ function App() {
                         <span className="profile-plan-caption">PLAN ACTUAL</span>
                         <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : "CUENTA GRATUITA"}</strong>
                       </div>
-                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>"Cuenta activa"</span>
+                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : "is-standard"}`}>"Cuenta activa"</span>
                     </div>
 
 
