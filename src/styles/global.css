@@ -4745,3 +4745,108 @@ body {
   .header .brand-name { font-size: 20px; }
   .header .brand-lockup small { font-size: 7px; }
 }
+
+
+/* Opciones avanzadas de diseño QR */
+.qr-advanced-design {
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface, #1c2025);
+}
+.qr-advanced-heading h4 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 750;
+}
+.qr-advanced-heading p {
+  margin: 5px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.qr-advanced-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.qr-advanced-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft, rgba(255,255,255,.025));
+}
+.qr-advanced-field > span,
+.qr-advanced-color > span {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.qr-advanced-field > strong {
+  color: var(--primary);
+  font-size: 12px;
+}
+.qr-advanced-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.qr-advanced-field select {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background, #171a1e);
+  color: var(--text);
+}
+.qr-advanced-field small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.qr-advanced-color {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-soft, rgba(255,255,255,.025));
+}
+.qr-advanced-color > input[type="checkbox"] {
+  flex: 0 0 auto;
+  accent-color: var(--primary);
+}
+.qr-advanced-color > span {
+  flex: 1;
+  line-height: 1.4;
+}
+.qr-advanced-color > input[type="color"] {
+  width: 34px;
+  height: 30px;
+  flex: 0 0 34px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+.qr-advanced-color > input[type="color"]:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+@media (max-width: 650px) {
+  .qr-advanced-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr-advanced-design {
+    padding: 14px;
+  }
+}
