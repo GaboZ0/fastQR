@@ -1981,18 +1981,6 @@ function App() {
 
         <div className="header-actions">
 
-          {authUser && (
-            <button
-              type="button"
-              className="plan-identity-button"
-              onClick={() => navigateToPage("profile")}
-              aria-label="Mi cuenta"
-              title="Mi cuenta"
-            >
-              <QrCode size={19} strokeWidth={2.3} />
-            </button>
-          )}
-
           <div className="navigation-menu-wrap" ref={navigationWrapRef}>
 
             <button
