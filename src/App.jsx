@@ -1594,7 +1594,7 @@ function App() {
             // El blanco desaparece, el negro queda opaco y los grises de los bordes
             // se convierten en transparencia parcial para conservar curvas finas.
             // También normaliza el color del trazo a negro puro.
-            const whiteCutoff = Math.max(185, 255 - Number(tolerance));
+            const whiteCutoff = Math.max(160, Math.min(235, 255 - Number(tolerance) * 1.2));
             const blackCutoff = 72;
             const transitionRange = whiteCutoff - blackCutoff;
             for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
