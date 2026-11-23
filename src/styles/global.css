@@ -4638,3 +4638,110 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .header { transition: none; }
 }
+
+
+/* Identidad compacta: el nombre de la herramienta acompaña a la marca */
+.header .brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  line-height: 1;
+}
+.header .brand-name {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.header .brand-lockup small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .35px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  .main {
+    padding-top: 12px;
+    padding-bottom: 18px;
+  }
+  .workspace {
+    height: clamp(620px, calc(100vh - 150px), 880px);
+    min-height: 620px;
+    grid-template-columns: minmax(0, 1.52fr) minmax(390px, .92fr);
+  }
+  .preview {
+    padding: 22px clamp(22px, 2.2vw, 36px);
+  }
+  .preview-label {
+    margin-bottom: 10px;
+  }
+  .qr-frame {
+    width: min(100%, 430px);
+    height: min(43vh, 410px);
+    min-height: 250px;
+  }
+  .preview h3 {
+    margin-top: 13px;
+  }
+  .preview-actions {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 430px);
+    gap: 9px;
+    margin-top: 15px;
+  }
+  .preview-actions button {
+    width: 100%;
+    min-height: 46px;
+    justify-content: center;
+  }
+}
+.preview-actions {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 430px);
+  gap: 9px;
+  margin: 18px auto 0;
+}
+.preview-refresh-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.preview-refresh-button:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--surface-hover);
+}
+.preview-refresh-button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.preview-download-button {
+  min-height: 48px;
+  margin: 0;
+}
+@media (max-width: 899px) {
+  .header .brand-lockup small {
+    font-size: 8px;
+  }
+  .preview-actions {
+    width: min(100%, 430px);
+  }
+}
+@media (max-width: 560px) {
+  .header .brand-name { font-size: 20px; }
+  .header .brand-lockup small { font-size: 7px; }
+}
