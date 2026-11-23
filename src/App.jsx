@@ -400,6 +400,26 @@ function App() {
   };
 
   useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+    let ticking = false;
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const currentY = window.scrollY;
+        const delta = currentY - lastScrollYRef.current;
+        if (currentY <= 24) setHeaderVisible(true);
+        else if (delta > 5) setHeaderVisible(false);
+        else if (delta < -5) setHeaderVisible(true);
+        lastScrollYRef.current = currentY;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
     const handlePointerDown = (event) => {
       if (navigationWrapRef.current && !navigationWrapRef.current.contains(event.target)) {
         closeNavigationMenu();
@@ -417,6 +437,8 @@ function App() {
     };
   }, [navigationOpen]);
   const [activePage, setActivePage] = useState("home");
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const lastScrollYRef = useRef(0);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactSubject, setContactSubject] = useState("Consulta general");
@@ -1744,7 +1766,7 @@ function App() {
 
       <Analytics />
       
-      <header className="header">
+      <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
@@ -2118,6 +2140,62 @@ function App() {
 
             )}
 
+            <div className="design-section">
+
+              <h3>Diseño del código QR</h3>
+
+              <p>Elegí las formas que más te gusten.</p>
+
+              <StyleSelector
+
+                title="Forma de los puntos"
+
+                description="Personalizá los módulos del QR."
+
+                category="dots"
+
+                options={dotStyles}
+
+                value={dotStyle}
+
+                onChange={setDotStyle}
+
+              />
+
+              <StyleSelector
+
+                title="Esquinas exteriores"
+
+                description="Elegí la forma de los tres marcadores."
+
+                category="corner-square"
+
+                options={cornerSquareStyles}
+
+                value={cornerSquareStyle}
+
+                onChange={setCornerSquareStyle}
+
+              />
+
+              <StyleSelector
+
+                title="Puntos interiores"
+
+                description="Personalizá el centro de las esquinas."
+
+                category="corner-dot"
+
+                options={cornerDotStyles}
+
+                value={cornerDotStyle}
+
+                onChange={setCornerDotStyle}
+
+              />
+
+            </div>
+
             <ColorEditor
 
               id="qr-color"
@@ -2364,61 +2442,7 @@ function App() {
               )}
             </section>
 
-            <div className="design-section">
 
-              <h3>Diseño del código QR</h3>
-
-              <p>Elegí las formas que más te gusten.</p>
-
-              <StyleSelector
-
-                title="Forma de los puntos"
-
-                description="Personalizá los módulos del QR."
-
-                category="dots"
-
-                options={dotStyles}
-
-                value={dotStyle}
-
-                onChange={setDotStyle}
-
-              />
-
-              <StyleSelector
-
-                title="Esquinas exteriores"
-
-                description="Elegí la forma de los tres marcadores."
-
-                category="corner-square"
-
-                options={cornerSquareStyles}
-
-                value={cornerSquareStyle}
-
-                onChange={setCornerSquareStyle}
-
-              />
-
-              <StyleSelector
-
-                title="Puntos interiores"
-
-                description="Personalizá el centro de las esquinas."
-
-                category="corner-dot"
-
-                options={cornerDotStyles}
-
-                value={cornerDotStyle}
-
-                onChange={setCornerDotStyle}
-
-              />
-
-            </div>
 
             </div>
 
