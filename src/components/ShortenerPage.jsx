@@ -3,15 +3,7 @@ import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles }
 import { supabase } from "../lib/supabase";
 import "../styles/shortener.css";
 
-const PUBLIC_BASE_URL = "https://fastqr.com.ar";
-const ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-function makeSlug(length = 6) {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join("");
-}
-
+const PUBLIC_BASE_URL = "https://www.fastqr.com.ar";
 function normalizeUrl(value) {
   const raw = value.trim();
   if (!raw) throw new Error("Ingresá una dirección web.");
@@ -34,6 +26,10 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [deleting, setDeleting] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [creditBalance, setCreditBalance] = useState(null);
+  const [creditQuote, setCreditQuote] = useState(null);
+  const [editingId, setEditingId] = useState("");
+  const [editingDestination, setEditingDestination] = useState("");
 
   const loadLinks = useCallback(async () => {
     if (!user) { setLinks([]); setLoading(false); return; }
@@ -48,7 +44,23 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setLoading(false);
   }, [user, notify]);
 
-  useEffect(() => { loadLinks(); }, [loadLinks]);
+  const loadCredits = useCallback(async () => {
+    if (!user) { setCreditBalance(null); return; }
+    const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
+    if (balanceError || !data?.success) { setCreditBalance(null); return; }
+    setCreditBalance(Number(data.balance?.short_link ?? 0));
+  }, [user]);
+
+  const loadQuote = useCallback(async () => {
+    if (!user) { setCreditQuote(null); return; }
+    const { data, error: quoteError } = await supabase.functions.invoke("credits-get-quote", {
+      body: { creditType: "short_link", packageQuantity: 1 },
+    });
+    if (!quoteError && data?.success) setCreditQuote(data);
+    else setCreditQuote(null);
+  }, [user]);
+
+  useEffect(() => { loadLinks(); loadCredits(); loadQuote(); }, [loadLinks, loadCredits, loadQuote]);
 
   const createLink = async (event) => {
     event.preventDefault();
@@ -58,32 +70,47 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     try { normalized = normalizeUrl(destination); }
     catch (validationError) { setError(validationError.message); notify?.(validationError.message, "warning"); return; }
     setCreating(true);
-    let result = null;
-    let lastError = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      const slug = makeSlug();
-      const { data, error: insertError } = await supabase
-        .from("short_links")
-        .insert({ user_id: user.id, slug, destination_url: normalized, title: new URL(normalized).hostname })
-        .select("id, slug, destination_url, title, click_count, created_at")
-        .single();
-      if (!insertError) { result = data; break; }
-      lastError = insertError;
-      if (insertError.code !== "23505") break;
-    }
-    if (result) {
-      setLinks((current) => [result, ...current]);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("credits-create-short-link", {
+        body: {
+          destinationUrl: normalized,
+          title: new URL(normalized).hostname,
+          requestId: crypto.randomUUID(),
+        },
+      });
+      if (invokeError) throw new Error(data?.error || invokeError.message);
+      if (!data?.success || !data.link) throw new Error(data?.error || "No pudimos crear el enlace.");
+      setLinks((current) => [data.link, ...current]);
       setDestination("");
       setNotice("¡Enlace corto creado correctamente!");
       notify?.("¡Enlace corto creado correctamente!", "success");
-    } else {
-      const message = lastError?.code === "42P01" || lastError?.code === "PGRST205"
-        ? "Todavía falta crear la tabla short_links en Supabase. Aplicá primero el archivo SQL incluido."
-        : `No pudimos crear el enlace. ${lastError?.message || "Intentá nuevamente."}`;
+      await loadCredits();
+    } catch (createError) {
+      const message = createError.message || "No pudimos crear el enlace. Intentá nuevamente.";
       setError(message);
       notify?.(message, "error");
+    } finally {
+      setCreating(false);
     }
-    setCreating(false);
+  };
+
+  const saveDestination = async (item) => {
+    let normalized;
+    try { normalized = normalizeUrl(editingDestination); }
+    catch (validationError) { setError(validationError.message); return; }
+    setDeleting(item.id); setError(""); setNotice("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("credits-update-resource", {
+        body: { resourceType: "short_link", resourceId: item.id, destinationUrl: normalized },
+      });
+      if (invokeError) throw new Error(data?.error || invokeError.message);
+      if (!data?.success) throw new Error(data?.error || "No se pudo actualizar el destino.");
+      setEditingId(""); setEditingDestination("");
+      setLinks((current) => current.map((link) => link.id === item.id ? { ...link, destination_url: normalized } : link));
+      setNotice("Destino actualizado. No se consumió ningún crédito.");
+    } catch (updateError) {
+      setError(updateError.message || "No se pudo actualizar el destino.");
+    } finally { setDeleting(""); }
   };
 
   const copyLink = async (slug) => {
@@ -93,7 +120,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   };
 
   const deleteLink = async (id) => {
-    if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir.")) return;
+    if (!window.confirm("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir. El crédito utilizado no se reintegra. El crédito utilizado no se reintegra.")) return;
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
     if (deleteError) { setError(`No pudimos eliminar el enlace. ${deleteError.message}`); notify?.("No pudimos eliminar el enlace.", "error"); }
@@ -118,8 +145,10 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             <label htmlFor="shortener-destination">URL de destino</label>
             <div className="shortener-input-row"><input id="shortener-destination" type="text" inputMode="url" placeholder="https://ejemplo.com/una-direccion-muy-larga" value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={2048} required /><button type="submit" className="shortener-primary" disabled={creating}>{creating ? <LoaderCircle className="loading-spinner" size={17} /> : <WandSparkles size={17} />}{creating ? "Creando..." : "Acortar enlace"}</button></div>
             <small>Podés pegar la dirección con o sin https://</small>
+            {creditBalance !== null && <small>Créditos de enlaces cortos disponibles: {creditBalance}</small>}
           </form>
         )}
+        {creditQuote && <p className="shortener-disclaimer">Paquete de 20 enlaces cortos: USD 1 · Cotización MEP vendedora: ARS {Number(creditQuote.exchangeRateArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Total estimado: ARS {Number(creditQuote.amountArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. La compra se habilitará al conectar Mercado Pago.</p>}
         {error && <p className="shortener-feedback error" role="alert">{error}</p>}
         {notice && <p className="shortener-feedback success" role="status">{notice}</p>}
       </section>
@@ -131,7 +160,23 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             const shortUrl = `${PUBLIC_BASE_URL}/s/${item.slug}`;
             return <article className="shortener-link-card" key={item.id}>
               <div className="shortener-link-main"><a href={shortUrl} target="_blank" rel="noreferrer">{shortUrl} <ExternalLink size={13} /></a><p title={item.destination_url}>{item.destination_url}</p><div className="shortener-link-meta"><span>{Number(item.click_count || 0)} visitas</span><span>{new Date(item.created_at).toLocaleDateString("es-AR")}</span></div></div>
-              <div className="shortener-link-actions"><button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button><button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> Crear QR</button><button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button></div>
+              {editingId === item.id ? (
+                <div className="shortener-form">
+                  <label htmlFor={`short-edit-${item.id}`}>Nuevo destino</label>
+                  <input id={`short-edit-${item.id}`} value={editingDestination} onChange={(event) => setEditingDestination(event.target.value)} maxLength={2048} />
+                  <div className="shortener-link-actions">
+                    <button type="button" onClick={() => saveDestination(item)} disabled={deleting === item.id}>Guardar destino</button>
+                    <button type="button" onClick={() => { setEditingId(""); setEditingDestination(""); }}>Cancelar</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="shortener-link-actions">
+                  <button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button>
+                  <button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> Crear QR</button>
+                  <button type="button" onClick={() => { setEditingId(item.id); setEditingDestination(item.destination_url); }}>Cambiar destino</button>
+                  <button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button>
+                </div>
+              )}
             </article>;
           })}</div>
         )}
