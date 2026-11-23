@@ -459,3 +459,18 @@ entrypoint = "./functions/credits-create-dynamic-qr/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/credits-update-resource/index.ts"
+
+[functions.credits-get-quote]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/credits-get-quote/index.ts"
+
+[functions.credits-request-refund]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/credits-request-refund/index.ts"
+
+[functions.credits-admin]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/credits-admin/index.ts"
