@@ -1056,6 +1056,7 @@ function App() {
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
+  const [manualRefreshKey, setManualRefreshKey] = useState(0);
 
   const [error, setError] = useState("");
 
@@ -1446,7 +1447,8 @@ function App() {
     logoForQr,
     logoSize,
     qrResolution,
-    getDesignOptions
+    getDesignOptions,
+    manualRefreshKey
   ]);
 
   const buildHistoryDesign = () => ({
@@ -1772,10 +1774,9 @@ function App() {
 
           <QrCode size={27} strokeWidth={2.5} />
 
-          <span>
-
-            Fast<span>QR</span>
-
+          <span className="brand-lockup">
+            <span className="brand-name">Fast<span>QR</span></span>
+            <small>Generador de códigos QR</small>
           </span>
 
         </a>
@@ -2052,16 +2053,6 @@ function App() {
 
       {activePage === "home" ? (
       <main className="main">
-
-        <section className="intro">
-
-          <span className="eyebrow">GENERADOR DE CÓDIGOS QR</span>
-
-          <h1>Creá tu código QR.</h1>
-
-          <p>Rápido, gratis y a tu manera.</p>
-
-        </section>
 
         <section className="workspace">
 
@@ -2450,29 +2441,7 @@ function App() {
 
             {error && <p className="error-message">{error}</p>}
 
-            <button
 
-              className="download-button"
-
-              onClick={downloadQR}
-
-              disabled={!generated || loading}
-
-              type="button"
-
-            >
-
-              <Download size={18} />
-
-              Descargar QR
-
-            </button>
-
-            <p className="privacy-note">
-
-              Tus códigos se generan directamente en tu navegador.
-
-            </p>
 
             </div>
 
@@ -2535,6 +2504,27 @@ function App() {
 
               />
 
+            </div>
+
+            <div className="preview-actions">
+              <button
+                type="button"
+                className="preview-refresh-button"
+                onClick={() => setManualRefreshKey((value) => value + 1)}
+                disabled={!content.trim() || loading}
+              >
+                <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
+                Recargar QR
+              </button>
+              <button
+                type="button"
+                className="download-button preview-download-button"
+                onClick={downloadQR}
+                disabled={!generated || loading}
+              >
+                <Download size={18} />
+                Descargar QR
+              </button>
             </div>
 
             <h3>
