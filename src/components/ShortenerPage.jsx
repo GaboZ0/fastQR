@@ -27,6 +27,8 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [creditBalance, setCreditBalance] = useState(null);
+  const [editingId, setEditingId] = useState("");
+  const [editingDestination, setEditingDestination] = useState("");
 
   const loadLinks = useCallback(async () => {
     if (!user) { setLinks([]); setLoading(false); return; }
@@ -82,6 +84,25 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     }
   };
 
+  const saveDestination = async (item) => {
+    let normalized;
+    try { normalized = normalizeUrl(editingDestination); }
+    catch (validationError) { setError(validationError.message); return; }
+    setDeleting(item.id); setError(""); setNotice("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("credits-update-resource", {
+        body: { resourceType: "short_link", resourceId: item.id, destinationUrl: normalized },
+      });
+      if (invokeError) throw new Error(data?.error || invokeError.message);
+      if (!data?.success) throw new Error(data?.error || "No se pudo actualizar el destino.");
+      setEditingId(""); setEditingDestination("");
+      setLinks((current) => current.map((link) => link.id === item.id ? { ...link, destination_url: normalized } : link));
+      setNotice("Destino actualizado. No se consumió ningún crédito.");
+    } catch (updateError) {
+      setError(updateError.message || "No se pudo actualizar el destino.");
+    } finally { setDeleting(""); }
+  };
+
   const copyLink = async (slug) => {
     const shortUrl = `${PUBLIC_BASE_URL}/s/${slug}`;
     try { await navigator.clipboard.writeText(shortUrl); setNotice("Enlace copiado al portapapeles."); notify?.("Enlace copiado al portapapeles.", "success"); }
@@ -128,7 +149,23 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             const shortUrl = `${PUBLIC_BASE_URL}/s/${item.slug}`;
             return <article className="shortener-link-card" key={item.id}>
               <div className="shortener-link-main"><a href={shortUrl} target="_blank" rel="noreferrer">{shortUrl} <ExternalLink size={13} /></a><p title={item.destination_url}>{item.destination_url}</p><div className="shortener-link-meta"><span>{Number(item.click_count || 0)} visitas</span><span>{new Date(item.created_at).toLocaleDateString("es-AR")}</span></div></div>
-              <div className="shortener-link-actions"><button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button><button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> Crear QR</button><button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button></div>
+              {editingId === item.id ? (
+                <div className="shortener-form">
+                  <label htmlFor={`short-edit-${item.id}`}>Nuevo destino</label>
+                  <input id={`short-edit-${item.id}`} value={editingDestination} onChange={(event) => setEditingDestination(event.target.value)} maxLength={2048} />
+                  <div className="shortener-link-actions">
+                    <button type="button" onClick={() => saveDestination(item)} disabled={deleting === item.id}>Guardar destino</button>
+                    <button type="button" onClick={() => { setEditingId(""); setEditingDestination(""); }}>Cancelar</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="shortener-link-actions">
+                  <button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button>
+                  <button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> Crear QR</button>
+                  <button type="button" onClick={() => { setEditingId(item.id); setEditingDestination(item.destination_url); }}>Cambiar destino</button>
+                  <button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button>
+                </div>
+              )}
             </article>;
           })}</div>
         )}
