@@ -376,7 +376,8 @@ function App() {
   }, []);
   const notify = useCallback((message, type = "info", duration = 4200) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setNotifications((items) => [...items, { id, message: friendlyError(message, String(message || "Operación completada.")), type, exiting: false }].slice(-4));
+    const displayMessage = type === "error" ? friendlyError(message, String(message || "No pudimos completar la operación. Intentá nuevamente.")) : String(message || "Operación completada.");
+    setNotifications((items) => [...items, { id, message: displayMessage, type, exiting: false }].slice(-4));
     if (duration > 0) {
       const timer = window.setTimeout(() => dismissNotification(id), duration);
       notificationTimersRef.current.set(id, timer);
