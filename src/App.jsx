@@ -1293,6 +1293,15 @@ function App() {
 
   }, []);
 
+  // El generador se desmonta visualmente al navegar a otras herramientas.
+  // Al volver, React crea un nuevo contenedor: reinsertamos en él el QR
+  // existente para que la vista previa vuelva a mostrarse (sin regenerarlo).
+  useEffect(() => {
+    if (activePage !== "home" || !qrContainerRef.current || !qrCodeRef.current) return;
+    const container = qrContainerRef.current;
+    container.replaceChildren();
+    qrCodeRef.current.append(container);
+  }, [activePage]);
 
 
 
