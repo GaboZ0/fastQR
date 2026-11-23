@@ -5188,3 +5188,17 @@ body {
   .app-notification,
   .app-notification.is-exiting { animation-duration: .01ms; }
 }
+
+/* Logotipo FastQR: "Fast" en el tono del fondo y "QR" en naranja */
+.header .brand-name {
+  color: var(--text);
+}
+.header .brand-name > span {
+  color: var(--primary);
+}
+.footer-brand > span {
+  color: var(--text);
+}
+.footer-brand > span > span {
+  color: var(--primary);
+}
