@@ -6,6 +6,7 @@ import ShortenerPage from "./components/ShortenerPage";
 import DynamicQrPage from "./components/DynamicQrPage";
 import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
+import CreditsWalletPage from "./components/CreditsWalletPage";
 
 import {
 
@@ -1879,6 +1880,14 @@ function App() {
                   <History size={17} />
                   <span>Mis QR</span>
                 </button>
+                <button
+                  type="button"
+                  className={`navigation-account-item ${activePage === "credits" ? "active" : ""}`}
+                  onClick={() => navigateToPage("credits")}
+                >
+                  <Wallet size={17} />
+                  <span>Mis créditos</span>
+                </button>
 
                 {["ceo", "admin"].includes(authProfile?.role) && (
                   <>
@@ -2756,6 +2765,15 @@ function App() {
                 <h1>Acceso restringido</h1>
                 <p>Esta sección está disponible únicamente para el equipo administrativo de FastQR.</p>
                 <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
+              </section>
+            )
+          )}
+
+          {activePage === "credits" && (
+            authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
+              <section className="shortener-page">
+                <h1>Iniciá sesión para consultar tus créditos.</h1>
+                <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button>
               </section>
             )
           )}
