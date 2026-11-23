@@ -1077,6 +1077,7 @@ function App() {
   const [logoWhiteBackground, setLogoWhiteBackground] = useState(true);
   const [logoRemoveWhiteBackground, setLogoRemoveWhiteBackground] = useState(false);
   const [logoRemoveAllWhites, setLogoRemoveAllWhites] = useState(false);
+  const [logoBackgroundKeyColor, setLogoBackgroundKeyColor] = useState("#ffffff");
   const [logoWhiteTolerance, setLogoWhiteTolerance] = useState(45);
   const [logoError, setLogoError] = useState("");
 
@@ -1509,6 +1510,7 @@ function App() {
     logoWhiteBackground,
     logoRemoveWhiteBackground,
     logoRemoveAllWhites,
+    logoBackgroundKeyColor,
     logoWhiteTolerance
   });
 
@@ -1548,7 +1550,7 @@ function App() {
 
 
 
-  const prepareLogoImage = (source, withWhiteBackground, removeWhiteBackground = false, tolerance = 45, removeAllWhites = false) => {
+  const prepareLogoImage = (source, withWhiteBackground, removeWhiteBackground = false, tolerance = 45, removeAllWhites = false, keyColor = "#ffffff") => {
     return new Promise((resolve, reject) => {
       const image = new Image();
 
@@ -1621,6 +1623,34 @@ function App() {
             resolve(canvas.toDataURL("image/png"));
             return;
           }
+
+          // Modo a color: elimina el color de fondo elegido en toda la imagen,
+          // manteniendo los colores originales del logo y suavizando los bordes.
+          const key = keyColor.match(/^#[0-9a-f]{6}$/i)
+            ? [parseInt(keyColor.slice(1, 3), 16), parseInt(keyColor.slice(3, 5), 16), parseInt(keyColor.slice(5, 7), 16)]
+            : [255, 255, 255];
+          const toleranceRadius = 24 + Number(tolerance) * 1.35;
+          const softRange = 34;
+          for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
+            const offset = pixelIndex * 4;
+            const sourceAlpha = pixels[offset + 3];
+            if (sourceAlpha === 0) continue;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            const distance = Math.sqrt(
+              (red - key[0]) ** 2 +
+              (green - key[1]) ** 2 +
+              (blue - key[2]) ** 2
+            );
+            let opacity = (distance - toleranceRadius) / softRange;
+            opacity = Math.max(0, Math.min(1, opacity));
+            opacity = opacity * opacity * (3 - 2 * opacity);
+            pixels[offset + 3] = Math.round(sourceAlpha * opacity);
+          }
+          context.putImageData(imageData, 0, 0);
+          resolve(canvas.toDataURL("image/png"));
+          return;
 
           const visited = new Uint8Array(pixelCount);
           const queue = new Uint32Array(pixelCount);
@@ -1723,7 +1753,7 @@ function App() {
         reader.readAsDataURL(file);
       });
 
-      const preparedImage = await prepareLogoImage(source, logoWhiteBackground, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites);
+      const preparedImage = await prepareLogoImage(source, logoWhiteBackground, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites, logoBackgroundKeyColor);
       setLogoData(source);
       setLogoForQr(preparedImage);
       setLogoFileName(file.name);
@@ -1737,7 +1767,7 @@ function App() {
     if (!logoData) return;
 
     try {
-      const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites);
+      const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites, logoBackgroundKeyColor);
       setLogoForQr(preparedImage);
     } catch {
       setLogoError("No se pudo actualizar el fondo del logo.");
@@ -1748,7 +1778,7 @@ function App() {
     setLogoRemoveWhiteBackground(checked);
     if (!logoData) return;
     try {
-      const preparedImage = await prepareLogoImage(logoData, logoWhiteBackground, checked, logoWhiteTolerance, logoRemoveAllWhites);
+      const preparedImage = await prepareLogoImage(logoData, logoWhiteBackground, checked, logoWhiteTolerance, logoRemoveAllWhites, logoBackgroundKeyColor);
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
@@ -1760,7 +1790,7 @@ function App() {
     setLogoRemoveAllWhites(checked);
     if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground) return;
     try {
-      const preparedImage = await prepareLogoImage(logoData, false, true, logoWhiteTolerance, checked);
+      const preparedImage = await prepareLogoImage(logoData, false, true, logoWhiteTolerance, checked, logoBackgroundKeyColor);
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
@@ -1768,11 +1798,23 @@ function App() {
     }
   };
 
+  const updateLogoBackgroundKeyColor = async (value) => {
+    setLogoBackgroundKeyColor(value);
+    if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground || logoRemoveAllWhites) return;
+    try {
+      const preparedImage = await prepareLogoImage(logoData, false, true, logoWhiteTolerance, false, value);
+      setLogoForQr(preparedImage);
+      setLogoError("");
+    } catch {
+      setLogoError("No se pudo actualizar el color de fondo del logo.");
+    }
+  };
+
   const updateLogoWhiteTolerance = async (value) => {
     setLogoWhiteTolerance(value);
     if (!logoData || !logoRemoveWhiteBackground || logoWhiteBackground) return;
     try {
-      const preparedImage = await prepareLogoImage(logoData, false, true, value, logoRemoveAllWhites);
+      const preparedImage = await prepareLogoImage(logoData, false, true, value, logoRemoveAllWhites, logoBackgroundKeyColor);
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
@@ -1918,6 +1960,7 @@ function App() {
     setLogoWhiteBackground(design.logoWhiteBackground ?? true);
     setLogoRemoveWhiteBackground(design.logoRemoveWhiteBackground ?? false);
     setLogoRemoveAllWhites(design.logoRemoveAllWhites ?? false);
+    setLogoBackgroundKeyColor(design.logoBackgroundKeyColor || "#ffffff");
     setLogoWhiteTolerance(design.logoWhiteTolerance ?? 45);
     setGenerated(false);
     setError("");
@@ -2692,21 +2735,35 @@ function App() {
                   </div>
                   {logoRemoveWhiteBackground && !logoWhiteBackground && (
                     <>
-                      <label className="logo-processing-card logo-processing-card-compact">
-                        <span className="logo-processing-copy">
-                          <strong>Conservar solo el negro</strong>
-                          <small>Modo recomendado para logos negros: elimina blancos interiores y exteriores, convierte los bordes suavizados en transparencia y deja el dibujo en negro.</small>
-                        </span>
-                        <input
-                          className="logo-switch-input"
-                          type="checkbox"
-                          role="switch"
-                          aria-label="Conservar solo el negro del logo"
-                          checked={logoRemoveAllWhites}
-                          onChange={(event) => toggleLogoRemoveAllWhites(event.target.checked)}
-                        />
-                        <span className="logo-switch" aria-hidden="true" />
-                      </label>
+                      <div className="logo-processing-card logo-processing-card-compact logo-processing-mode">
+                        <div className="logo-processing-copy">
+                          <strong>Tratamiento del logo</strong>
+                          <small>Elegí si querés conservar los colores originales o convertir el dibujo a negro.</small>
+                        </div>
+                        <select
+                          value={logoRemoveAllWhites ? "monochrome" : "color"}
+                          onChange={(event) => toggleLogoRemoveAllWhites(event.target.value === "monochrome")}
+                          aria-label="Tratamiento de color del logo"
+                        >
+                          <option value="color">Conservar colores originales</option>
+                          <option value="monochrome">Conservar solo el negro</option>
+                        </select>
+                      </div>
+                      {!logoRemoveAllWhites && (
+                        <div className="logo-processing-card logo-processing-card-compact logo-key-color">
+                          <div className="logo-processing-copy">
+                            <strong>Color que se eliminará</strong>
+                            <small>Elegí el color del fondo de tu imagen. Los demás colores del logo se conservarán.</small>
+                          </div>
+                          <input
+                            type="color"
+                            aria-label="Color de fondo que se eliminará"
+                            value={logoBackgroundKeyColor}
+                            onChange={(event) => updateLogoBackgroundKeyColor(event.target.value)}
+                          />
+                          <span className="logo-key-color-value">{logoBackgroundKeyColor.toUpperCase()}</span>
+                        </div>
+                      )}
                       <div className="logo-background-option logo-white-tolerance">
                       <label htmlFor="logo-white-tolerance">
                         Intensidad de eliminación
