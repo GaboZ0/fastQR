@@ -1590,22 +1590,32 @@ function App() {
           const pixelCount = canvas.width * canvas.height;
           const fadeStart = Math.max(175, 255 - Number(tolerance));
           if (removeAllWhites) {
-            // Modo global: elimina blancos en toda la imagen, incluso zonas interiores.
-            // Los grises de antialias se convierten en transparencia parcial.
-            const whiteThreshold = Math.max(150, 255 - Number(tolerance));
+            // Modo monocromático recomendado: transforma la luminosidad en alfa.
+            // El blanco desaparece, el negro queda opaco y los grises de los bordes
+            // se convierten en transparencia parcial para conservar curvas finas.
+            // También normaliza el color del trazo a negro puro.
+            const whiteCutoff = Math.max(185, 255 - Number(tolerance));
+            const blackCutoff = 72;
+            const transitionRange = whiteCutoff - blackCutoff;
             for (let pixelIndex = 0; pixelIndex < pixelCount; pixelIndex += 1) {
               const offset = pixelIndex * 4;
-              if (pixels[offset + 3] === 0) continue;
+              const sourceAlpha = pixels[offset + 3];
+              if (sourceAlpha === 0) continue;
+
               const red = pixels[offset];
               const green = pixels[offset + 1];
               const blue = pixels[offset + 2];
-              const minChannel = Math.min(red, green, blue);
-              const maxChannel = Math.max(red, green, blue);
-              const saturation = maxChannel - minChannel;
-              if (minChannel >= whiteThreshold && saturation <= 65) {
-                const alphaFactor = Math.max(0, Math.min(1, (255 - minChannel) / (255 - whiteThreshold)));
-                pixels[offset + 3] = Math.round(pixels[offset + 3] * alphaFactor);
-              }
+              // Luminancia perceptual: detecta mejor los tonos que el promedio RGB.
+              const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+              let opacity = (whiteCutoff - luminance) / transitionRange;
+              opacity = Math.max(0, Math.min(1, opacity));
+              // Smoothstep para evitar bordes dentados y halos grises.
+              opacity = opacity * opacity * (3 - 2 * opacity);
+
+              pixels[offset] = 0;
+              pixels[offset + 1] = 0;
+              pixels[offset + 2] = 0;
+              pixels[offset + 3] = Math.round(sourceAlpha * opacity);
             }
             context.putImageData(imageData, 0, 0);
             resolve(canvas.toDataURL("image/png"));
@@ -2684,14 +2694,14 @@ function App() {
                     <>
                       <label className="logo-processing-card logo-processing-card-compact">
                         <span className="logo-processing-copy">
-                          <strong>Eliminar todos los blancos</strong>
-                          <small>También hace transparentes las zonas blancas interiores. Ideal para logos monocromáticos.</small>
+                          <strong>Conservar solo el negro</strong>
+                          <small>Modo recomendado para logos negros: elimina blancos interiores y exteriores, convierte los bordes suavizados en transparencia y deja el dibujo en negro.</small>
                         </span>
                         <input
                           className="logo-switch-input"
                           type="checkbox"
                           role="switch"
-                          aria-label="Eliminar todos los blancos del logo"
+                          aria-label="Conservar solo el negro del logo"
                           checked={logoRemoveAllWhites}
                           onChange={(event) => toggleLogoRemoveAllWhites(event.target.checked)}
                         />
@@ -2711,7 +2721,7 @@ function App() {
                         value={logoWhiteTolerance}
                         onChange={(event) => updateLogoWhiteTolerance(Number(event.target.value))}
                       />
-                      <small>En este modo también se eliminan blancos interiores y grises muy claros.</small>
+                      <small>Ajusta cuánto detalle gris se conserva en los bordes. El blanco queda transparente y el trazo se normaliza a negro.</small>
                       </div>
                     </>
                   )}
