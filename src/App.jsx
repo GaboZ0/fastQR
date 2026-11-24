@@ -8,6 +8,7 @@ import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
 import BillingPage from "./components/BillingPage";
+import DashboardCredits from "./components/DashboardCredits";
 import friendlyError from "./utils/friendlyError";
 
 import {
@@ -465,6 +466,7 @@ function App() {
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [profileName, setProfileName] = useState("");
@@ -908,7 +910,13 @@ function App() {
     }
   };
 
+  const requestSignOut = () => {
+    closeNavigationMenu();
+    setSignOutConfirmOpen(true);
+  };
+
   const handleSignOut = async () => {
+    setSignOutConfirmOpen(false);
     setAuthBusy(true);
     const { error: signOutError } = await supabase.auth.signOut();
     setAuthBusy(false);
@@ -2238,6 +2246,16 @@ function App() {
                   <span>Mis créditos</span>
                 </button>
 
+                {authUser && (
+                  <>
+                    <div className="navigation-panel-divider" />
+                    <button type="button" className="navigation-account-item navigation-signout-item" onClick={requestSignOut}>
+                      <LogOut size={17} />
+                      <span>Cerrar sesión</span>
+                    </button>
+                  </>
+                )}
+
                 {["ceo", "admin"].includes(authProfile?.role) && (
                   <>
                     <div className="navigation-panel-divider" />
@@ -2271,6 +2289,22 @@ function App() {
         </div>
 
       </header>
+
+      {signOutConfirmOpen && (
+        <div className="fq-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) setSignOutConfirmOpen(false); }}>
+          <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
+            <div className="fq-confirm-icon"><LogOut size={23} /></div>
+            <h2 id="fq-signout-title">¿Seguro que querés cerrar sesión?</h2>
+            <p id="fq-signout-description">Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.</p>
+            <div className="fq-confirm-actions">
+              <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>No, permanecer</button>
+              <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
+                <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Sí, cerrar sesión"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {authModalOpen && (
         <div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
@@ -2309,7 +2343,7 @@ function App() {
                 </button>
                 {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                 {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
-                <button type="button" className="auth-submit-button auth-signout-button" onClick={handleSignOut} disabled={authBusy}>
+                <button type="button" className="auth-submit-button auth-signout-button" onClick={requestSignOut} disabled={authBusy}>
                   <LogOut size={17} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
                 </button>
               </>
@@ -2378,6 +2412,8 @@ function App() {
 
       {activePage === "home" ? (
       <main className="main">
+
+        {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
 
         <section className="workspace">
 
