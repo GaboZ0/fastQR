@@ -56,7 +56,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     const purchased = Number(data.purchasedBalance ?? data.balance?.purchased ?? 0);
     setDailyBalance(daily);
     setPurchasedBalance(purchased);
-    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? (daily + purchased)));
+    setCreditBalance(daily + purchased);
     setUnlimitedAccess(data.unlimited === true);
   }, [user]);
 
