@@ -18,7 +18,7 @@ async function requireActiveUser(req:Request){
 async function readJson(req:Request){const v=await req.json().catch(()=>null);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("INVALID_JSON");return v as Record<string,unknown>;}
 function errorResponse(req:Request,error:unknown){
  const code=error instanceof Error?error.message:"INTERNAL_ERROR";
- const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED_FOR_SANDBOX:[503,"PayPal Sandbox todavía no está configurado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
+ const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED_FOR_SANDBOX:[503,"PayPal Sandbox todavía no está configurado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],TOO_MANY_PENDING_ORDERS:[429,"Tenés demasiadas compras pendientes. Esperá unos minutos antes de crear otra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
  const [status,message]=map[code]??[500,"No se pudo completar la operación. Intentá nuevamente."];
  if(status>=500)console.error("PayPal backend error:",code,error);
  return json(req,{success:false,error:message,code},status);
@@ -40,6 +40,11 @@ Deno.serve(async (req:Request) => {
   try {
     const {user,admin}=await requireActiveUser(req), body=await readJson(req), access=await getToken();
     const productType=body.productType;
+    const cutoff=new Date(Date.now()-15*60*1000).toISOString();
+    const pendingTable=productType==="credits"?"credit_orders":"premium_payments";
+    const pending=await admin.from(pendingTable).select("id",{count:"exact",head:true}).eq("user_id",user.id).eq("provider","paypal").eq("status","pending").gte("created_at",cutoff);
+    if(pending.error)throw new Error("ORDER_RECORD_FAILED");
+    if((pending.count??0)>=(productType==="credits"?5:2))throw new Error("TOO_MANY_PENDING_ORDERS");
     let recordId="", amount=0, description="", kind:"credits"|"premium"="credits";
     let extra:Record<string,unknown>={};
     if(productType==="credits") {
