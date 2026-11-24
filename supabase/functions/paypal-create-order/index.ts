@@ -49,25 +49,32 @@ Deno.serve(async (req:Request) => {
     let recordId="", amount=0, description="", kind:"credits"|"premium"="credits";
     let extra:Record<string,unknown>={};
     if(productType==="credits") {
-      const type=body.creditType, quantity=Number(body.packageQuantity??1);
-      if(!["dynamic_qr","short_link"].includes(String(type))||!Number.isSafeInteger(quantity)||quantity<1||quantity>100) throw new Error("INVALID_REQUEST");
+      const packageCode=typeof body.packageCode==="string"?body.packageCode:"";
+      const packages:Record<string,{credits:number;price:number}>={
+        unified_1500:{credits:1500,price:1.99},
+        unified_2500:{credits:2500,price:2.99},
+        unified_3000:{credits:3000,price:3.49}
+      };
+      const selected=packages[packageCode], quantity=Number(body.packageQuantity??1);
+      if(!selected||!Number.isSafeInteger(quantity)||quantity<1||quantity>100) throw new Error("INVALID_REQUEST");
       const qr=await fetch("https://dolarapi.com/v1/dolares/bolsa",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
       if(!qr.ok) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
-      const q=await qr.json(), rate=Number(q?.venta), updated=q?.fechaActualizacion;
+      const q=await qr.json(),rate=Number(q?.venta),updated=q?.fechaActualizacion;
       if(!Number.isFinite(rate)||rate<=0||typeof updated!=="string"||Number.isNaN(Date.parse(updated))||Date.now()-Date.parse(updated)>96*3600000||Date.parse(updated)-Date.now()>300000) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
-      const perPack=type==="dynamic_qr"?10:20; amount=quantity;
+      amount=Number((selected.price*quantity).toFixed(2));
+      const amountArs=Math.round(amount*rate*100)/100;
       const {data,error}=await admin.from("credit_orders").insert({
-        user_id:user.id,product_code:type==="dynamic_qr"?"dynamic_qr_10":"short_link_20",
-        credit_type:type,package_quantity:quantity,credits_granted:perPack*quantity,
-        unit_price_usd:1,amount_usd:amount,currency:"ARS",
-        amount_ars:Math.round(amount*rate*100)/100,exchange_rate_ars:rate,
+        user_id:user.id,product_code:packageCode,credit_type:"dynamic_qr",
+        package_quantity:quantity,credits_granted:selected.credits*quantity,
+        unit_price_usd:selected.price,amount_usd:amount,currency:"ARS",
+        amount_ars:amountArs,exchange_rate_ars:rate,
         exchange_rate_source:"DolarAPI · Dólar Bolsa · punta vendedora",exchange_rate_at:updated,
         provider:"paypal",status:"pending",provider_environment:"test",
-        metadata:{environment:"sandbox",payment_currency:"USD"}
+        metadata:{environment:"sandbox",payment_currency:"USD",wallet:"unified",package_code:packageCode}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
-      recordId=data.id; description=(type==="dynamic_qr"?"Créditos QR dinámicos: ":"Créditos enlaces cortos: ")+String(perPack*quantity);
-      extra={creditType:type,packageQuantity:quantity,credits:perPack*quantity,amountArs:Math.round(amount*rate*100)/100,exchangeRateArs:rate};
+      recordId=data.id;description="FastQR · "+String(selected.credits*quantity)+" créditos unificados";
+      extra={packageCode,packageQuantity:quantity,credits:selected.credits*quantity,amountArs,exchangeRateArs:rate};
     } else if(productType==="premium") {
       const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:15,months:6,label:"FastQR Premium · 6 meses"},premium_12m:{amount:25,months:12,label:"FastQR Premium · 12 meses"}};
       const plan=typeof body.planCode==="string"?plans[body.planCode]:undefined;
