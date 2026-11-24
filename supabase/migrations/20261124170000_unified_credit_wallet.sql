@@ -73,7 +73,7 @@ end; $$;
 
 
 create or replace function public.grant_daily_credits_for_user(p_user_id uuid,p_for_date date default (now() at time zone 'UTC')::date)
-returns integer language plpgsql security definer set search_path='' as $
+returns integer language plpgsql security definer set search_path='' as $ 
 declare u public.profiles%rowtype; v_daily integer; v_cap integer; v_current integer; v_grant integer; v_lot uuid;
 begin
  if p_user_id is null or p_for_date is null or p_for_date>(now() at time zone 'UTC')::date then raise exception 'INVALID_GRANT_REQUEST'; end if;
@@ -208,7 +208,7 @@ end; $$;
 
 
 create or replace function public.approve_credit_order_and_grant(p_order_id uuid,p_provider_payment_id text,p_approved_at timestamptz,p_provider_metadata jsonb default '{}'::jsonb)
-returns jsonb language plpgsql security definer set search_path='' as $
+returns jsonb language plpgsql security definer set search_path='' as $ 
 declare v_order public.credit_orders%rowtype; v_lot_id uuid;
 begin
  if p_order_id is null or nullif(trim(p_provider_payment_id),'') is null or p_approved_at is null then raise exception 'INVALID_APPROVAL' using errcode='22023'; end if;
@@ -229,7 +229,7 @@ begin
 end; $;
 
 create or replace function public.paypal_fulfill_credit_order(p_order_id uuid,p_provider_payment_id text,p_amount numeric,p_currency text)
-returns boolean language plpgsql security definer set search_path='public','pg_temp' as $
+returns boolean language plpgsql security definer set search_path='public','pg_temp' as $ 
 declare v_order public.credit_orders%rowtype; v_lot_id uuid;
 begin
  if p_order_id is null or nullif(trim(p_provider_payment_id),'') is null or p_amount is null or p_amount<=0 or p_currency is distinct from 'USD' then return false; end if;
