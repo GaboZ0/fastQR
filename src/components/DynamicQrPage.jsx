@@ -19,7 +19,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
    supabase.functions.invoke("credits-get-balance",{body:{}})
   ]);
   if(listError)setError("No pudimos cargar tus QR dinámicos.");else{setItems(data||[]);setError("");}
-  if(!creditError&&credits?.success){const daily=Number(credits.dailyBalance??credits.balance?.daily??0);const purchased=Number(credits.purchasedBalance??credits.balance?.purchased??0);setDailyBalance(daily);setPurchasedBalance(purchased);setBalance(Number(credits.totalBalance??credits.balance?.unified??(daily+purchased)));setUnlimited(credits.unlimited===true);}setLoading(false);
+  if(!creditError&&credits?.success){const daily=Number(credits.dailyBalance??credits.balance?.daily??0);const purchased=Number(credits.purchasedBalance??credits.balance?.purchased??0);setDailyBalance(daily);setPurchasedBalance(purchased);setBalance(daily+purchased);setUnlimited(credits.unlimited===true);}setLoading(false);
  },[user]);
  useEffect(()=>{loadData();},[loadData]);
  const createQr=async(e)=>{
