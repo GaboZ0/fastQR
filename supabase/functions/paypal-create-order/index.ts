@@ -18,17 +18,21 @@ async function requireActiveUser(req:Request){
 async function readJson(req:Request){const v=await req.json().catch(()=>null);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("INVALID_JSON");return v as Record<string,unknown>;}
 function errorResponse(req:Request,error:unknown){
  const code=error instanceof Error?error.message:"INTERNAL_ERROR";
- const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED_FOR_SANDBOX:[503,"PayPal Sandbox todavía no está configurado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],TOO_MANY_PENDING_ORDERS:[429,"Tenés demasiadas compras pendientes. Esperá unos minutos antes de crear otra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
+ const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED:[503,"PayPal no está configurado para el entorno seleccionado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],TOO_MANY_PENDING_ORDERS:[429,"Tenés demasiadas compras pendientes. Esperá unos minutos antes de crear otra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
  const [status,message]=map[code]??[500,"No se pudo completar la operación. Intentá nuevamente."];
  if(status>=500)console.error("PayPal backend error:",code,error);
  return json(req,{success:false,error:message,code},status);
 }
 
-const base = "https://api-m.sandbox.paypal.com";
+const PAYPAL_ENV = Deno.env.get("PAYPAL_ENVIRONMENT") ?? "";
+const PAYPAL_IS_LIVE = PAYPAL_ENV === "live";
+const base = PAYPAL_IS_LIVE ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+const providerEnvironment = PAYPAL_IS_LIVE ? "production" : "test";
+const metadataEnvironment = PAYPAL_IS_LIVE ? "live" : "sandbox";
 const fmt = (n: number) => n.toFixed(2);
 async function getToken() {
   const id = Deno.env.get("PAYPAL_CLIENT_ID"), secret = Deno.env.get("PAYPAL_CLIENT_SECRET");
-  if (!id || !secret || Deno.env.get("PAYPAL_ENVIRONMENT") !== "sandbox") throw new Error("PAYPAL_NOT_CONFIGURED_FOR_SANDBOX");
+  if (!id || !secret || !["live","sandbox"].includes(PAYPAL_ENV)) throw new Error("PAYPAL_NOT_CONFIGURED");
   const r = await fetch(base + "/v1/oauth2/token", { method:"POST", headers:{Authorization:"Basic " + btoa(id + ":" + secret),"Content-Type":"application/x-www-form-urlencoded"}, body:"grant_type=client_credentials", signal:AbortSignal.timeout(15000) });
   const d = await r.json().catch(()=>({}));
   if (!r.ok || typeof d.access_token !== "string") throw new Error("PAYPAL_AUTH_FAILED");
@@ -69,8 +73,8 @@ Deno.serve(async (req:Request) => {
         unit_price_usd:selected.price,amount_usd:amount,currency:"ARS",
         amount_ars:amountArs,exchange_rate_ars:rate,
         exchange_rate_source:"DolarAPI · Dólar Bolsa · punta vendedora",exchange_rate_at:updated,
-        provider:"paypal",status:"pending",provider_environment:"test",
-        metadata:{environment:"sandbox",payment_currency:"USD",wallet:"unified",package_code:packageCode}
+        provider:"paypal",status:"pending",provider_environment:providerEnvironment,
+        metadata:{environment:metadataEnvironment,payment_currency:"USD",wallet:"unified",package_code:packageCode}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId=data.id;description="FastQR · "+String(selected.credits*quantity)+" créditos unificados";
@@ -84,7 +88,7 @@ Deno.serve(async (req:Request) => {
         user_id:user.id,provider:"paypal",payment_type:"one_time",status:"pending",
         amount:amount,currency:"USD",reference_amount_usd:amount,
         plan_code:body.planCode,duration_months:plan.months,
-        metadata:{environment:"sandbox",product:"premium"}
+        metadata:{environment:metadataEnvironment,product:"premium"}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months};
@@ -102,7 +106,7 @@ Deno.serve(async (req:Request) => {
       throw new Error("PAYPAL_ORDER_CREATE_FAILED");
     }
     const approval=Array.isArray(result.links)?result.links.find((x:{rel?:string})=>x.rel==="approve")?.href:null;
-    if(typeof approval!=="string"||!approval.startsWith("https://www.sandbox.paypal.com/")) throw new Error("PAYPAL_APPROVAL_LINK_MISSING");
+    if(typeof approval!=="string"||!approval.startsWith(PAYPAL_IS_LIVE ? "https://www.paypal.com/" : "https://www.sandbox.paypal.com/")) throw new Error("PAYPAL_APPROVAL_LINK_MISSING");
     const saved=kind==="credits"
       ? await admin.from("credit_orders").update({provider_preference_id:result.id}).eq("id",recordId)
       : await admin.from("premium_payments").update({provider_preference_id:result.id}).eq("id",recordId);
