@@ -12,6 +12,15 @@ alter table public.credit_lots add constraint credit_lots_bucket_expiry_check ch
 );
 -- All historic lots represent paid purchases; remove their former one-year expiry.
 update public.credit_lots set credit_bucket='purchased', expires_at=null, grant_date=null;
+alter table public.credit_orders drop constraint if exists credit_orders_product_code_check;
+alter table public.credit_orders add constraint credit_orders_product_code_check check (product_code in ('dynamic_qr_10','short_link_20','unified_1500','unified_2500','unified_3000'));
+alter table public.credit_orders drop constraint if exists credit_orders_package_consistency;
+alter table public.credit_orders add constraint credit_orders_package_consistency check (
+ (product_code='dynamic_qr_10' and credit_type='dynamic_qr' and credits_granted=package_quantity*10)
+ or (product_code='short_link_20' and credit_type='short_link' and credits_granted=package_quantity*20)
+ or (product_code='unified_1500' and credit_type='dynamic_qr' and credits_granted=package_quantity*1500)
+ or (product_code='unified_2500' and credit_type='dynamic_qr' and credits_granted=package_quantity*2500)
+ or (product_code='unified_3000' and credit_type='dynamic_qr' and credits_granted=package_quantity*3000));
 create unique index if not exists credit_lots_daily_user_date_unique
  on public.credit_lots(user_id,grant_date) where credit_bucket='daily';
 create index if not exists credit_lots_wallet_idx
@@ -24,6 +33,8 @@ update public.credit_transactions t set credit_bucket=coalesce(l.credit_bucket,'
 update public.credit_transactions set credit_bucket='purchased' where credit_bucket is null;
 alter table public.credit_transactions alter column credit_bucket set default 'purchased';
 alter table public.credit_transactions drop constraint if exists credit_transactions_credit_bucket_check;
+alter table public.credit_transactions drop constraint if exists credit_transactions_transaction_type_check;
+alter table public.credit_transactions add constraint credit_transactions_transaction_type_check check (transaction_type in ('purchase','consumption','expiration','refund','admin_adjustment','chargeback','unlimited_usage','daily_grant'));
 alter table public.credit_transactions add constraint credit_transactions_credit_bucket_check check (credit_bucket in ('daily','purchased'));
 
 create or replace function public.grant_daily_credits(p_for_date date default (now() at time zone 'UTC')::date)
@@ -83,7 +94,7 @@ begin
  insert into public.credit_transactions(user_id,lot_id,credit_type,transaction_type,credits_delta,resource_id,request_id,description,metadata,credit_bucket)
   values(p_user_id,v_lot.id,p_credit_type,'consumption',-1,p_resource_id,p_request_id,
    case when p_credit_type='dynamic_qr' then 'Creación de QR dinámico' else 'Creación de enlace corto' end,
-   jsonb_build_object('wallet_bucket',v_lot.credit_bucket),''
+   jsonb_build_object('wallet_bucket',v_lot.credit_bucket),v_lot.credit_bucket
   );
  return v_lot.id;
 end; $$;
