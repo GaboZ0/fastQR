@@ -3240,7 +3240,7 @@ function App() {
             )
           )}
 
-          {activePage === "billing" && <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} />}
+          {activePage === "billing" && (authUser ? <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>Iniciá sesión para comprar.</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button></section>)}
 
           {activePage === "credits" && (
             authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
