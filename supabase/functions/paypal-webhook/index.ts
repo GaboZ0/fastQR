@@ -62,7 +62,8 @@ Deno.serve(async(req:Request)=>{
     if(agreementId){
       const upd=await db.from("premium_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("provider","paypal").eq("provider_environment","test").eq("provider_subscription_id",agreementId);
       if(upd.error)throw Error("SUBSCRIPTION_REVIEW_UPDATE_FAILED");
-      handled=true;
+      // The event is acknowledged, but the monetary reversal needs manual reconciliation.
+      handled=false;
     }
   }else if(eventType==="BILLING.SUBSCRIPTION.PAYMENT.FAILED"){
     if(subscriptionId){
