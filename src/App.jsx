@@ -559,6 +559,11 @@ function App() {
     setProfileName(authProfile?.full_name || authUser?.user_metadata?.full_name || "");
   }, [authProfile, authUser]);
 
+  useEffect(() => {
+    if (activePage !== "profile" || !authUser?.id) return;
+    refreshAuthProfile();
+  }, [activePage, authUser?.id, refreshAuthProfile]);
+
   const refreshAuthProfile = useCallback(async () => {
     if (!authUser?.id) return;
     const { data, error } = await supabase
@@ -3335,13 +3340,16 @@ function App() {
                       <div className="profile-panel-icon"><Heart size={20} /></div>
                       <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
                     </div>
-                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : "plan-standard"}`}>
+                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
                       <div>
                         <span className="profile-plan-caption">PLAN ACTUAL</span>
-                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : "CUENTA GRATUITA"}</strong>
+                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong>
+                        <span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span>
                       </div>
-                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : "is-standard"}`}>"Cuenta activa"</span>
+                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                     </div>
+                    <p className="profile-muted-note">{isPremiumActive ? "Tu suscripción está activa. Podés consultar las opciones de renovación y administrar tus pagos." : "Pasate a Premium para desbloquear más herramientas y opciones de personalización."}</p>
+                    <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>{isPremiumActive ? "Ver mi suscripción" : "Conocer Premium"}</button>
 
 
                   </section>
