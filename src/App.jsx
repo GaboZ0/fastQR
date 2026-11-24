@@ -8,6 +8,7 @@ import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
 import friendlyError from "./utils/friendlyError";
+import FastQRAssistant from "./components/FastQRAssistant";
 
 import {
 
@@ -3476,6 +3477,8 @@ function App() {
           )}
         </main>
       )}
+
+      <FastQRAssistant activePage={activePage} />
 
       <footer className="footer footer-expanded" aria-label="Pie de página">
         <div className="footer-main">
