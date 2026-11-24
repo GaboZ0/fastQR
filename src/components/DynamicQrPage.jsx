@@ -11,7 +11,7 @@ function normalizeUrl(value){
  return parsed.toString();
 }
 export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
- const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[quote,setQuote]=useState(null),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
+ const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
  const loadData=useCallback(async()=>{
   if(!user){setItems([]);setBalance(null);setUnlimited(false);setLoading(false);return;}setLoading(true);
   const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
@@ -21,12 +21,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   if(listError)setError("No pudimos cargar tus QR dinámicos.");else{setItems(data||[]);setError("");}
   if(!creditError&&credits?.success){setBalance(Number(credits.totalBalance??credits.balance?.unified??0));setUnlimited(credits.unlimited===true);}setLoading(false);
  },[user]);
- const loadQuote=useCallback(async()=>{
-  if(!user){setQuote(null);return;}
-  const {data,error}=await supabase.functions.invoke("credits-get-quote",{body:{creditType:"dynamic_qr",packageQuantity:1}});
-  if(!error&&data?.success)setQuote(data);else setQuote(null);
- },[user]);
- useEffect(()=>{loadData();loadQuote();},[loadData,loadQuote]);
+ useEffect(()=>{loadData();},[loadData]);
  const createQr=async(e)=>{
   e.preventDefault();if(!user){onRequireAuth?.();return;}setError("");setNotice("");let normalized;
   try{normalized=normalizeUrl(destination);}catch(err){setError(err.message);return;}
