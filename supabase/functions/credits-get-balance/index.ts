@@ -5,7 +5,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const {user,admin}=await requireActiveUser(req);
   const today=new Date().toISOString().slice(0,10);
-  const {error:grantError}=await admin.rpc("grant_daily_credits",{p_for_date:today});
+  const {error:grantError}=await admin.rpc("grant_daily_credits_for_user",{p_user_id:user.id,p_for_date:today});
   if(grantError) throw new Error("DAILY_CREDIT_GRANT_FAILED");
   const [{data:profile,error:profileError},{data:lots,error:lotsError},{data:transactions,error:txError}]=await Promise.all([
    admin.from("profiles").select("role,premium_until").eq("id",user.id).maybeSingle(),
