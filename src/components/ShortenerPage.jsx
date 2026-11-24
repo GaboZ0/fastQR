@@ -131,7 +131,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       </section>
 
       <section className="shortener-panel">
-        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública.</p></div></div>
+        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.</p></div></div>
         {!user ? (
           <div className="shortener-login"><p>Iniciá sesión o creá una cuenta para administrar tus enlaces. Los enlaces creados podrán abrirse sin iniciar sesión.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>
         ) : (
