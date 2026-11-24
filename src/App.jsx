@@ -930,7 +930,7 @@ function App() {
 
     try {
 
-      return localStorage.getItem("fastqr-theme") || "system";
+      return localStorage.getItem("fastqr-theme") || "light";
 
     } catch {
 
