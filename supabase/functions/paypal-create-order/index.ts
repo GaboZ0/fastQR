@@ -83,7 +83,8 @@ Deno.serve(async (req:Request) => {
       recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months};
     } else throw new Error("INVALID_REQUEST");
 
-    const origin=siteOrigin(req);\n    const payload={intent:"CAPTURE",purchase_units:[{reference_id:"fastqr",custom_id:recordId,invoice_id:"FQ-"+recordId,description,amount:{currency_code:"USD",value:fmt(amount)}}],
+    const origin=siteOrigin(req);
+    const payload={intent:"CAPTURE",purchase_units:[{reference_id:"fastqr",custom_id:recordId,invoice_id:"FQ-"+recordId,description,amount:{currency_code:"USD",value:fmt(amount)}}],
       application_context:{brand_name:"FastQR",user_action:"PAY_NOW",return_url:origin+"/pagos/resultado",cancel_url:origin+"/pagos/cancelado",shipping_preference:"NO_SHIPPING"}};
     const response=await fetch(base+"/v2/checkout/orders",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json","PayPal-Request-Id":recordId,Prefer:"return=representation"},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
     const result=await response.json().catch(()=>({}));
