@@ -2012,6 +2012,17 @@ function App() {
         </nav>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="header-theme-toggle"
+            onClick={() => setThemePreference(activeTheme === "dark" ? "light" : "dark")}
+            aria-label={activeTheme === "dark" ? "Cambiar al tema claro" : "Cambiar al tema oscuro"}
+            aria-pressed={activeTheme === "dark"}
+            title={activeTheme === "dark" ? "Cambiar al tema claro" : "Cambiar al tema oscuro"}
+          >
+            {activeTheme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+            <span>{activeTheme === "dark" ? "Claro" : "Oscuro"}</span>
+          </button>
 
           <div className="navigation-menu-wrap" ref={navigationWrapRef}>
 
