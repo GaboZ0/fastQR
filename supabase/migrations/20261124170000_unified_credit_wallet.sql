@@ -6,12 +6,12 @@ alter table public.credit_lots add column if not exists grant_date date;
 alter table public.credit_lots drop constraint if exists credit_lots_credit_bucket_check;
 alter table public.credit_lots add constraint credit_lots_credit_bucket_check check (credit_bucket in ('daily','purchased'));
 alter table public.credit_lots drop constraint if exists credit_lots_expiry_after_credit;
+update public.credit_lots set credit_bucket='purchased', expires_at=null, grant_date=null;
 alter table public.credit_lots add constraint credit_lots_bucket_expiry_check check (
  (credit_bucket='purchased' and order_id is not null and expires_at is null and grant_date is null)
  or (credit_bucket='daily' and order_id is null and expires_at is null and grant_date is not null)
 );
 -- All historic lots represent paid purchases; remove their former one-year expiry.
-update public.credit_lots set credit_bucket='purchased', expires_at=null, grant_date=null;
 alter table public.credit_orders drop constraint if exists credit_orders_product_code_check;
 alter table public.credit_orders add constraint credit_orders_product_code_check check (product_code in ('dynamic_qr_10','short_link_20','unified_1500','unified_2500','unified_3000'));
 alter table public.credit_orders drop constraint if exists credit_orders_package_consistency;
