@@ -7,11 +7,12 @@ async function auth(r:Request){if(!SUPABASE_URL||!ANON||!SERVICE)throw Error("SE
 async function token(){const id=Deno.env.get("PAYPAL_CLIENT_ID"),secret=Deno.env.get("PAYPAL_CLIENT_SECRET");if(!id||!secret||Deno.env.get("PAYPAL_ENVIRONMENT")!=="sandbox")throw Error("PAYPAL_NOT_CONFIGURED_FOR_SANDBOX");const r=await fetch("https://api-m.sandbox.paypal.com/v1/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+btoa(id+":"+secret),"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials",signal:AbortSignal.timeout(15000)});const d=await r.json().catch(()=>({}));if(!r.ok||typeof d.access_token!=="string")throw Error("PAYPAL_AUTH_FAILED");return d.access_token as string;}
 async function paypal(access:string,path:string,method="GET",body?:unknown,requestId?:string){const headers:Record<string,string>={Authorization:"Bearer "+access,Accept:"application/json","Content-Type":"application/json"};if(requestId)headers["PayPal-Request-Id"]=requestId;const r=await fetch("https://api-m.sandbox.paypal.com"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(20000)});const d=await r.json().catch(()=>({}));if(!r.ok){console.error("PayPal subscription API:",method,path,r.status,d?.name);throw Error("PAYPAL_SUBSCRIPTION_API_FAILED");}return d;}
 function fail(r:Request,e:unknown){const c=e instanceof Error?e.message:"INTERNAL_ERROR",m:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],SERVER_CONFIGURATION_ERROR:[500,"Servicio sin configurar."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],PAYPAL_NOT_CONFIGURED_FOR_SANDBOX:[503,"PayPal Sandbox no está configurado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],PAYPAL_SUBSCRIPTION_API_FAILED:[502,"PayPal no pudo preparar la suscripción."],SUBSCRIPTION_RECORD_FAILED:[500,"No se pudo registrar la suscripción."],INVALID_REQUEST:[400,"Solicitud inválida."]};const [s,msg]=m[c]??[500,"No se pudo iniciar la suscripción."];if(s>=500)console.error("PayPal subscription error:",c,e);return json(r,{success:false,error:msg,code:c},s);}
+function siteOrigin(req:Request){const origin=req.headers.get("origin")??"";const trusted=origin==="https://fastqr.com.ar"||origin==="https://www.fastqr.com.ar"||/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin)||origin==="http://localhost:5173"||origin==="http://127.0.0.1:5173";return trusted?origin:"https://www.fastqr.com.ar";}
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return preflight(req);if(req.method!=="POST")return json(req,{success:false,error:"Método no permitido."},405);
  let localId:string|undefined;
  try{
-  const {user,db}=await auth(req),access=await token();
+  const {user,db}=await auth(req),access=await token(),origin=siteOrigin(req);
   const {data:existing,error:existingError}=await db.from("premium_subscriptions").select("id,provider_subscription_id,status").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment","test").in("status",["pending","authorized","active","past_due","paused"]).limit(1).maybeSingle();
   if(existingError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(existing?.provider_subscription_id)return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
@@ -39,7 +40,7 @@ Deno.serve(async(req:Request)=>{
   localId=row.id;
   const sub=await paypal(access,"/v1/billing/subscriptions","POST",{
    plan_id:catalog.monthly_plan_id,custom_id:localId,
-   application_context:{brand_name:"FastQR",user_action:"SUBSCRIBE_NOW",return_url:"https://www.fastqr.com.ar/pagos/suscripcion/resultado",cancel_url:"https://www.fastqr.com.ar/pagos/suscripcion/cancelada"}
+   application_context:{brand_name:"FastQR",user_action:"SUBSCRIBE_NOW",return_url:origin+"/pagos/suscripcion/resultado",cancel_url:origin+"/pagos/suscripcion/cancelada"}
   },localId);
   if(typeof sub.id!=="string")throw Error("PAYPAL_SUBSCRIPTION_API_FAILED");
   const saved=await db.from("premium_subscriptions").update({provider_subscription_id:sub.id}).eq("id",localId);
