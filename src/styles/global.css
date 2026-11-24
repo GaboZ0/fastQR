@@ -5615,3 +5615,207 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
  .qr-export-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
  .qr-export-actions .preview-download-button { grid-column:1/-1; }
 }
+
+
+/* FastQR · corrección de contraste y coherencia entre temas */
+:root {
+  --primary: #2474c6;
+  --primary-hover: #175da8;
+  --page: #f5f9fd;
+  --surface: #ffffff;
+  --surface-soft: #f7fbff;
+  --surface-hover: #edf6fd;
+  --text: #203247;
+  --muted: #64778b;
+  --border: #dce8f2;
+  --input-bg: #ffffff;
+  --subtle-text: #74879c;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--page);
+}
+:root[data-theme="light"] {
+  --page: #f5f9fd;
+  --surface: #ffffff;
+  --surface-soft: #f7fbff;
+  --surface-hover: #edf6fd;
+  --text: #203247;
+  --muted: #64778b;
+  --border: #dce8f2;
+  --input-bg: #ffffff;
+  --subtle-text: #74879c;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --primary: #69b5f2;
+  --primary-hover: #91cbfa;
+  --page: #111d2a;
+  --surface: #172838;
+  --surface-soft: #1c3043;
+  --surface-hover: #254057;
+  --text: #edf5fc;
+  --muted: #b1c3d3;
+  --border: #30495f;
+  --input-bg: #20364a;
+  --subtle-text: #a8bfd2;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--page);
+}
+html, body, #root, .app {
+  background-color: var(--page);
+  color: var(--text);
+}
+body {
+  background: var(--page) !important;
+  color: var(--text) !important;
+}
+
+/* La navegación queda en el flujo normal para que nunca atraviese el editor. */
+.header {
+  position: relative;
+  top: auto;
+  transform: none;
+  will-change: auto;
+  background: var(--surface);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.header.header-hidden,
+.header.header-visible {
+  transform: none;
+}
+:root[data-theme="dark"] .header {
+  background: rgba(23, 40, 56, .97);
+  color: var(--text);
+  border-color: var(--border);
+}
+.header .brand-lockup small,
+.header .primary-tool-link,
+.header .navigation-toggle {
+  color: var(--muted);
+}
+.header .primary-tool-link.active,
+.header .navigation-toggle.active {
+  color: var(--primary-hover);
+}
+
+/* Campos y etiquetas legibles en cualquiera de los dos temas. */
+.field-label,
+.editor .style-group-heading label,
+.editor .color-settings-heading label,
+.editor .gradient-field-label,
+.editor .gradient-color-field > label {
+  color: var(--text);
+}
+:root[data-theme="dark"] .type-option.selected {
+  color: #b6dcff;
+  background: #173650;
+  border-color: #69b5f2;
+}
+:root[data-theme="dark"] .style-card.selected {
+  color: #b6dcff;
+  background: #173650;
+  border-color: #69b5f2;
+}
+:root[data-theme="dark"] .paint-mode-switch {
+  background: #122334;
+}
+:root[data-theme="dark"] .paint-mode-switch button.active {
+  color: #b6dcff;
+  background: #25435c;
+  border-color: #477da7;
+}
+:root[data-theme="light"] .type-option.selected,
+:root[data-theme="light"] .style-card.selected {
+  color: #175da8;
+  background: #eaf5ff;
+  border-color: #69aee6;
+}
+
+/* La zona de salida conserva siempre un fondo blanco para que el QR escanee bien. */
+.qr-frame {
+  background: #ffffff !important;
+  border-color: #dce8f2;
+}
+.empty-preview,
+.preview-label {
+  color: #6d8296;
+}
+:root[data-theme="dark"] .qr-frame {
+  background: #ffffff !important;
+  border-color: #dce8f2;
+}
+:root[data-theme="dark"] .empty-preview,
+:root[data-theme="dark"] .preview-label {
+  color: #8da5ba;
+}
+
+/* Acciones, ayuda y estados con la misma identidad azul/celeste. */
+.preview h3,
+.premium-section h2,
+.section-heading h2 {
+  color: var(--text);
+}
+.premium-section p,
+.preview > p {
+  color: var(--muted);
+}
+.premium-cta {
+  color: var(--primary-hover);
+}
+.download-button:not(:disabled) {
+  background: #2474c6;
+  border-color: #2474c6;
+  color: #ffffff;
+}
+.download-button:not(:disabled):hover {
+  background: #175da8;
+}
+:root[data-theme="dark"] .download-button:not(:disabled) {
+  background: #27699f;
+  border-color: #478fc7;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .download-button:not(:disabled):hover {
+  background: #347fb9;
+}
+:root[data-theme="dark"] .qr-export-secondary {
+  background: #20394f;
+  border-color: #42627e;
+  color: #d4eaff;
+}
+:root[data-theme="dark"] .qr-export-secondary:hover {
+  background: #294b68;
+  border-color: #69b5f2;
+}
+:root[data-theme="dark"] .history-search {
+  background: #20364a;
+  border-color: #30495f;
+  color: #b1c3d3;
+}
+:root[data-theme="dark"] .history-search input {
+  color: #edf5fc;
+}
+:root[data-theme="dark"] .history-filter-group {
+  background: #172838;
+  border-color: #30495f;
+}
+:root[data-theme="dark"] .history-filter-group button {
+  color: #b1c3d3;
+}
+:root[data-theme="dark"] .history-filter-group button.active {
+  color: #173650;
+  background: #cce8ff;
+}
+
+/* El preset puede conservar sus tarjetas claras incluso con el resto del sitio oscuro. */
+.qr-quick-presets {
+  background: #f7fbff;
+  border-color: #dceaf5;
+}
+.qr-preset-card {
+  background: #ffffff;
+  color: #203247;
+  border-color: #dce8f2;
+}
