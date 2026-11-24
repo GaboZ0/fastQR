@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import {Copy,ExternalLink,LoaderCircle,QrCode,RefreshCw,Trash2,WandSparkles} from "lucide-react";
+import {Copy,ExternalLink,LoaderCircle,QrCode,RefreshCw,Trash2,WandSparkles,Wallet} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
 const BASE="https://www.fastqr.com.ar";
@@ -11,15 +11,15 @@ function normalizeUrl(value){
  return parsed.toString();
 }
 export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
- const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
+ const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[dailyBalance,setDailyBalance]=useState(0),[purchasedBalance,setPurchasedBalance]=useState(0),[unlimited,setUnlimited]=useState(false),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
  const loadData=useCallback(async()=>{
-  if(!user){setItems([]);setBalance(null);setUnlimited(false);setLoading(false);return;}setLoading(true);
+  if(!user){setItems([]);setBalance(null);setDailyBalance(0);setPurchasedBalance(0);setUnlimited(false);setLoading(false);return;}setLoading(true);
   const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
    supabase.from("dynamic_qrs").select("id,slug,destination_url,title,click_count,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
    supabase.functions.invoke("credits-get-balance",{body:{}})
   ]);
   if(listError)setError("No pudimos cargar tus QR dinámicos.");else{setItems(data||[]);setError("");}
-  if(!creditError&&credits?.success){setBalance(Number(credits.totalBalance??credits.balance?.unified??0));setUnlimited(credits.unlimited===true);}setLoading(false);
+  if(!creditError&&credits?.success){const daily=Number(credits.dailyBalance??credits.balance?.daily??0);const purchased=Number(credits.purchasedBalance??credits.balance?.purchased??0);setDailyBalance(daily);setPurchasedBalance(purchased);setBalance(Number(credits.totalBalance??credits.balance?.unified??(daily+purchased)));setUnlimited(credits.unlimited===true);}setLoading(false);
  },[user]);
  useEffect(()=>{loadData();},[loadData]);
  const createQr=async(e)=>{
@@ -49,6 +49,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
  const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice("Enlace del QR copiado.");}catch{const message="No se pudo copiar el enlace. Seleccionalo manualmente.";setError(message);notify?.(message,"warning");}};
  return <main className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">HERRAMIENTA FASTQR</span><h1>QR dinámicos.</h1><p>Creá un QR cuyo destino podés cambiar cuando quieras, sin modificar el código que ya compartiste o imprimiste.</p></section>
+  {user&&<section className="dashboard-wallet" aria-label="Saldo de créditos"><div className="dashboard-wallet-main"><span className="dashboard-wallet-icon"><Wallet size={22}/></span><div className="dashboard-wallet-copy"><span className="dashboard-wallet-eyebrow">TU SALDO DISPONIBLE</span><strong>{loading?<LoaderCircle size={22} className="loading-spinner"/>:unlimited?"Ilimitado":(balance??0).toLocaleString("es-AR")}</strong><small>Créditos totales para crear QR dinámicos</small></div></div><div className="dashboard-wallet-breakdown"><div><span>Diarios</span><strong>{loading?"—":unlimited?"—":dailyBalance.toLocaleString("es-AR")}</strong></div><div><span>Comprados</span><strong>{loading?"—":purchasedBalance.toLocaleString("es-AR")}</strong></div></div><div className="dashboard-wallet-actions"><button type="button" onClick={loadData} disabled={loading}><RefreshCw size={15}/> Actualizar saldo</button></div></section>}
   <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><QrCode size={22}/></span><div><h2>Crear QR dinámico</h2><p>Cada QR dinámico consume 60 créditos. El destino se puede modificar gratis.</p></div></div>
    {!user?<div className="shortener-login"><p>Iniciá sesión para crear y administrar tus QR dinámicos.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>:
    <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">Nombre (opcional)</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder="Ej. Menú del local"/><label htmlFor="dynamic-qr-destination">URL de destino</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":"Crear QR"}</button></div><small>{balance===null?"Consultando créditos disponibles...":(unlimited?"Acceso ilimitado habilitado para tu cuenta CEO.":`Créditos unificados disponibles: ${balance}`)}</small></form>}
