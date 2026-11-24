@@ -94,7 +94,7 @@ begin
  insert into public.credit_transactions(user_id,lot_id,credit_type,transaction_type,credits_delta,description,metadata,credit_bucket)
   values(p_user_id,v_lot,'dynamic_qr','daily_grant',v_grant,'Recarga diaria de créditos',jsonb_build_object('grant_date',p_for_date,'daily_allowance',v_daily,'daily_cap',v_cap),'daily');
  return v_grant;
-end; $;
+end; $$;
 revoke all on function public.grant_daily_credits_for_user(uuid,date) from public,anon,authenticated;
 grant execute on function public.grant_daily_credits_for_user(uuid,date) to service_role;
 
@@ -226,7 +226,7 @@ begin
  insert into public.credit_transactions(user_id,lot_id,order_id,credit_type,transaction_type,credits_delta,description,metadata,credit_bucket)
  values(v_order.user_id,v_lot_id,v_order.id,v_order.credit_type,'purchase',v_order.credits_granted,'Acreditación por compra de paquete',jsonb_build_object('provider_payment_id',p_provider_payment_id),'purchased');
  return jsonb_build_object('credited',true,'already_credited',false,'lot_id',v_lot_id,'credits_granted',v_order.credits_granted,'expires_at',null);
-end; $;
+end; $$;
 
 create or replace function public.paypal_fulfill_credit_order(p_order_id uuid,p_provider_payment_id text,p_amount numeric,p_currency text)
 returns boolean language plpgsql security definer set search_path='public','pg_temp' as $ 
@@ -246,7 +246,7 @@ begin
  values(v_order.user_id,v_lot_id,v_order.id,v_order.credit_type,'purchase',v_order.credits_granted,'Compra de créditos unificados',
   jsonb_build_object('provider','paypal','provider_payment_id',p_provider_payment_id),'purchased');
  return true;
-end; $;
+end; $$;
 
 -- Paid lots are perpetual from this migration forward; daily refill runs once a day.
 revoke all on function public.grant_daily_credits(date) from public,anon,authenticated;
