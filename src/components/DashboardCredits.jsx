@@ -2,7 +2,7 @@ import {useCallback,useEffect,useState} from "react";
 import {Coins,LoaderCircle,RefreshCw,Wallet,ArrowRight,ShoppingBag} from "lucide-react";
 import {supabase} from "../lib/supabase";
 
-export default function DashboardCredits({user,onOpenCredits,onOpenBilling}){
+export default function DashboardCredits({user,refreshKey=0,onOpenCredits,onOpenBilling}){
  const [wallet,setWallet]=useState({total:0,daily:0,purchased:0,unlimited:false});
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
@@ -13,7 +13,7 @@ export default function DashboardCredits({user,onOpenCredits,onOpenBilling}){
   if(invokeError||!data?.success){setError("No pudimos actualizar tu saldo.");setLoading(false);return;}
   setWallet({total:data.totalBalance??data.balance?.unified??0,daily:data.dailyBalance??0,purchased:data.purchasedBalance??0,unlimited:data.unlimited===true});
   setLoading(false);
- },[user]);
+ },[user,refreshKey]);
  useEffect(()=>{load();},[load]);
  return <section className="dashboard-wallet" aria-label="Resumen de créditos">
   <div className="dashboard-wallet-main">
