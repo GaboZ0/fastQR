@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"";
 const SUPABASE_ANON_KEY=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??"";
 const SUPABASE_SERVICE_ROLE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
-const cors=(req:Request):HeadersInit=>{const origin=req.headers.get("origin")??"";const allowed=["https://fastqr.com.ar","https://www.fastqr.com.ar","http://localhost:5173","http://127.0.0.1:5173"];const preview=/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin);return {"Access-Control-Allow-Origin":allowed.includes(origin)||preview?origin:"https://www.fastqr.com.ar","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-request-id","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};};
+const cors=(req:Request):HeadersInit=>{const origin=req.headers.get("origin")??"";const allowed=["https://fastqr.com.ar","https://www.fastqr.com.ar","http://localhost:5173","http://127.0.0.1:5173"];const preview=/^https:\/\/(?:fast-qr-[a-z0-9-]+|[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin);return {"Access-Control-Allow-Origin":allowed.includes(origin)||preview?origin:"https://www.fastqr.com.ar","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-request-id","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};};
 const json=(req:Request,body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors(req),"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const preflight=(req:Request)=>new Response("ok",{status:200,headers:cors(req)});
 async function requireActiveUser(req:Request){
@@ -34,7 +34,7 @@ async function getToken() {
   if (!r.ok || typeof d.access_token !== "string") throw new Error("PAYPAL_AUTH_FAILED");
   return d.access_token as string;
 }
-function siteOrigin(req:Request){const origin=req.headers.get("origin")??"";const trusted=origin==="https://fastqr.com.ar"||origin==="https://www.fastqr.com.ar"||/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin)||origin==="http://localhost:5173"||origin==="http://127.0.0.1:5173";return trusted?origin:"https://www.fastqr.com.ar";}
+function siteOrigin(req:Request){const origin=req.headers.get("origin")??"";const trusted=origin==="https://fastqr.com.ar"||origin==="https://www.fastqr.com.ar"||/^https:\/\/(?:fast-qr-[a-z0-9-]+|[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin)||origin==="http://localhost:5173"||origin==="http://127.0.0.1:5173";return trusted?origin:"https://www.fastqr.com.ar";}
 Deno.serve(async (req:Request) => {
   if(req.method==="OPTIONS") return preflight(req);
   if(req.method!=="POST") return json(req,{success:false,error:"Método no permitido."},405);
