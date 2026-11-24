@@ -5927,3 +5927,181 @@ button:disabled {
 .fq-payment-dialog small{display:block;margin-top:12px;color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:850px){.fq-premium-plans{grid-template-columns:1fr 1fr}.fq-plan-card-featured{grid-column:1/-1}.fq-credit-grid{gap:10px}.fq-credit-card{padding-right:12px;padding-left:12px}}
 @media(max-width:620px){.fq-billing-hero{padding-top:48px}.fq-billing-back{top:0}.fq-billing-section{padding:17px 13px;border-radius:17px}.fq-premium-highlight{padding:14px}.fq-premium-copy .fq-billing-features{grid-template-columns:1fr}.fq-premium-plans{grid-template-columns:1fr}.fq-plan-card-featured{grid-column:auto}.fq-plan-card>p{min-height:0}.fq-credit-grid{grid-template-columns:1fr}.fq-credit-card{padding:20px}.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}.fq-billing-section-heading{align-items:flex-start;flex-direction:column}.fq-quantity-control{width:100%;justify-content:space-between}.fq-quantity-control input{width:100px}.fq-billing-trust{gap:8px 13px}.fq-billing-security{padding:16px}.fq-credit-notes{align-items:flex-start;flex-direction:column}.fq-billing-error{align-items:flex-start;flex-direction:column}}
+
+
+/* =========================================================
+   FASTQR MOTION SYSTEM — feedback, loaders y microinteracciones
+   Animaciones sutiles y consistentes en todas las herramientas.
+   ========================================================= */
+:root {
+  --fq-ease: cubic-bezier(.2,.75,.25,1);
+  --fq-ease-out: cubic-bezier(.16,1,.3,1);
+  --fq-motion-fast: 160ms;
+  --fq-motion-normal: 240ms;
+}
+
+/* Los indicadores de carga giran aunque el componente no tenga
+   la clase loading-spinner aplicada explícitamente. */
+.loading-spinner,
+.admin-spinning,
+svg.lucide-loader-circle,
+svg.lucide-loader,
+button:disabled svg.lucide-refresh-cw,
+button[aria-busy="true"] svg {
+  transform-origin: center;
+  animation: fq-loader-spin .9s linear infinite !important;
+  will-change: transform;
+}
+@keyframes fq-loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Feedback visual al interactuar con controles. */
+button, a, [role="button"], input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
+  transition:
+    transform var(--fq-motion-fast) var(--fq-ease),
+    box-shadow var(--fq-motion-normal) var(--fq-ease),
+    border-color var(--fq-motion-fast) ease,
+    background-color var(--fq-motion-fast) ease,
+    color var(--fq-motion-fast) ease,
+    filter var(--fq-motion-fast) ease;
+}
+button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active {
+  transform: translateY(1px) scale(.975);
+}
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary, #f97316) 72%, transparent);
+  outline-offset: 3px;
+}
+
+/* Iconos: pequeños gestos al pasar el cursor, sin rotaciones bruscas. */
+button:not(:disabled):hover > svg,
+a:hover > svg {
+  transition: transform 220ms var(--fq-ease);
+}
+button:not(:disabled):hover > svg.lucide-arrow-right,
+a:hover > svg.lucide-arrow-right {
+  transform: translateX(3px);
+}
+button:not(:disabled):hover > svg.lucide-external-link,
+a:hover > svg.lucide-external-link {
+  transform: translate(2px,-2px);
+}
+button:not(:disabled):hover > svg.lucide-refresh-cw {
+  transform: rotate(35deg);
+}
+button:disabled svg.lucide-refresh-cw {
+  animation: fq-loader-spin .9s linear infinite !important;
+}
+
+/* Elevación suave y respuesta táctil para tarjetas y superficies. */
+.shortener-panel,
+.shortener-list-section,
+.shortener-link-card,
+.dashboard-wallet,
+.history-card,
+.profile-panel,
+.profile-plan-card,
+.billing-plan-card,
+.credit-package-card,
+.wallet-lot-card,
+.wallet-transaction-card,
+.admin-stat-card,
+.type-option,
+.style-card,
+.qr-advanced-color,
+.workspace,
+.preview,
+.auth-modal {
+  transition:
+    transform 240ms var(--fq-ease),
+    box-shadow 240ms var(--fq-ease),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shortener-link-card:hover,
+  .history-card:hover,
+  .profile-panel:hover,
+  .billing-plan-card:hover,
+  .credit-package-card:hover,
+  .wallet-lot-card:hover,
+  .wallet-transaction-card:hover,
+  .admin-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(15,23,42,.10);
+  }
+  .type-option:hover,
+  .style-card:hover,
+  .qr-advanced-color:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Aparición de vistas y paneles: movimiento corto, sin saltos. */
+@keyframes fq-view-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fq-soft-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .62; }
+}
+@keyframes fq-icon-pop {
+  0% { transform: scale(.92); opacity: .55; }
+  65% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.dashboard-wallet,
+.shortener-page > section,
+.qr-history-page > *,
+.profile-page > *,
+.fq-billing-page > section,
+.legal-document {
+  animation: fq-view-enter .38s var(--fq-ease-out) both;
+}
+.dashboard-wallet-icon,
+.shortener-icon {
+  animation: fq-icon-pop .42s var(--fq-ease-out) both;
+}
+[aria-busy="true"]:not(svg),
+.loading-preview,
+.admin-empty {
+  animation: fq-soft-pulse 1.8s ease-in-out infinite;
+}
+
+/* Mantener las animaciones cómodas y discretas en pantallas pequeñas. */
+@media (max-width: 600px) {
+  .shortener-link-card:hover,
+  .history-card:hover,
+  .profile-panel:hover,
+  .billing-plan-card:hover,
+  .credit-package-card:hover,
+  .wallet-lot-card:hover,
+  .wallet-transaction-card:hover,
+  .admin-stat-card:hover {
+    transform: none;
+  }
+}
+
+/* Respeta la preferencia del sistema: feedback visual sin movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .loading-spinner,
+  .admin-spinning,
+  svg.lucide-loader-circle,
+  svg.lucide-loader,
+  button:disabled svg.lucide-refresh-cw {
+    animation: none !important;
+  }
+}
