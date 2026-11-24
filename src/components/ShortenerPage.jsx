@@ -54,15 +54,6 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setUnlimitedAccess(data.unlimited === true);
   }, [user]);
 
-  const loadQuote = useCallback(async () => {
-    if (!user) { setCreditQuote(null); return; }
-    const { data, error: quoteError } = await supabase.functions.invoke("credits-get-quote", {
-      body: { creditType: "short_link", packageQuantity: 1 },
-    });
-    if (!quoteError && data?.success) setCreditQuote(data);
-    else setCreditQuote(null);
-  }, [user]);
-
   useEffect(() => { loadLinks(); loadCredits(); }, [loadLinks, loadCredits]);
 
   const createLink = async (event) => {
