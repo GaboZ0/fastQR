@@ -6121,3 +6121,6 @@ button, a {
 /* La salida permanece oculta hasta que el QR esté generado. */
 .qr-output { display: none !important; }
 .qr-output.visible { display: grid !important; }
+
+::selection { background: #dceeff; color: #175da8; }
+:root[data-theme="dark"] ::selection { background: #315c7b; color: #ffffff; }
