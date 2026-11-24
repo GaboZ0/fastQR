@@ -3240,7 +3240,9 @@ function App() {
             )
           )}
 
-          {activePage === "billing" && <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} />}\n\n          {activePage === "credits" && (
+          {activePage === "billing" && <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} />}
+
+          {activePage === "credits" && (
             authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
               <section className="shortener-page">
                 <h1>Iniciá sesión para consultar tus créditos.</h1>
