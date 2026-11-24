@@ -507,3 +507,8 @@ enabled = true
 verify_jwt = true
 entrypoint = "./functions/paypal-create-subscription/index.ts"
 
+
+[functions.paypal-cancel-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/paypal-cancel-subscription/index.ts"
