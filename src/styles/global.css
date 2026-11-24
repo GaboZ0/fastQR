@@ -5661,3 +5661,163 @@ body {
   .profile-plan-pill { white-space: normal; }
   .profile-page { padding-bottom: 150px; }
 }
+
+
+/* =========================================================
+   FASTQR EXPERIENCE REFRESH — polish transversal
+   Mantiene la identidad naranja y los flujos existentes.
+   ========================================================= */
+:root {
+  --fq-radius-sm: 10px;
+  --fq-radius-md: 15px;
+  --fq-radius-lg: 20px;
+  --fq-shadow-card: 0 12px 34px rgba(0,0,0,.10);
+  --fq-shadow-float: 0 18px 48px rgba(0,0,0,.18);
+  --fq-motion: cubic-bezier(.2,.75,.25,1);
+}
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select, a {
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled) {
+  transition:
+    transform .18s var(--fq-motion),
+    box-shadow .18s var(--fq-motion),
+    border-color .18s ease,
+    background-color .18s ease,
+    color .18s ease,
+    filter .18s ease;
+}
+button:not(:disabled):active {
+  transform: translateY(1px) scale(.985);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]), textarea, select) {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+:where(input, textarea, select):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary, #f97316) 62%, transparent);
+  outline-offset: 2px;
+}
+:where(.shortener-panel, .shortener-list-section, .billing-card, .wallet-card,
+  .credits-panel, .profile-plan-card, .design-section, .editor, .preview) {
+  border-radius: var(--fq-radius-md);
+}
+.shortener-page {
+  width: min(100% - 40px, 1080px);
+  padding-top: clamp(30px, 5vw, 58px);
+  padding-bottom: 76px;
+}
+.shortener-intro {
+  max-width: 760px;
+  margin: 0 auto clamp(24px, 4vw, 38px);
+}
+.shortener-intro h1 {
+  letter-spacing: -.045em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.shortener-intro p {
+  max-width: 650px;
+  margin-right: auto;
+  margin-left: auto;
+  line-height: 1.7;
+}
+.shortener-panel, .shortener-list-section {
+  border-radius: var(--fq-radius-lg);
+  box-shadow: var(--fq-shadow-card);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s var(--fq-motion);
+}
+.shortener-panel:hover, .shortener-list-section:hover {
+  box-shadow: var(--fq-shadow-float);
+}
+.shortener-panel-heading {
+  gap: 15px;
+}
+.shortener-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--primary, #f97316) 13%, transparent);
+  color: var(--primary, #f97316);
+}
+.shortener-primary, .generate-button, .profile-plan-manage-button {
+  min-height: 46px;
+  border-radius: 12px;
+  font-weight: 750;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--primary, #f97316) 20%, transparent);
+}
+.shortener-primary:hover:not(:disabled), .generate-button:hover:not(:disabled),
+.profile-plan-manage-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 22px color-mix(in srgb, var(--primary, #f97316) 28%, transparent);
+}
+.shortener-link-card, .credit-package-card, .billing-plan-card,
+.wallet-lot-card, .wallet-transaction-card {
+  border-radius: 14px;
+  transition: border-color .18s ease, transform .18s var(--fq-motion), box-shadow .18s ease;
+}
+.shortener-link-card:hover, .credit-package-card:hover, .billing-plan-card:hover,
+.wallet-lot-card:hover, .wallet-transaction-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0,0,0,.12);
+}
+.shortener-link-actions button, .shortener-refresh {
+  min-height: 39px;
+  border-radius: 10px;
+}
+.app-notification {
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.28);
+}
+.app-notification p { letter-spacing: .005em; }
+.header {
+  backdrop-filter: saturate(1.25);
+}
+.primary-tool-link, .navigation-toggle, .user-menu-trigger {
+  border-radius: 12px;
+}
+.workspace {
+  border-radius: 20px;
+  box-shadow: 0 16px 42px rgba(0,0,0,.08);
+}
+.type-option, .style-card, .qr-advanced-color {
+  border-radius: 12px;
+}
+.preview {
+  background-image: radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--primary, #f97316) 5%, transparent), transparent 58%);
+}
+.auth-modal {
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.28);
+}
+@keyframes fastqr-content-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.shortener-page > section {
+  animation: fastqr-content-enter .42s var(--fq-motion) both;
+}
+.shortener-page > section:nth-of-type(2) { animation-delay: .045s; }
+.shortener-page > section:nth-of-type(3) { animation-delay: .09s; }
+@media (max-width: 600px) {
+  .shortener-page { width: calc(100% - 24px); padding-top: 28px; }
+  .shortener-panel, .shortener-list-section { border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
