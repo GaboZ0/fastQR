@@ -50,7 +50,9 @@ export function errorResponse(req:Request,error:unknown):Response {
   const known:Record<string,{status:number;message:string}>={
     UNAUTHORIZED:{status:401,message:"Iniciá sesión para continuar."},
     ACCOUNT_SUSPENDED:{status:403,message:"La cuenta está suspendida."},
-    INSUFFICIENT_SHORT_LINK_CREDITS:{status:402,message:"No tenés créditos disponibles para crear enlaces cortos."},
+    INSUFFICIENT_SHORT_LINK_CREDITS:{status:402,message:"No tenés créditos disponibles."},
+    INSUFFICIENT_UNIFIED_CREDITS:{status:402,message:"No tenés créditos disponibles. Esperá la próxima recarga o comprá un paquete de créditos."},
+    DAILY_CREDIT_GRANT_FAILED:{status:500,message:"No se pudo actualizar tu recarga diaria."},
     INSUFFICIENT_DYNAMIC_QR_CREDITS:{status:402,message:"No tenés créditos disponibles para crear QR dinámicos."},
     INVALID_DESTINATION_URL:{status:400,message:"Ingresá una URL HTTP o HTTPS válida."},
     LOCAL_DESTINATIONS_NOT_ALLOWED:{status:400,message:"No se permiten direcciones locales."},
