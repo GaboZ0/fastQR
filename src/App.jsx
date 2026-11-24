@@ -479,8 +479,6 @@ function App() {
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [historyNotice, setHistoryNotice] = useState("");
-  const [historySearch, setHistorySearch] = useState("");
-  const [historyFilter, setHistoryFilter] = useState("all");
 
   // Estado del panel administrativo (los permisos se vuelven a validar en el servidor).
   const [adminUsers, setAdminUsers] = useState([]);
@@ -930,7 +928,7 @@ function App() {
 
     try {
 
-      return localStorage.getItem("fastqr-theme") || "light";
+      return localStorage.getItem("fastqr-theme") || "system";
 
     } catch {
 
@@ -1783,36 +1781,6 @@ function App() {
     if (logoInputRef.current) logoInputRef.current.value = "";
   };
 
-  const downloadQrAs = async (format) => {
-    if (!generated || !qrCodeRef.current) return;
-    try {
-      const resolution = Math.min(qrResolution, 2048);
-      qrCodeRef.current.update({ width: resolution, height: resolution, ...getDesignOptions() });
-      if (format === "png") {
-        await qrCodeRef.current.download({ name: "FastQR", extension: "png" });
-      } else {
-        const blob = await qrCodeRef.current.getRawData(format === "svg" ? "svg" : "png");
-        if (!blob) throw new Error("No se pudo preparar el archivo.");
-        if (format === "svg") {
-          const url = URL.createObjectURL(blob);
-          const anchor = document.createElement("a");
-          anchor.href = url; anchor.download = "FastQR.svg"; anchor.click();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } else {
-          const imageUrl = URL.createObjectURL(blob);
-          const printWindow = window.open("", "_blank", "noopener,noreferrer");
-          if (!printWindow) { URL.revokeObjectURL(imageUrl); throw new Error("Permití las ventanas emergentes para guardar el PDF."); }
-          printWindow.document.write(`<!doctype html><html><head><title>FastQR</title><style>@page{size:A4;margin:20mm}body{margin:0;display:grid;place-items:center;min-height:90vh}img{width:min(150mm,90vw);height:auto;image-rendering:pixelated}</style></head><body><img src="${imageUrl}" alt="Código QR FastQR" onload="window.print()"></body></html>`);
-          printWindow.document.close();
-          window.setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
-        }
-      }
-      notify(format === "pdf" ? "Se abrió la impresión: elegí «Guardar como PDF»." : `Archivo ${format.toUpperCase()} preparado correctamente.`, "success");
-    } catch (exportError) {
-      notify(exportError.message || "No se pudo exportar el código QR.", "error");
-    }
-  };
-
   const downloadQR = () => {
     if (!generated || !qrCodeRef.current) return;
 
@@ -2012,17 +1980,6 @@ function App() {
         </nav>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="header-theme-toggle"
-            onClick={() => setThemePreference(activeTheme === "dark" ? "light" : "dark")}
-            aria-label={activeTheme === "dark" ? "Cambiar al tema claro" : "Cambiar al tema oscuro"}
-            aria-pressed={activeTheme === "dark"}
-            title={activeTheme === "dark" ? "Cambiar al tema claro" : "Cambiar al tema oscuro"}
-          >
-            {activeTheme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
-            <span>{activeTheme === "dark" ? "Claro" : "Oscuro"}</span>
-          </button>
 
           <div className="navigation-menu-wrap" ref={navigationWrapRef}>
 
@@ -2344,23 +2301,6 @@ function App() {
               </p>
 
             )}
-
-            <section className="qr-quick-presets" aria-label="Estilos rápidos para el código QR">
-              <div className="qr-quick-presets-heading">
-                <div><strong>Estilos rápidos</strong><span>Elegí una combinación lista para usar. Después podés personalizar cada detalle.</span></div>
-              </div>
-              <div className="qr-quick-presets-grid">
-                <button type="button" className="qr-preset-card" onClick={() => { setColor("#174ea6"); setQrColorMode("solid"); setBackgroundColor("#ffffff"); setBackgroundMode("solid"); setDotStyle("rounded"); setCornerSquareStyle("extra-rounded"); setCornerDotStyle("dot"); setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false); setCustomCornerDotColorEnabled(false); setGenerated(false); }}>
-                  <span className="qr-preset-preview qr-preset-blue" aria-hidden="true"></span><strong>Azul clásico</strong><small>Limpio y profesional</small>
-                </button>
-                <button type="button" className="qr-preset-card" onClick={() => { setColor("#087e9b"); setQrColorMode("solid"); setBackgroundColor("#f0fbff"); setBackgroundMode("solid"); setDotStyle("dots"); setCornerSquareStyle("extra-rounded"); setCornerDotStyle("dot"); setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false); setCustomCornerDotColorEnabled(false); setGenerated(false); }}>
-                  <span className="qr-preset-preview qr-preset-sky" aria-hidden="true"></span><strong>Celeste suave</strong><small>Fresco y cercano</small>
-                </button>
-                <button type="button" className="qr-preset-card" onClick={() => { setColor("#263746"); setQrColorMode("solid"); setBackgroundColor("#ffffff"); setBackgroundMode("solid"); setDotStyle("square"); setCornerSquareStyle("square"); setCornerDotStyle("square"); setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false); setCustomCornerDotColorEnabled(false); setGenerated(false); }}>
-                  <span className="qr-preset-preview qr-preset-ink" aria-hidden="true"></span><strong>Minimalista</strong><small>Alto contraste</small>
-                </button>
-              </div>
-            </section>
 
             <div className="design-section">
 
@@ -2866,11 +2806,15 @@ function App() {
                 <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
                 Recargar QR
               </button>
-              <div className="qr-export-actions" aria-label="Formatos de descarga">
-                <button type="button" className="download-button preview-download-button" onClick={() => { downloadQR(); }} disabled={!generated || loading}><Download size={18} /> PNG</button>
-                <button type="button" className="qr-export-secondary" onClick={() => downloadQrAs("svg")} disabled={!generated || loading}>SVG</button>
-                <button type="button" className="qr-export-secondary" onClick={() => downloadQrAs("pdf")} disabled={!generated || loading}>PDF</button>
-              </div>
+              <button
+                type="button"
+                className="download-button preview-download-button"
+                onClick={downloadQR}
+                disabled={!generated || loading}
+              >
+                <Download size={18} />
+                Descargar QR
+              </button>
             </div>
 
             <h3>
@@ -3311,23 +3255,12 @@ function App() {
                 {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> Vaciar historial</button>}
               </div>
               <div className="history-account-note">{authUser ? "Historial sincronizado con tu cuenta." : "Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos."}</div>
-              <div className="history-tools">
-                <label className="history-search"><Search size={17} /><input type="search" value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Buscar por nombre o contenido..." aria-label="Buscar códigos QR" /></label>
-                <div className="history-filter-group" role="group" aria-label="Filtrar códigos QR">
-                  <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>Todos</button>
-                  <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>Enlaces</button>
-                  <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>WhatsApp</button>
-                </div>
-              </div>
-
               {historyError && <p className="history-feedback error">{historyError}</p>}
               {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> Cargando tu historial...</div> : historyItems.length === 0 ? (
                 <div className="history-empty"><QrCode size={48} /><h2>Todavía no tenés códigos guardados</h2><p>Generá tu primer QR y aparecerá automáticamente acá.</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>Crear mi primer QR</button></div>
               ) : (
-                <>
-                <div className="history-results-note">{historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).length} resultado(s)</div>
-                {historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).length === 0 ? <div className="history-empty"><Search size={30}/><p>No encontramos códigos con esos filtros.</p></div> : <div className="history-grid">
-                  {historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).map((item) => (
+                <div className="history-grid">
+                  {historyItems.map((item) => (
                     <article className="history-card" key={item.id}>
                       <div className="history-card-icon"><QrCode size={34} /></div>
                       <div className="history-card-content">
@@ -3341,8 +3274,7 @@ function App() {
                       </div>
                     </article>
                   ))}
-                </div>}
-                </>
+                </div>
               )}
             </section>
           )}
