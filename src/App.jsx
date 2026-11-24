@@ -484,6 +484,7 @@ function App() {
   const [historyNotice, setHistoryNotice] = useState("");
   const [historySearch, setHistorySearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
+  const [creditsRefreshKey, setCreditsRefreshKey] = useState(0);
 
   // Estado del panel administrativo (los permisos se vuelven a validar en el servidor).
   const [adminUsers, setAdminUsers] = useState([]);
@@ -2413,7 +2414,7 @@ function App() {
       {activePage === "home" ? (
       <main className="main">
 
-        {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+        {authUser && <DashboardCredits user={authUser} refreshKey={creditsRefreshKey} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
 
         <section className="workspace">
 
@@ -3295,18 +3296,22 @@ function App() {
           {activePage === "donate" && <DonationPage />}
 
           {activePage === "dynamic-qr" && (
-            <DynamicQrPage
-              notify={notify}
-              user={authUser}
-              onRequireAuth={() => openAuthModal("login")}
-              onCreateQr={(dynamicUrl) => {
-                setQrType("url");
-                setContent(dynamicUrl);
-                setGenerated(false);
-                setError("");
-                navigateToPage("home");
-              }}
-            />
+            <>
+              {authUser && <DashboardCredits user={authUser} refreshKey={creditsRefreshKey} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              <DynamicQrPage
+                notify={notify}
+                user={authUser}
+                onRequireAuth={() => openAuthModal("login")}
+                onCreditsChanged={() => setCreditsRefreshKey((value) => value + 1)}
+                onCreateQr={(dynamicUrl) => {
+                  setQrType("url");
+                  setContent(dynamicUrl);
+                  setGenerated(false);
+                  setError("");
+                  navigateToPage("home");
+                }}
+              />
+            </>
           )}
 
           {activePage === "credits-admin" && (
@@ -3326,18 +3331,22 @@ function App() {
           )}
 
           {activePage === "shortener" && (
-            <ShortenerPage
-              notify={notify}
-              user={authUser}
-              onRequireAuth={() => openAuthModal("login")}
-              onCreateQr={(shortUrl) => {
-                setQrType("url");
-                setContent(shortUrl);
-                setGenerated(false);
-                setError("");
-                navigateToPage("home");
-              }}
-            />
+            <>
+              {authUser && <DashboardCredits user={authUser} refreshKey={creditsRefreshKey} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              <ShortenerPage
+                notify={notify}
+                user={authUser}
+                onRequireAuth={() => openAuthModal("login")}
+                onCreditsChanged={() => setCreditsRefreshKey((value) => value + 1)}
+                onCreateQr={(shortUrl) => {
+                  setQrType("url");
+                  setContent(shortUrl);
+                  setGenerated(false);
+                  setError("");
+                  navigateToPage("home");
+                }}
+              />
+            </>
           )}
 
           {activePage === "profile" && (
