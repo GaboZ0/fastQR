@@ -7,6 +7,7 @@ import DynamicQrPage from "./components/DynamicQrPage";
 import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
+import BillingPage from "./components/BillingPage";
 import friendlyError from "./utils/friendlyError";
 
 import {
@@ -449,7 +450,7 @@ function App() {
       if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
     };
   }, [navigationOpen]);
-  const [activePage, setActivePage] = useState("home");
+  const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : "home");
   const [headerVisible, setHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
   const [contactName, setContactName] = useState("");
@@ -1074,8 +1075,8 @@ function App() {
   const [qrResolution, setQrResolution] = useState(1024);
   const [transparentBackground, setTransparentBackground] = useState(false);
 
-  // Las opciones de los QR estáticos son gratuitas para todas las cuentas.
-  const isPremiumActive = true;
+  // Premium se determina por la fecha de vencimiento validada en el perfil.
+  const isPremiumActive = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
@@ -2028,6 +2029,43 @@ function App() {
     const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\\n");
     window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
+  useEffect(() => {
+    if (!authUser) return;
+    const path = window.location.pathname;
+    const clearPaymentUrl = () => window.history.replaceState({}, "", "/");
+    if (path === "/pagos/cancelado" || path === "/pagos/suscripcion/cancelada") {
+      sessionStorage.removeItem("fastqr_pending_order");
+      sessionStorage.removeItem("fastqr_pending_subscription");
+      notify("El proceso de pago fue cancelado. No se realizó ningún cobro.", "info");
+      setActivePage("billing");
+      clearPaymentUrl();
+      return;
+    }
+    if (path === "/pagos/resultado") {
+      const token = new URLSearchParams(window.location.search).get("token");
+      let pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem("fastqr_pending_order") || "null"); } catch { pending = null; }
+      if (!token || !pending?.recordId) { notify("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo.", "warning"); setActivePage("credits"); clearPaymentUrl(); return; }
+      sessionStorage.removeItem("fastqr_pending_order");
+      supabase.functions.invoke("paypal-capture-order", { body: { recordId: pending.recordId, paypalOrderId: token } })
+        .then(async ({ data, error }) => {
+          if (error || !data?.success) throw new Error(data?.error || error?.message || "No se pudo confirmar el pago.");
+          await refreshAuthProfile();
+          notify("¡Pago confirmado! La acreditación fue procesada correctamente.", "success");
+          setActivePage(data.productType === "premium" ? "profile" : "credits");
+        })
+        .catch((paymentError) => { notify(paymentError.message || "El pago todavía no pudo confirmarse. Actualizá la sección de compras.", "error"); setActivePage("credits"); })
+        .finally(clearPaymentUrl);
+      return;
+    }
+    if (path === "/pagos/suscripcion/resultado") {
+      sessionStorage.removeItem("fastqr_pending_subscription");
+      notify("PayPal recibió tu aprobación. Estamos esperando la confirmación de la suscripción para activar Premium.", "info");
+      setActivePage("profile");
+      clearPaymentUrl();
+    }
+  }, [authUser]);
+
   const filteredHistoryItems = historyItems.filter((item) => {
     const matchesFilter = historyFilter === "all" || item.qr_type === historyFilter;
     const searchableText = `${item.name || ""} ${item.content || ""}`.toLowerCase();
@@ -3194,7 +3232,7 @@ function App() {
             )
           )}
 
-          {activePage === "credits" && (
+          {activePage === "billing" && <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} />}\n\n          {activePage === "credits" && (
             authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
               <section className="shortener-page">
                 <h1>Iniciá sesión para consultar tus créditos.</h1>
