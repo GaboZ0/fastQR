@@ -71,6 +71,33 @@ begin
  return v_count;
 end; $$;
 
+
+create or replace function public.grant_daily_credits_for_user(p_user_id uuid,p_for_date date default (now() at time zone 'UTC')::date)
+returns integer language plpgsql security definer set search_path='' as $
+declare u public.profiles%rowtype; v_daily integer; v_cap integer; v_current integer; v_grant integer; v_lot uuid;
+begin
+ if p_user_id is null or p_for_date is null or p_for_date>(now() at time zone 'UTC')::date then raise exception 'INVALID_GRANT_REQUEST'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':unified_credits',0));
+ select * into u from public.profiles where id=p_user_id;
+ if not found or coalesce(u.is_suspended,false) then return 0; end if;
+ v_daily:=case when u.role='ceo' then 0 when u.premium_until>now() then 500 else 50 end;
+ v_cap:=case when u.role='ceo' then 0 when u.premium_until>now() then 5000 else 500 end;
+ if v_daily=0 then return 0; end if;
+ select coalesce(sum(credits_remaining),0)::integer into v_current from public.credit_lots
+  where user_id=p_user_id and credit_bucket='daily' and status='active' and credits_remaining>0;
+ v_grant:=least(v_daily,greatest(0,v_cap-v_current));
+ if v_grant<=0 then return 0; end if;
+ insert into public.credit_lots(user_id,order_id,credit_type,credits_granted,credits_remaining,credited_at,expires_at,status,credit_bucket,grant_date)
+  values(p_user_id,null,'dynamic_qr',v_grant,v_grant,now(),null,'active','daily',p_for_date)
+  on conflict (user_id,grant_date) where credit_bucket='daily' do nothing returning id into v_lot;
+ if v_lot is null then return 0; end if;
+ insert into public.credit_transactions(user_id,lot_id,credit_type,transaction_type,credits_delta,description,metadata,credit_bucket)
+  values(p_user_id,v_lot,'dynamic_qr','daily_grant',v_grant,'Recarga diaria de créditos',jsonb_build_object('grant_date',p_for_date,'daily_allowance',v_daily,'daily_cap',v_cap),'daily');
+ return v_grant;
+end; $;
+revoke all on function public.grant_daily_credits_for_user(uuid,date) from public,anon,authenticated;
+grant execute on function public.grant_daily_credits_for_user(uuid,date) to service_role;
+
 create or replace function public.consume_unified_credit(p_user_id uuid,p_credit_type text,p_resource_id uuid,p_request_id uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare v_lot public.credit_lots%rowtype;
