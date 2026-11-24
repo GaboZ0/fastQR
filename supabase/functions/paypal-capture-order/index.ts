@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
   const cr=await db.from("credit_orders").select("id,user_id,provider,status,provider_environment,provider_preference_id,amount_usd,metadata").eq("id",rid).eq("user_id",user.id).maybeSingle();
   if(cr.data)row=cr.data as Record<string,unknown>;else{const pr=await db.from("premium_payments").select("id,user_id,provider,status,provider_preference_id,amount,currency,metadata").eq("id",rid).eq("user_id",user.id).maybeSingle();if(pr.data){row=pr.data as Record<string,unknown>;kind="premium";}}
   if(!row||row.provider!=="paypal"||row.provider_preference_id!==oid)throw Error("ORDER_NOT_FOUND");
-  if(row.status==="approved")return json(req,{success:true,alreadyProcessed:true});
+  if(row.status==="approved")return json(req,{success:true,alreadyProcessed:true,productType:kind});
   const expectedEnvironment=kind==="credits"?(row.provider_environment==="production"?"live":row.provider_environment==="test"?"sandbox":""):(row.metadata as Record<string,unknown>)?.environment as string;
   if(row.status!=="pending"||!["live","sandbox"].includes(expectedEnvironment)||((row.metadata as Record<string,unknown>)?.environment!==expectedEnvironment))throw Error("ORDER_NOT_PAYABLE");
   const access=await getToken(expectedEnvironment),api=(expectedEnvironment==="live"?"https://api-m.paypal.com":"https://api-m.sandbox.paypal.com")+"/v2/checkout/orders/"+encodeURIComponent(oid);
