@@ -2218,6 +2218,14 @@ function App() {
                 </button>
                 <button
                   type="button"
+                  className={`navigation-account-item ${activePage === "billing" ? "active" : ""}`}
+                  onClick={() => navigateToPage("billing")}
+                >
+                  <Heart size={17} />
+                  <span>Planes y pagos</span>
+                </button>
+                <button
+                  type="button"
                   className={`navigation-account-item ${activePage === "credits" ? "active" : ""}`}
                   onClick={() => navigateToPage("credits")}
                 >
