@@ -8,7 +8,7 @@ const allowedOrigins = new Set(["https://fastqr.com.ar","https://www.fastqr.com.
 
 export function corsHeaders(req: Request): HeadersInit {
   const origin=req.headers.get("origin")??"";
-  const preview=/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin);
+  const preview=/^https:\/\/(?:fast-qr-[a-z0-9-]+|fast-[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin);
   return {"Access-Control-Allow-Origin":allowedOrigins.has(origin)||preview?origin:"https://www.fastqr.com.ar","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-request-id","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 }
 export function json(req:Request,body:unknown,status=200):Response {
@@ -50,7 +50,9 @@ export function errorResponse(req:Request,error:unknown):Response {
   const known:Record<string,{status:number;message:string}>={
     UNAUTHORIZED:{status:401,message:"Iniciá sesión para continuar."},
     ACCOUNT_SUSPENDED:{status:403,message:"La cuenta está suspendida."},
-    INSUFFICIENT_SHORT_LINK_CREDITS:{status:402,message:"No tenés créditos disponibles para crear enlaces cortos."},
+    INSUFFICIENT_SHORT_LINK_CREDITS:{status:402,message:"No tenés créditos disponibles."},
+    INSUFFICIENT_UNIFIED_CREDITS:{status:402,message:"No tenés créditos disponibles. Esperá la próxima recarga o comprá un paquete de créditos."},
+    DAILY_CREDIT_GRANT_FAILED:{status:500,message:"No se pudo actualizar tu recarga diaria."},
     INSUFFICIENT_DYNAMIC_QR_CREDITS:{status:402,message:"No tenés créditos disponibles para crear QR dinámicos."},
     INVALID_DESTINATION_URL:{status:400,message:"Ingresá una URL HTTP o HTTPS válida."},
     LOCAL_DESTINATIONS_NOT_ALLOWED:{status:400,message:"No se permiten direcciones locales."},

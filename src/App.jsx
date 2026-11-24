@@ -7,6 +7,8 @@ import DynamicQrPage from "./components/DynamicQrPage";
 import CreditsAdminPage from "./components/CreditsAdminPage";
 import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
+import BillingPage from "./components/BillingPage";
+import DashboardCredits from "./components/DashboardCredits";
 import friendlyError from "./utils/friendlyError";
 
 import {
@@ -449,7 +451,7 @@ function App() {
       if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
     };
   }, [navigationOpen]);
-  const [activePage, setActivePage] = useState("home");
+  const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : "home");
   const [headerVisible, setHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
   const [contactName, setContactName] = useState("");
@@ -464,6 +466,7 @@ function App() {
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [profileName, setProfileName] = useState("");
@@ -571,6 +574,11 @@ function App() {
     }
     setAuthProfile(data ?? null);
   }, [authUser]);
+
+  useEffect(() => {
+    if (activePage !== "profile" || !authUser?.id) return;
+    refreshAuthProfile();
+  }, [activePage, authUser?.id, refreshAuthProfile]);
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
@@ -902,7 +910,13 @@ function App() {
     }
   };
 
+  const requestSignOut = () => {
+    closeNavigationMenu();
+    setSignOutConfirmOpen(true);
+  };
+
   const handleSignOut = async () => {
+    setSignOutConfirmOpen(false);
     setAuthBusy(true);
     const { error: signOutError } = await supabase.auth.signOut();
     setAuthBusy(false);
@@ -1074,8 +1088,8 @@ function App() {
   const [qrResolution, setQrResolution] = useState(1024);
   const [transparentBackground, setTransparentBackground] = useState(false);
 
-  // Las opciones de los QR estáticos son gratuitas para todas las cuentas.
-  const isPremiumActive = true;
+  // Premium se determina por la fecha de vencimiento validada en el perfil.
+  const isPremiumActive = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
@@ -2028,6 +2042,43 @@ function App() {
     const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\\n");
     window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
+  useEffect(() => {
+    if (!authUser) return;
+    const path = window.location.pathname;
+    const clearPaymentUrl = () => window.history.replaceState({}, "", "/");
+    if (path === "/pagos/cancelado" || path === "/pagos/suscripcion/cancelada") {
+      sessionStorage.removeItem("fastqr_pending_order");
+      sessionStorage.removeItem("fastqr_pending_subscription");
+      notify("El proceso de pago fue cancelado. No se realizó ningún cobro.", "info");
+      setActivePage("billing");
+      clearPaymentUrl();
+      return;
+    }
+    if (path === "/pagos/resultado") {
+      const token = new URLSearchParams(window.location.search).get("token");
+      let pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem("fastqr_pending_order") || "null"); } catch { pending = null; }
+      if (!token || !pending?.recordId) { notify("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo.", "warning"); setActivePage("credits"); clearPaymentUrl(); return; }
+      sessionStorage.removeItem("fastqr_pending_order");
+      supabase.functions.invoke("paypal-capture-order", { body: { recordId: pending.recordId, paypalOrderId: token } })
+        .then(async ({ data, error }) => {
+          if (error || !data?.success) throw new Error(data?.error || error?.message || "No se pudo confirmar el pago.");
+          await refreshAuthProfile();
+          notify("¡Pago confirmado! La acreditación fue procesada correctamente.", "success");
+          setActivePage(data.productType === "premium" ? "profile" : "credits");
+        })
+        .catch((paymentError) => { notify(paymentError.message || "El pago todavía no pudo confirmarse. Actualizá la sección de compras.", "error"); setActivePage("credits"); })
+        .finally(clearPaymentUrl);
+      return;
+    }
+    if (path === "/pagos/suscripcion/resultado") {
+      sessionStorage.removeItem("fastqr_pending_subscription");
+      notify("PayPal recibió tu aprobación. Estamos esperando la confirmación de la suscripción para activar Premium.", "info");
+      setActivePage("profile");
+      clearPaymentUrl();
+    }
+  }, [authUser]);
+
   const filteredHistoryItems = historyItems.filter((item) => {
     const matchesFilter = historyFilter === "all" || item.qr_type === historyFilter;
     const searchableText = `${item.name || ""} ${item.content || ""}`.toLowerCase();
@@ -2180,12 +2231,30 @@ function App() {
                 </button>
                 <button
                   type="button"
+                  className={`navigation-account-item ${activePage === "billing" ? "active" : ""}`}
+                  onClick={() => navigateToPage("billing")}
+                >
+                  <Heart size={17} />
+                  <span>Planes y pagos</span>
+                </button>
+                <button
+                  type="button"
                   className={`navigation-account-item ${activePage === "credits" ? "active" : ""}`}
                   onClick={() => navigateToPage("credits")}
                 >
                   <Wallet size={17} />
                   <span>Mis créditos</span>
                 </button>
+
+                {authUser && (
+                  <>
+                    <div className="navigation-panel-divider" />
+                    <button type="button" className="navigation-account-item navigation-signout-item" onClick={requestSignOut}>
+                      <LogOut size={17} />
+                      <span>Cerrar sesión</span>
+                    </button>
+                  </>
+                )}
 
                 {["ceo", "admin"].includes(authProfile?.role) && (
                   <>
@@ -2220,6 +2289,22 @@ function App() {
         </div>
 
       </header>
+
+      {signOutConfirmOpen && (
+        <div className="fq-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) setSignOutConfirmOpen(false); }}>
+          <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
+            <div className="fq-confirm-icon"><LogOut size={23} /></div>
+            <h2 id="fq-signout-title">¿Seguro que querés cerrar sesión?</h2>
+            <p id="fq-signout-description">Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.</p>
+            <div className="fq-confirm-actions">
+              <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>No, permanecer</button>
+              <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
+                <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Sí, cerrar sesión"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {authModalOpen && (
         <div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
@@ -2258,7 +2343,7 @@ function App() {
                 </button>
                 {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                 {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
-                <button type="button" className="auth-submit-button auth-signout-button" onClick={handleSignOut} disabled={authBusy}>
+                <button type="button" className="auth-submit-button auth-signout-button" onClick={requestSignOut} disabled={authBusy}>
                   <LogOut size={17} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
                 </button>
               </>
@@ -2327,6 +2412,8 @@ function App() {
 
       {activePage === "home" ? (
       <main className="main">
+
+        {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
 
         <section className="workspace">
 
@@ -3194,6 +3281,8 @@ function App() {
             )
           )}
 
+          {activePage === "billing" && (authUser ? <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>Iniciá sesión para comprar.</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button></section>)}
+
           {activePage === "credits" && (
             authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
               <section className="shortener-page">
@@ -3287,13 +3376,16 @@ function App() {
                       <div className="profile-panel-icon"><Heart size={20} /></div>
                       <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
                     </div>
-                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : "plan-standard"}`}>
+                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
                       <div>
                         <span className="profile-plan-caption">PLAN ACTUAL</span>
-                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : "CUENTA GRATUITA"}</strong>
+                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong>
+                        <span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span>
                       </div>
-                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" ? "is-ceo" : "is-standard"}`}>"Cuenta activa"</span>
+                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                     </div>
+                    <p className="profile-muted-note">{isPremiumActive ? "Tu suscripción está activa. Podés consultar las opciones de renovación y administrar tus pagos." : "Pasate a Premium para desbloquear más herramientas y opciones de personalización."}</p>
+                    <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>{isPremiumActive ? "Ver mi suscripción" : "Conocer Premium"}</button>
 
 
                   </section>

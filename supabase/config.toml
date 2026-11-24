@@ -484,3 +484,31 @@ entrypoint = "./functions/credits-resolve-dynamic-qr/index.ts"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/credits-resolve-short-link/index.ts"
+
+[functions.paypal-webhook]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/paypal-webhook/index.ts"
+
+[functions.paypal-create-order]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/paypal-create-order/index.ts"
+
+
+[functions.paypal-capture-order]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/paypal-capture-order/index.ts"
+
+
+[functions.paypal-create-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/paypal-create-subscription/index.ts"
+
+
+[functions.paypal-cancel-subscription]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/paypal-cancel-subscription/index.ts"

@@ -29,7 +29,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [notice, setNotice] = useState("");
   const [creditBalance, setCreditBalance] = useState(null);
   const [unlimitedAccess, setUnlimitedAccess] = useState(false);
-  const [creditQuote, setCreditQuote] = useState(null);
+  
   const [editingId, setEditingId] = useState("");
   const [editingDestination, setEditingDestination] = useState("");
 
@@ -50,20 +50,11 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     if (!user) { setCreditBalance(null); setUnlimitedAccess(false); return; }
     const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
     if (balanceError || !data?.success) { setCreditBalance(null); return; }
-    setCreditBalance(Number(data.balance?.short_link ?? 0));
+    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? 0));
     setUnlimitedAccess(data.unlimited === true);
   }, [user]);
 
-  const loadQuote = useCallback(async () => {
-    if (!user) { setCreditQuote(null); return; }
-    const { data, error: quoteError } = await supabase.functions.invoke("credits-get-quote", {
-      body: { creditType: "short_link", packageQuantity: 1 },
-    });
-    if (!quoteError && data?.success) setCreditQuote(data);
-    else setCreditQuote(null);
-  }, [user]);
-
-  useEffect(() => { loadLinks(); loadCredits(); loadQuote(); }, [loadLinks, loadCredits, loadQuote]);
+  useEffect(() => { loadLinks(); loadCredits(); }, [loadLinks, loadCredits]);
 
   const createLink = async (event) => {
     event.preventDefault();
@@ -140,7 +131,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       </section>
 
       <section className="shortener-panel">
-        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública.</p></div></div>
+        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.</p></div></div>
         {!user ? (
           <div className="shortener-login"><p>Iniciá sesión o creá una cuenta para administrar tus enlaces. Los enlaces creados podrán abrirse sin iniciar sesión.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>
         ) : (
@@ -148,10 +139,10 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             <label htmlFor="shortener-destination">URL de destino</label>
             <div className="shortener-input-row"><input id="shortener-destination" type="text" inputMode="url" placeholder="https://ejemplo.com/una-direccion-muy-larga" value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={2048} required /><button type="submit" className="shortener-primary" disabled={creating}>{creating ? <LoaderCircle className="loading-spinner" size={17} /> : <WandSparkles size={17} />}{creating ? "Creando..." : "Acortar enlace"}</button></div>
             <small>Podés pegar la dirección con o sin https://</small>
-            {creditBalance !== null && <small>{unlimitedAccess ? "Acceso ilimitado habilitado para tu cuenta CEO." : `Créditos de enlaces cortos disponibles: ${creditBalance}`}</small>}
+            {creditBalance !== null && <small>{unlimitedAccess ? "Acceso ilimitado habilitado para tu cuenta CEO." : `Créditos unificados disponibles: ${creditBalance}`}</small>}
           </form>
         )}
-        {creditQuote && <p className="shortener-disclaimer">Paquete de 20 enlaces cortos: USD 1 · Cotización MEP vendedora: ARS {Number(creditQuote.exchangeRateArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Total estimado: ARS {Number(creditQuote.amountArs).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. La compra se habilitará al conectar Mercado Pago.</p>}
+
         {error && <p className="shortener-feedback error" role="alert">{error}</p>}
         {notice && <p className="shortener-feedback success" role="status">{notice}</p>}
       </section>
