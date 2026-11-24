@@ -28,9 +28,6 @@ create index if not exists credit_lots_wallet_idx
  where status='active' and credits_remaining>0;
 alter table public.credit_transactions add column if not exists credit_bucket text;
 alter table public.credit_transactions add column if not exists credit_source_type text;
-update public.credit_transactions t set credit_bucket=coalesce(l.credit_bucket,'purchased')
- from public.credit_lots l where t.lot_id=l.id and t.credit_bucket is null;
-update public.credit_transactions set credit_bucket='purchased' where credit_bucket is null;
 alter table public.credit_transactions alter column credit_bucket set default 'purchased';
 alter table public.credit_transactions drop constraint if exists credit_transactions_credit_bucket_check;
 alter table public.credit_transactions drop constraint if exists credit_transactions_transaction_type_check;
