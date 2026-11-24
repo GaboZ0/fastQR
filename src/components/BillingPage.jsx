@@ -1,8 +1,13 @@
 import {useState} from "react";
-import {ArrowRight,CheckCircle2,Coins,Heart,LoaderCircle,ShieldCheck} from "lucide-react";
+import {ArrowRight,Coins,ShieldCheck} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
 
+const CREDIT_PACKAGES=[
+ {code:"unified_1500",credits:1500,price:1.99},
+ {code:"unified_2500",credits:2500,price:2.99},
+ {code:"unified_3000",credits:3000,price:3.49}
+];
 export default function BillingPage({user,notify,onBack}){
  const [busy,setBusy]=useState("");
  const [quantity,setQuantity]=useState(1);
@@ -18,20 +23,25 @@ export default function BillingPage({user,notify,onBack}){
    window.location.assign(data.approvalUrl);
   }catch(e){setError(e.message||"No se pudo iniciar la compra.");setBusy("");}
  };
- const buyCredits=(creditType)=>start("paypal-create-order",{productType:"credits",creditType,packageQuantity:quantity},"fastqr_pending_order");
+ const buyCredits=(packageCode)=>start("paypal-create-order",{productType:"credits",packageCode,packageQuantity:quantity},"fastqr_pending_order");
  const buyPremium=(planCode)=>start("paypal-create-order",{productType:"premium",planCode},"fastqr_pending_order");
  const subscribe=()=>start("paypal-create-subscription",{},"fastqr_pending_subscription");
  return <main className="shortener-page">
-  <section className="shortener-intro"><span className="eyebrow">FASTQR · PAGOS DE PRUEBA</span><h1>Planes y créditos.</h1><p>Elegí lo que necesitás. Los pagos se procesan en PayPal Sandbox: no se realizan cobros reales.</p></section>
+  <section className="shortener-intro"><span className="eyebrow">FASTQR · PAGOS DE PRUEBA</span><h1>Planes y créditos.</h1><p>Un solo saldo para crear QR dinámicos y enlaces cortos. Los pagos se procesan en PayPal Sandbox: no se realizan cobros reales.</p></section>
   {error&&<p className="shortener-feedback error" role="alert">{error}</p>}
-  <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><Coins size={22}/></span><div><h2>Paquetes de créditos</h2><p>USD 1 por paquete · cantidad de paquetes seleccionable</p></div></div>
+  <section className="shortener-panel">
+   <div className="shortener-panel-heading"><span className="shortener-icon"><Coins size={22}/></span><div><h2>Créditos unificados</h2><p>Usalos indistintamente para QR dinámicos y enlaces cortos. No vencen y se acumulan sin límite.</p></div></div>
    <label className="qr-quality-field">Cantidad de paquetes <input type="number" min="1" max="100" value={quantity} onChange={e=>setQuantity(Math.max(1,Math.min(100,Number(e.target.value)||1)))}/></label>
    <div className="admin-stats-grid">
-    <article className="admin-stat-card"><span className="admin-stat-label">QR dinámicos</span><strong>{quantity*10} créditos</strong><p>USD {quantity.toFixed(2)}</p><button type="button" className="generate-button" disabled={!!busy} onClick={()=>buyCredits("dynamic_qr")}>{busy==="paypal-create-order"?"Conectando...":"Comprar con PayPal"}</button></article>
-    <article className="admin-stat-card"><span className="admin-stat-label">Enlaces cortos</span><strong>{quantity*20} créditos</strong><p>USD {quantity.toFixed(2)}</p><button type="button" className="generate-button" disabled={!!busy} onClick={()=>buyCredits("short_link")}>{busy==="paypal-create-order"?"Conectando...":"Comprar con PayPal"}</button></article>
+    {CREDIT_PACKAGES.map(pack=><article className="admin-stat-card" key={pack.code}>
+     <span className="admin-stat-label">Paquete de créditos</span><strong>{(pack.credits*quantity).toLocaleString("es-AR")} créditos</strong>
+     <p>USD {(pack.price*quantity).toFixed(2)}{quantity>1?" · "+quantity+" paquetes":""}</p>
+     <button type="button" className="generate-button" disabled={!!busy} onClick={()=>buyCredits(pack.code)}>{busy==="paypal-create-order"?"Conectando...":"Comprar con PayPal"}</button>
+    </article>)}
    </div>
+   <p className="shortener-feedback">Tu saldo diario se consume primero. Los créditos comprados quedan separados, no vencen y no afectan los topes diarios.</p>
   </section>
-  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>FastQR Premium</h2><p>Más herramientas para personalizar y administrar tus códigos.</p></div></div>
+  <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>FastQR Premium</h2><p>Más capacidad diaria y herramientas para personalizar y administrar tus códigos.</p></div></div>
    <div className="admin-stats-grid">
     <article className="admin-stat-card"><span className="admin-stat-label">Mensual · renovación automática</span><strong>USD 3</strong><p>Se renueva cada mes. Podés cancelar la renovación.</p><button type="button" className="generate-button" disabled={!!busy} onClick={subscribe}>{busy==="paypal-create-subscription"?"Conectando...":"Suscribirme con PayPal"}</button></article>
     <article className="admin-stat-card"><span className="admin-stat-label">Semestral · pago único</span><strong>USD 15</strong><p>Seis meses de Premium, sin renovación automática.</p><button type="button" className="generate-button" disabled={!!busy} onClick={()=>buyPremium("premium_6m")}>Elegir semestre</button></article>
