@@ -179,6 +179,48 @@ begin
  return v_count;
 end; $$;
 
+
+create or replace function public.approve_credit_order_and_grant(p_order_id uuid,p_provider_payment_id text,p_approved_at timestamptz,p_provider_metadata jsonb default '{}'::jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $
+declare v_order public.credit_orders%rowtype; v_lot_id uuid;
+begin
+ if p_order_id is null or nullif(trim(p_provider_payment_id),'') is null or p_approved_at is null then raise exception 'INVALID_APPROVAL' using errcode='22023'; end if;
+ select * into v_order from public.credit_orders where id=p_order_id for update;
+ if not found then raise exception 'ORDER_NOT_FOUND' using errcode='P0002'; end if;
+ if v_order.status='approved' then
+  select id into v_lot_id from public.credit_lots where order_id=v_order.id;
+  if v_lot_id is not null then return jsonb_build_object('credited',false,'already_credited',true,'lot_id',v_lot_id); end if;
+  raise exception 'APPROVED_ORDER_WITHOUT_CREDIT_LOT' using errcode='P0001';
+ end if;
+ if v_order.status<>'pending' or v_order.provider<>'mercadopago' or v_order.currency<>'ARS' then raise exception 'ORDER_NOT_PAYABLE' using errcode='P0001'; end if;
+ update public.credit_orders set status='approved',provider_payment_id=p_provider_payment_id,approved_at=p_approved_at,metadata=metadata||coalesce(p_provider_metadata,'{}'::jsonb),updated_at=now() where id=p_order_id;
+ insert into public.credit_lots(user_id,order_id,credit_type,credits_granted,credits_remaining,credited_at,expires_at,status,credit_bucket)
+ values(v_order.user_id,v_order.id,v_order.credit_type,v_order.credits_granted,v_order.credits_granted,p_approved_at,null,'active','purchased') returning id into v_lot_id;
+ insert into public.credit_transactions(user_id,lot_id,order_id,credit_type,transaction_type,credits_delta,description,metadata,credit_bucket)
+ values(v_order.user_id,v_lot_id,v_order.id,v_order.credit_type,'purchase',v_order.credits_granted,'Acreditación por compra de paquete',jsonb_build_object('provider_payment_id',p_provider_payment_id),'purchased');
+ return jsonb_build_object('credited',true,'already_credited',false,'lot_id',v_lot_id,'credits_granted',v_order.credits_granted,'expires_at',null);
+end; $;
+
+create or replace function public.paypal_fulfill_credit_order(p_order_id uuid,p_provider_payment_id text,p_amount numeric,p_currency text)
+returns boolean language plpgsql security definer set search_path='public','pg_temp' as $
+declare v_order public.credit_orders%rowtype; v_lot_id uuid;
+begin
+ if p_order_id is null or nullif(trim(p_provider_payment_id),'') is null or p_amount is null or p_amount<=0 or p_currency is distinct from 'USD' then return false; end if;
+ select * into v_order from public.credit_orders where id=p_order_id and provider='paypal' for update;
+ if not found or v_order.provider_environment is distinct from 'test' or v_order.currency is distinct from 'ARS'
+  or v_order.metadata->>'environment' is distinct from 'sandbox' or v_order.metadata->>'payment_currency' is distinct from 'USD' then return false; end if;
+ if v_order.status='approved' then return v_order.provider_payment_id=p_provider_payment_id; end if;
+ if v_order.status<>'pending' or v_order.amount_usd is distinct from p_amount
+  or exists(select 1 from public.credit_orders where provider='paypal' and provider_payment_id=p_provider_payment_id and id<>p_order_id) then return false; end if;
+ update public.credit_orders set status='approved',provider_payment_id=p_provider_payment_id,approved_at=now(),updated_at=now() where id=p_order_id;
+ insert into public.credit_lots(user_id,order_id,credit_type,credits_granted,credits_remaining,credited_at,expires_at,status,credit_bucket)
+ values(v_order.user_id,v_order.id,v_order.credit_type,v_order.credits_granted,v_order.credits_granted,now(),null,'active','purchased') returning id into v_lot_id;
+ insert into public.credit_transactions(user_id,lot_id,order_id,credit_type,transaction_type,credits_delta,description,metadata,credit_bucket)
+ values(v_order.user_id,v_lot_id,v_order.id,v_order.credit_type,'purchase',v_order.credits_granted,'Compra de créditos unificados',
+  jsonb_build_object('provider','paypal','provider_payment_id',p_provider_payment_id),'purchased');
+ return true;
+end; $;
+
 -- Paid lots are perpetual from this migration forward; daily refill runs once a day.
 revoke all on function public.grant_daily_credits(date) from public,anon,authenticated;
 revoke all on function public.consume_unified_credit(uuid,text,uuid,uuid) from public,anon,authenticated;
