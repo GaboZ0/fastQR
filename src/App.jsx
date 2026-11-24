@@ -479,6 +479,8 @@ function App() {
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [historyNotice, setHistoryNotice] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyFilter, setHistoryFilter] = useState("all");
 
   // Estado del panel administrativo (los permisos se vuelven a validar en el servidor).
   const [adminUsers, setAdminUsers] = useState([]);
@@ -1781,6 +1783,101 @@ function App() {
     if (logoInputRef.current) logoInputRef.current.value = "";
   };
 
+  const downloadQrAs = async (format) => {
+    if (!generated || !qrCodeRef.current) return;
+
+    let printWindow = null;
+    let imageUrl = "";
+
+    try {
+      // Abrimos la ventana antes del await para evitar que el navegador bloquee el PDF.
+      if (format === "pdf") {
+        printWindow = window.open("", "_blank");
+        if (!printWindow) {
+          throw new Error("Permití las ventanas emergentes para guardar el PDF.");
+        }
+        printWindow.opener = null;
+        printWindow.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Preparando PDF de FastQR</title></head><body>Preparando el código QR...</body></html>");
+        printWindow.document.close();
+      }
+
+      // Aplicamos los mismos límites de calidad y transparencia que la descarga PNG.
+      const allowedResolution = isPremiumActive ? 2048 : 1024;
+      const exportResolution = Math.min(qrResolution, allowedResolution);
+      const exportTransparent = isPremiumActive && transparentBackground;
+      const designOptions = getDesignOptions();
+
+      qrCodeRef.current.update({
+        width: exportResolution,
+        height: exportResolution,
+        ...designOptions,
+        backgroundOptions: exportTransparent
+          ? { color: "rgba(0, 0, 0, 0)", gradient: undefined }
+          : designOptions.backgroundOptions
+      });
+
+      const blob = await qrCodeRef.current.getRawData(format === "svg" ? "svg" : "png");
+      if (!blob) throw new Error("No se pudo preparar el archivo.");
+
+      if (format === "svg") {
+        const downloadUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = downloadUrl;
+        anchor.download = "FastQR.svg";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      } else if (format === "pdf") {
+        imageUrl = URL.createObjectURL(blob);
+        printWindow.document.open();
+        printWindow.document.write(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>FastQR - Guardar código QR en PDF</title>
+  <style>
+    @page { size: A4; margin: 20mm; }
+    html, body { margin: 0; min-height: 100%; background: #fff; }
+    body { min-height: 90vh; display: grid; place-items: center; }
+    img { display: block; width: min(150mm, 90vw); height: auto; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  <img src="${imageUrl}" alt="Código QR FastQR">
+  <script>
+    window.addEventListener("load", () => { window.focus(); window.print(); });
+    window.addEventListener("afterprint", () => window.close());
+  <\/script>
+</body>
+</html>`);
+        printWindow.document.close();
+        window.setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
+      } else {
+        throw new Error("Formato de descarga no compatible.");
+      }
+
+      notify(
+        format === "pdf"
+          ? "Se abrió la impresión: elegí «Guardar como PDF»."
+          : "Archivo SVG preparado correctamente.",
+        "success"
+      );
+
+      saveQrToHistory().catch((historySaveError) => {
+        setHistoryNotice("");
+        const message = "El archivo se descargó, pero no pudimos guardarlo en el historial: " +
+          (historySaveError.message || "error desconocido");
+        setError(message);
+        notify(message, "warning");
+      });
+    } catch (exportError) {
+      if (printWindow && !printWindow.closed) printWindow.close();
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+      notify(exportError.message || "No se pudo exportar el código QR.", "error");
+    }
+  };
+
   const downloadQR = () => {
     if (!generated || !qrCodeRef.current) return;
 
@@ -1931,6 +2028,12 @@ function App() {
     const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\\n");
     window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
+  const filteredHistoryItems = historyItems.filter((item) => {
+    const matchesFilter = historyFilter === "all" || item.qr_type === historyFilter;
+    const searchableText = `${item.name || ""} ${item.content || ""}`.toLowerCase();
+    return matchesFilter && searchableText.includes(historySearch.trim().toLowerCase());
+  });
+
 
   return (
 
@@ -2806,15 +2909,32 @@ function App() {
                 <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
                 Recargar QR
               </button>
-              <button
-                type="button"
-                className="download-button preview-download-button"
-                onClick={downloadQR}
-                disabled={!generated || loading}
-              >
-                <Download size={18} />
-                Descargar QR
-              </button>
+              <div className="qr-export-actions" aria-label="Formatos de descarga">
+                <button
+                  type="button"
+                  className="download-button preview-download-button"
+                  onClick={downloadQR}
+                  disabled={!generated || loading}
+                >
+                  <Download size={17} /> PNG
+                </button>
+                <button
+                  type="button"
+                  className="preview-refresh-button"
+                  onClick={() => downloadQrAs("svg")}
+                  disabled={!generated || loading}
+                >
+                  <Download size={17} /> SVG
+                </button>
+                <button
+                  type="button"
+                  className="preview-refresh-button"
+                  onClick={() => downloadQrAs("pdf")}
+                  disabled={!generated || loading}
+                >
+                  <Download size={17} /> PDF
+                </button>
+              </div>
             </div>
 
             <h3>
@@ -3255,26 +3375,52 @@ function App() {
                 {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> Vaciar historial</button>}
               </div>
               <div className="history-account-note">{authUser ? "Historial sincronizado con tu cuenta." : "Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos."}</div>
+              {historyItems.length > 0 && (
+                <div className="history-tools">
+                  <label className="history-search">
+                    <Search size={17} aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={historySearch}
+                      onChange={(event) => setHistorySearch(event.target.value)}
+                      placeholder="Buscar por nombre o contenido..."
+                      aria-label="Buscar códigos QR"
+                    />
+                  </label>
+                  <div className="history-filter-group" role="group" aria-label="Filtrar códigos QR">
+                    <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>Todos</button>
+                    <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>Enlaces</button>
+                    <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>WhatsApp</button>
+                  </div>
+                </div>
+              )}
               {historyError && <p className="history-feedback error">{historyError}</p>}
               {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> Cargando tu historial...</div> : historyItems.length === 0 ? (
                 <div className="history-empty"><QrCode size={48} /><h2>Todavía no tenés códigos guardados</h2><p>Generá tu primer QR y aparecerá automáticamente acá.</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>Crear mi primer QR</button></div>
               ) : (
-                <div className="history-grid">
-                  {historyItems.map((item) => (
-                    <article className="history-card" key={item.id}>
-                      <div className="history-card-icon"><QrCode size={34} /></div>
-                      <div className="history-card-content">
-                        <h2>{item.name || (item.qr_type === "whatsapp" ? "Código de WhatsApp" : "Página web")}</h2>
-                        <p title={item.content}>{item.content}</p>
-                        <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
-                        <div className="history-card-actions">
-                          <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> Recuperar diseño</button>
-                          <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name}`}><Trash2 size={15} /> Eliminar</button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
+                <>
+                  <div className="history-results-note">{filteredHistoryItems.length} resultado(s)</div>
+                  {filteredHistoryItems.length === 0 ? (
+                    <div className="history-empty"><Search size={30} /><p>No encontramos códigos con esos filtros.</p></div>
+                  ) : (
+                    <div className="history-grid">
+                      {filteredHistoryItems.map((item) => (
+                        <article className="history-card" key={item.id}>
+                          <div className="history-card-icon"><QrCode size={34} /></div>
+                          <div className="history-card-content">
+                            <h2>{item.name || (item.qr_type === "whatsapp" ? "Código de WhatsApp" : "Página web")}</h2>
+                            <p title={item.content}>{item.content}</p>
+                            <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
+                            <div className="history-card-actions">
+                              <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> Recuperar diseño</button>
+                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || "código QR"}`}><Trash2 size={15} /> Eliminar</button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </section>
           )}
