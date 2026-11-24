@@ -19,7 +19,7 @@ function normalizeUrl(value) {
   return parsed.toString();
 }
 
-export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify }) {
+export default function ShortenerPage({ user, onRequireAuth, onCreateQr, onCreditsChanged, notify }) {
   const [destination, setDestination] = useState("");
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,9 +27,6 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [deleting, setDeleting] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [creditBalance, setCreditBalance] = useState(null);
-  const [unlimitedAccess, setUnlimitedAccess] = useState(false);
-  
   const [editingId, setEditingId] = useState("");
   const [editingDestination, setEditingDestination] = useState("");
 
@@ -46,15 +43,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setLoading(false);
   }, [user, notify]);
 
-  const loadCredits = useCallback(async () => {
-    if (!user) { setCreditBalance(null); setUnlimitedAccess(false); return; }
-    const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
-    if (balanceError || !data?.success) { setCreditBalance(null); return; }
-    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? 0));
-    setUnlimitedAccess(data.unlimited === true);
-  }, [user]);
-
-  useEffect(() => { loadLinks(); loadCredits(); }, [loadLinks, loadCredits]);
+  useEffect(() => { loadLinks(); }, [loadLinks]);
 
   const createLink = async (event) => {
     event.preventDefault();
@@ -78,7 +67,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       setDestination("");
       setNotice("¡Enlace corto creado correctamente!");
       notify?.("¡Enlace corto creado correctamente!", "success");
-      await loadCredits();
+      onCreditsChanged?.();
     } catch (createError) {
       const message = friendlyError(createError,"No pudimos crear el enlace. Intentá nuevamente.");
       setError(message);
@@ -139,7 +128,6 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
             <label htmlFor="shortener-destination">URL de destino</label>
             <div className="shortener-input-row"><input id="shortener-destination" type="text" inputMode="url" placeholder="https://ejemplo.com/una-direccion-muy-larga" value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={2048} required /><button type="submit" className="shortener-primary" disabled={creating}>{creating ? <LoaderCircle className="loading-spinner" size={17} /> : <WandSparkles size={17} />}{creating ? "Creando..." : "Acortar enlace"}</button></div>
             <small>Podés pegar la dirección con o sin https://</small>
-            {creditBalance !== null && <small>{unlimitedAccess ? "Acceso ilimitado habilitado para tu cuenta CEO." : `Créditos unificados disponibles: ${creditBalance}`}</small>}
           </form>
         )}
 
