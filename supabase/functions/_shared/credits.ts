@@ -8,7 +8,7 @@ const allowedOrigins = new Set(["https://fastqr.com.ar","https://www.fastqr.com.
 
 export function corsHeaders(req: Request): HeadersInit {
   const origin=req.headers.get("origin")??"";
-  const preview=/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin);
+  const preview=/^https:\/\/(?:fast-qr-[a-z0-9-]+|fast-[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin);
   return {"Access-Control-Allow-Origin":allowedOrigins.has(origin)||preview?origin:"https://www.fastqr.com.ar","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-request-id","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 }
 export function json(req:Request,body:unknown,status=200):Response {
