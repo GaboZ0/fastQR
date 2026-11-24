@@ -6117,3 +6117,7 @@ button, a {
     padding: 23px 16px 25px;
   }
 }
+
+/* La salida permanece oculta hasta que el QR esté generado. */
+.qr-output { display: none !important; }
+.qr-output.visible { display: grid !important; }
