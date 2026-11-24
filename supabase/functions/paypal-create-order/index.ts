@@ -34,6 +34,7 @@ async function getToken() {
   if (!r.ok || typeof d.access_token !== "string") throw new Error("PAYPAL_AUTH_FAILED");
   return d.access_token as string;
 }
+function siteOrigin(req:Request){const origin=req.headers.get("origin")??"";const trusted=origin==="https://fastqr.com.ar"||origin==="https://www.fastqr.com.ar"||/^https:\/\/fast-qr-[a-z0-9-]+\.vercel\.app$/i.test(origin)||origin==="http://localhost:5173"||origin==="http://127.0.0.1:5173";return trusted?origin:"https://www.fastqr.com.ar";}
 Deno.serve(async (req:Request) => {
   if(req.method==="OPTIONS") return preflight(req);
   if(req.method!=="POST") return json(req,{success:false,error:"Método no permitido."},405);
@@ -82,8 +83,8 @@ Deno.serve(async (req:Request) => {
       recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months};
     } else throw new Error("INVALID_REQUEST");
 
-    const payload={intent:"CAPTURE",purchase_units:[{reference_id:"fastqr",custom_id:recordId,invoice_id:"FQ-"+recordId,description,amount:{currency_code:"USD",value:fmt(amount)}}],
-      application_context:{brand_name:"FastQR",user_action:"PAY_NOW",return_url:"https://www.fastqr.com.ar/pagos/resultado",cancel_url:"https://www.fastqr.com.ar/pagos/cancelado",shipping_preference:"NO_SHIPPING"}};
+    const origin=siteOrigin(req);\n    const payload={intent:"CAPTURE",purchase_units:[{reference_id:"fastqr",custom_id:recordId,invoice_id:"FQ-"+recordId,description,amount:{currency_code:"USD",value:fmt(amount)}}],
+      application_context:{brand_name:"FastQR",user_action:"PAY_NOW",return_url:origin+"/pagos/resultado",cancel_url:origin+"/pagos/cancelado",shipping_preference:"NO_SHIPPING"}};
     const response=await fetch(base+"/v2/checkout/orders",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json","PayPal-Request-Id":recordId,Prefer:"return=representation"},body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||typeof result.id!=="string") {
