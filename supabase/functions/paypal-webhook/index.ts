@@ -47,7 +47,8 @@ Deno.serve(async(req:Request)=>{
   }else if(eventType==="PAYMENT.SALE.COMPLETED"){
     const saleId=typeof resource.id==="string"?resource.id:"";
     const amount=resource.amount&&typeof resource.amount==="object"?resource.amount as Obj:{};
-    const value=Number(amount.value),currency=typeof amount.currency==="string"?amount.currency:typeof amount.currency_code==="string"?amount.currency_code:"";
+    const rawAmount=typeof amount.value==="string"||typeof amount.value==="number"?amount.value:amount.total;
+    const value=Number(rawAmount),currency=typeof amount.currency==="string"?amount.currency:typeof amount.currency_code==="string"?amount.currency_code:"";
     const paidAt=typeof resource.create_time==="string"?resource.create_time:typeof event.create_time==="string"?event.create_time:new Date().toISOString();
     if(agreementId&&saleId&&Number.isFinite(value)){
       const sub=await db.from("premium_subscriptions").select("id").eq("provider","paypal").eq("provider_environment","test").eq("provider_subscription_id",agreementId).maybeSingle();
