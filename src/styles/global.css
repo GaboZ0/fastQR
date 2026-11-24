@@ -5859,3 +5859,71 @@ button:disabled {
 .fq-confirm-actions button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.12)}
 @media(max-width:850px){.dashboard-wallet{grid-template-columns:1fr 1fr;gap:14px}.dashboard-wallet-main{grid-column:1/-1}.dashboard-wallet-breakdown{justify-content:flex-start}.dashboard-wallet-actions{justify-content:flex-end}}
 @media(max-width:560px){.dashboard-wallet{grid-template-columns:1fr;padding:15px;gap:13px}.dashboard-wallet-main{grid-column:auto}.dashboard-wallet-breakdown{justify-content:flex-start;padding-left:62px}.dashboard-wallet-actions{display:grid;grid-template-columns:1fr 1fr}.dashboard-wallet-actions .dashboard-wallet-refresh{grid-column:1/-1;width:100%}.fq-confirm-dialog{padding:22px 18px}.fq-confirm-actions{flex-direction:column-reverse}.fq-confirm-actions button{width:100%}}
+
+/* Billing: planes organizados, beneficios visibles y espera de pago global. */
+.fq-billing-page{max-width:1120px}
+.fq-billing-hero{position:relative;text-align:center;margin:0 auto 42px;padding:12px 0 8px}
+.fq-billing-back{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:700}
+.fq-billing-back svg{transform:rotate(180deg)}
+.fq-billing-hero h1{max-width:760px;margin:13px auto 12px;font-size:clamp(31px,5vw,48px);letter-spacing:-.055em;line-height:1.08}
+.fq-billing-hero>p{max-width:650px;margin:0 auto;color:var(--muted);font-size:14px;line-height:1.7}
+.fq-billing-trust{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 20px;margin-top:20px}
+.fq-billing-trust span,.fq-credit-notes span{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;font-weight:650}
+.fq-billing-trust svg,.fq-credit-notes svg{color:#16a34a}
+.fq-billing-section{margin:0 0 34px;padding:26px;border:1px solid var(--border);border-radius:22px;background:var(--surface);box-shadow:0 12px 34px rgba(0,0,0,.055)}
+.fq-billing-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:23px}
+.fq-billing-section-heading h2{margin-top:7px;font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}
+.fq-billing-section-heading p{max-width:660px;margin-top:7px;color:var(--muted);font-size:13px;line-height:1.6}
+.fq-billing-kicker{display:inline-flex;align-items:center;gap:7px;color:var(--primary-hover);font-size:10px;font-weight:850;letter-spacing:1.25px}
+.fq-premium-highlight{padding:22px;border:1px solid color-mix(in srgb,var(--primary) 24%,var(--border));border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 8%,var(--surface)),var(--surface) 55%)}
+.fq-premium-copy{max-width:800px;margin-bottom:22px}
+.fq-premium-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:999px;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary-hover);font-size:10px;font-weight:850;letter-spacing:.7px}
+.fq-premium-copy h3{margin-top:12px;font-size:clamp(19px,2.5vw,25px);letter-spacing:-.035em}
+.fq-billing-features{display:grid;gap:9px;margin:15px 0 0;padding:0;list-style:none}
+.fq-billing-features li{display:flex;align-items:flex-start;gap:8px;color:var(--muted);font-size:11px;line-height:1.5}
+.fq-billing-features li svg{flex:0 0 16px;margin-top:1px;color:#16a34a}
+.fq-premium-copy .fq-billing-features{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.fq-premium-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.fq-plan-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:20px 17px 17px;border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}
+.fq-plan-card-featured{border:2px solid var(--primary);box-shadow:0 12px 30px color-mix(in srgb,var(--primary) 13%,transparent)}
+.fq-plan-period{color:var(--muted);font-size:10px;font-weight:850;letter-spacing:1.2px}
+.fq-plan-card h3{margin-top:8px;font-size:17px;letter-spacing:-.3px}
+.fq-plan-price{display:flex;align-items:baseline;gap:6px;margin-top:14px}
+.fq-plan-price strong{font-size:34px;letter-spacing:-1.4px;line-height:1}
+.fq-plan-price span{color:var(--muted);font-size:11px}
+.fq-plan-card>p{min-height:50px;margin-top:10px;color:var(--muted);font-size:11px;line-height:1.55}
+.fq-plan-card .fq-billing-features{flex:1;margin:14px 0 18px}
+.fq-plan-ribbon{position:absolute;top:0;right:0;padding:7px 10px;border-radius:0 0 0 10px;background:var(--primary);color:white;font-size:8px;font-weight:900;letter-spacing:.6px}
+.fq-plan-button,.fq-credit-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--primary);border-radius:11px;background:var(--primary);color:white;font-size:11px;font-weight:800}
+.fq-plan-button-secondary{background:var(--surface);color:var(--primary-hover)}
+.fq-arrow-right{transform:rotate(180deg)}
+.fq-quantity-control{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px;font-weight:700;white-space:nowrap}
+.fq-quantity-control input{width:76px;min-height:39px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit}
+.fq-credit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.fq-credit-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:22px 18px 18px;border:1px solid var(--border);border-radius:17px;background:var(--surface);overflow:hidden}
+.fq-credit-card.is-featured{border:2px solid var(--primary);background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 7%,var(--surface)),var(--surface) 65%)}
+.fq-credit-ribbon{position:absolute;top:0;left:0;right:0;padding:6px;background:var(--primary);color:#fff;text-align:center;font-size:9px;font-weight:900;letter-spacing:1px}
+.fq-credit-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:9px;border-radius:13px;background:color-mix(in srgb,var(--primary) 13%,transparent);color:var(--primary)}
+.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}
+.fq-credit-detail{color:var(--muted);font-size:10px;font-weight:750}
+.fq-credit-amount{margin-top:8px;font-size:clamp(28px,3vw,36px);letter-spacing:-1.2px;line-height:1.1}
+.fq-credit-unit{color:var(--muted);font-size:12px}
+.fq-credit-price{margin-top:14px;font-size:22px;font-weight:850;letter-spacing:-.5px}
+.fq-credit-card>small{margin:6px 0 17px;color:var(--muted);font-size:10px;text-align:center}
+.fq-credit-button{margin-top:auto}
+.fq-credit-notes{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 24px;margin-top:21px;padding-top:18px;border-top:1px solid var(--border)}
+.fq-billing-security{display:flex;align-items:flex-start;gap:14px;margin-bottom:30px;padding:20px 22px;border:1px solid var(--border);border-radius:17px;background:var(--surface)}
+.fq-security-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:13px;background:#ecfdf5;color:#15803d}
+.fq-billing-security h2{font-size:15px}
+.fq-billing-security p{margin-top:5px;color:var(--muted);font-size:11px;line-height:1.65}
+.fq-billing-error{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 20px;padding:13px 15px;border:1px solid #fecaca;border-radius:12px;background:#fef2f2;color:#991b1b;font-size:12px}
+.fq-billing-error button{padding:6px 10px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#991b1b;font-size:11px;font-weight:700}
+.fq-payment-overlay{position:fixed;inset:0;z-index:2200;display:grid;place-items:center;padding:20px;background:rgba(15,18,23,.62);backdrop-filter:blur(8px);animation:fastqr-content-enter .18s ease both}
+.fq-payment-dialog{width:min(100%,410px);padding:30px 26px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);text-align:center;box-shadow:0 28px 90px rgba(0,0,0,.32);animation:fastqr-content-enter .25s var(--fq-motion) both}
+.fq-payment-loader{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 17px;border-radius:19px;background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--primary)}
+.fq-payment-loader svg{animation:spin 1s linear infinite}
+.fq-payment-dialog h2{font-size:20px;letter-spacing:-.5px}
+.fq-payment-dialog p{margin-top:9px;color:var(--text);font-size:13px;line-height:1.55}
+.fq-payment-dialog small{display:block;margin-top:12px;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:850px){.fq-premium-plans{grid-template-columns:1fr 1fr}.fq-plan-card-featured{grid-column:1/-1}.fq-credit-grid{gap:10px}.fq-credit-card{padding-right:12px;padding-left:12px}}
+@media(max-width:620px){.fq-billing-hero{padding-top:48px}.fq-billing-back{top:0}.fq-billing-section{padding:17px 13px;border-radius:17px}.fq-premium-highlight{padding:14px}.fq-premium-copy .fq-billing-features{grid-template-columns:1fr}.fq-premium-plans{grid-template-columns:1fr}.fq-plan-card-featured{grid-column:auto}.fq-plan-card>p{min-height:0}.fq-credit-grid{grid-template-columns:1fr}.fq-credit-card{padding:20px}.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}.fq-billing-section-heading{align-items:flex-start;flex-direction:column}.fq-quantity-control{width:100%;justify-content:space-between}.fq-quantity-control input{width:100px}.fq-billing-trust{gap:8px 13px}.fq-billing-security{padding:16px}.fq-credit-notes{align-items:flex-start;flex-direction:column}.fq-billing-error{align-items:flex-start;flex-direction:column}}
