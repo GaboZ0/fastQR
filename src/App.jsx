@@ -2153,19 +2153,19 @@ function App() {
 
                 <button
                   type="button"
-                  className={`navigation-account-item ${activePage === "shortener" ? "active" : ""}`}
-                  onClick={() => navigateToPage("shortener")}
-                >
-                  <Link size={17} />
-                  <span>Enlaces</span>
-                </button>
-                <button
-                  type="button"
                   className={`navigation-account-item ${activePage === "dynamic-qr" ? "active" : ""}`}
                   onClick={() => navigateToPage("dynamic-qr")}
                 >
                   <QrCode size={17} />
                   <span>QR dinámicos</span>
+                </button>
+                <button
+                  type="button"
+                  className={`navigation-account-item ${activePage === "shortener" ? "active" : ""}`}
+                  onClick={() => navigateToPage("shortener")}
+                >
+                  <Link size={17} />
+                  <span>Enlaces</span>
                 </button>
 
                 <div className="navigation-panel-divider" />
