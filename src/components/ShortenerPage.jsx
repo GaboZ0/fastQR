@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles } from "lucide-react";
+import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, RefreshCw, Trash2, WandSparkles, Wallet } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
 import "../styles/shortener.css";
@@ -28,6 +28,8 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [creditBalance, setCreditBalance] = useState(null);
+  const [dailyBalance, setDailyBalance] = useState(0);
+  const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [unlimitedAccess, setUnlimitedAccess] = useState(false);
   
   const [editingId, setEditingId] = useState("");
@@ -47,10 +49,14 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   }, [user, notify]);
 
   const loadCredits = useCallback(async () => {
-    if (!user) { setCreditBalance(null); setUnlimitedAccess(false); return; }
+    if (!user) { setCreditBalance(null); setDailyBalance(0); setPurchasedBalance(0); setUnlimitedAccess(false); return; }
     const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
     if (balanceError || !data?.success) { setCreditBalance(null); return; }
-    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? 0));
+    const daily = Number(data.dailyBalance ?? data.balance?.daily ?? 0);
+    const purchased = Number(data.purchasedBalance ?? data.balance?.purchased ?? 0);
+    setDailyBalance(daily);
+    setPurchasedBalance(purchased);
+    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? (daily + purchased)));
     setUnlimitedAccess(data.unlimited === true);
   }, [user]);
 
@@ -130,6 +136,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
         <p>Convertí direcciones largas en enlaces simples, fáciles de compartir y listos para convertir en un código QR.</p>
       </section>
 
+      {user && <section className="dashboard-wallet" aria-label="Saldo de créditos"><div className="dashboard-wallet-main"><span className="dashboard-wallet-icon"><Wallet size={22} /></span><div className="dashboard-wallet-copy"><span className="dashboard-wallet-eyebrow">TU SALDO DISPONIBLE</span><strong>{creditBalance === null ? <LoaderCircle size={22} className="loading-spinner" /> : unlimitedAccess ? "Ilimitado" : creditBalance.toLocaleString("es-AR")}</strong><small>Créditos totales para crear enlaces cortos</small></div></div><div className="dashboard-wallet-breakdown"><div><span>Diarios</span><strong>{creditBalance === null ? "—" : unlimitedAccess ? "—" : dailyBalance.toLocaleString("es-AR")}</strong></div><div><span>Comprados</span><strong>{creditBalance === null ? "—" : purchasedBalance.toLocaleString("es-AR")}</strong></div></div><div className="dashboard-wallet-actions"><button type="button" onClick={loadCredits} disabled={creditBalance === null}><RefreshCw size={15} /> Actualizar saldo</button></div></section>}
       <section className="shortener-panel">
         <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.</p></div></div>
         {!user ? (
