@@ -5637,3 +5637,27 @@ body {
   .history-filter-group button { flex: 1; }
   .qr-export-actions { gap: 6px; }
 }
+
+
+/* Perfil: resumen de plan y espacio para la navegación fija */
+.profile-page { padding-bottom: 132px; }
+.profile-plan-card { min-height: 92px; align-items: center; }
+.profile-plan-card > div { min-width: 0; }
+.profile-plan-card strong { line-height: 1.25; overflow-wrap: anywhere; }
+.profile-plan-description { color: var(--muted, #64748b); font-size: .82rem; line-height: 1.45; }
+.profile-plan-pill { flex: 0 0 auto; }
+.profile-plan-manage-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; margin-top: 15px; padding: 10px 15px;
+  border: 1px solid var(--primary, #f97316); border-radius: 11px;
+  color: #fff; background: var(--primary, #f97316);
+  font: inherit; font-size: .86rem; font-weight: 750; cursor: pointer;
+  transition: transform .16s ease, filter .16s ease;
+}
+.profile-plan-manage-button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.profile-plan-manage-button:focus-visible { outline: 3px solid rgba(249,115,22,.3); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .profile-plan-card { align-items: flex-start; flex-direction: column; }
+  .profile-plan-pill { white-space: normal; }
+  .profile-page { padding-bottom: 150px; }
+}
