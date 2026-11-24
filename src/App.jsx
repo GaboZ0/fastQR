@@ -3313,6 +3313,7 @@ function App() {
               {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> Cargando tu historial...</div> : historyItems.length === 0 ? (
                 <div className="history-empty"><QrCode size={48} /><h2>Todavía no tenés códigos guardados</h2><p>Generá tu primer QR y aparecerá automáticamente acá.</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>Crear mi primer QR</button></div>
               ) : (
+                <>
                 <div className="history-results-note">{historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).length} resultado(s)</div>
                 {historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).length === 0 ? <div className="history-empty"><Search size={30}/><p>No encontramos códigos con esos filtros.</p></div> : <div className="history-grid">
                   {historyItems.filter((item) => (historyFilter === "all" || item.qr_type === historyFilter) && `${item.name || ""} ${item.content || ""}`.toLowerCase().includes(historySearch.trim().toLowerCase())).map((item) => (
@@ -3330,6 +3331,7 @@ function App() {
                     </article>
                   ))}
                 </div>}
+                </>
               )}
             </section>
           )}
