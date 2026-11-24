@@ -10,16 +10,13 @@ function normalizeUrl(value){
  if(["localhost","127.0.0.1","0.0.0.0","::1"].includes(parsed.hostname.toLowerCase()))throw new Error("No se permiten direcciones locales.");
  return parsed.toString();
 }
-export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
- const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
+export default function DynamicQrPage({user,onRequireAuth,onCreateQr,onCreditsChanged,notify}){
+ const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
  const loadData=useCallback(async()=>{
-  if(!user){setItems([]);setBalance(null);setUnlimited(false);setLoading(false);return;}setLoading(true);
-  const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
-   supabase.from("dynamic_qrs").select("id,slug,destination_url,title,click_count,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
-   supabase.functions.invoke("credits-get-balance",{body:{}})
-  ]);
+  if(!user){setItems([]);setLoading(false);return;}setLoading(true);
+  const {data,error:listError}=await supabase.from("dynamic_qrs").select("id,slug,destination_url,title,click_count,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
   if(listError)setError("No pudimos cargar tus QR dinámicos.");else{setItems(data||[]);setError("");}
-  if(!creditError&&credits?.success){setBalance(Number(credits.totalBalance??credits.balance?.unified??0));setUnlimited(credits.unlimited===true);}setLoading(false);
+  setLoading(false);
  },[user]);
  useEffect(()=>{loadData();},[loadData]);
  const createQr=async(e)=>{
@@ -29,7 +26,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   try{
    const {data,error:invokeError}=await supabase.functions.invoke("credits-create-dynamic-qr",{body:{destinationUrl:normalized,title:title.trim(),requestId:crypto.randomUUID()}});
    if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos crear el QR dinámico."));if(!data?.success||!data.qr)throw new Error(friendlyError(data?.error,"No pudimos crear el QR dinámico."));
-   setDestination("");setTitle("");setNotice("¡QR dinámico creado correctamente!");notify?.("¡QR dinámico creado correctamente!","success");await loadData();
+   setDestination("");setTitle("");setNotice("¡QR dinámico creado correctamente!");notify?.("¡QR dinámico creado correctamente!","success");await loadData();onCreditsChanged?.();
   }catch(err){const message=friendlyError(err,"No pudimos crear el QR dinámico.");setError(message);notify?.(message,"error");}finally{setCreating(false);}
  };
  const updateDestination=async(item)=>{
@@ -51,7 +48,7 @@ export default function DynamicQrPage({user,onRequireAuth,onCreateQr,notify}){
   <section className="shortener-intro"><span className="eyebrow">HERRAMIENTA FASTQR</span><h1>QR dinámicos.</h1><p>Creá un QR cuyo destino podés cambiar cuando quieras, sin modificar el código que ya compartiste o imprimiste.</p></section>
   <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><QrCode size={22}/></span><div><h2>Crear QR dinámico</h2><p>Cada QR dinámico consume 60 créditos. El destino se puede modificar gratis.</p></div></div>
    {!user?<div className="shortener-login"><p>Iniciá sesión para crear y administrar tus QR dinámicos.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>:
-   <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">Nombre (opcional)</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder="Ej. Menú del local"/><label htmlFor="dynamic-qr-destination">URL de destino</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":"Crear QR"}</button></div><small>{balance===null?"Consultando créditos disponibles...":(unlimited?"Acceso ilimitado habilitado para tu cuenta CEO.":`Créditos unificados disponibles: ${balance}`)}</small></form>}
+   <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">Nombre (opcional)</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder="Ej. Menú del local"/><label htmlFor="dynamic-qr-destination">URL de destino</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":"Crear QR"}</button></div></form>}
 {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
   </section>
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>Mis QR dinámicos</h2><p>{user?`${items.length} QR dinámico${items.length===1?"":"s"} `:"Tus QR aparecerán acá cuando inicies sesión."}</p></div>{user&&<button type="button" className="shortener-refresh" onClick={loadData}><RefreshCw size={14}/> Actualizar</button>}</div>
