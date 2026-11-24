@@ -559,11 +559,6 @@ function App() {
     setProfileName(authProfile?.full_name || authUser?.user_metadata?.full_name || "");
   }, [authProfile, authUser]);
 
-  useEffect(() => {
-    if (activePage !== "profile" || !authUser?.id) return;
-    refreshAuthProfile();
-  }, [activePage, authUser?.id, refreshAuthProfile]);
-
   const refreshAuthProfile = useCallback(async () => {
     if (!authUser?.id) return;
     const { data, error } = await supabase
@@ -577,6 +572,11 @@ function App() {
     }
     setAuthProfile(data ?? null);
   }, [authUser]);
+
+  useEffect(() => {
+    if (activePage !== "profile" || !authUser?.id) return;
+    refreshAuthProfile();
+  }, [activePage, authUser?.id, refreshAuthProfile]);
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
