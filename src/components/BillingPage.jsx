@@ -43,8 +43,8 @@ export default function BillingPage({ user, notify, onBack }) {
       if (invokeError || !data?.success) {
         throw new Error(friendlyError(data?.error || invokeError, "No pudimos iniciar el pago."));
       }
-      if (!data.approvalUrl || !data.approvalUrl.startsWith("https://www.sandbox.paypal.com/")) {
-        throw new Error("PayPal no devolvió un enlace Sandbox válido.");
+      if (!data.approvalUrl || !(data.approvalUrl.startsWith("https://www.paypal.com/") || data.approvalUrl.startsWith("https://www.sandbox.paypal.com/"))) {
+        throw new Error("PayPal no devolvió un enlace de aprobación válido.");
       }
       sessionStorage.setItem(storageKey, JSON.stringify(data));
       window.location.assign(data.approvalUrl);
@@ -80,7 +80,7 @@ export default function BillingPage({ user, notify, onBack }) {
         <span className="eyebrow">FASTQR · PLANES Y PAGOS</span>
         <h1>Elegí cómo querés potenciar FastQR.</h1>
         <p>Empezá gratis, sumá créditos cuando los necesites o desbloqueá todas las ventajas de Premium.</p>
-        <div className="fq-billing-trust"><span><ShieldCheck size={15}/> Pago verificado</span><span><LockKeyhole size={15}/> Conexión segura</span><span><CreditCard size={15}/> PayPal Sandbox</span></div>
+        <div className="fq-billing-trust"><span><ShieldCheck size={15}/> Pago verificado</span><span><LockKeyhole size={15}/> Conexión segura</span><span><CreditCard size={15}/> PayPal</span></div>
       </header>
 
       {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>Cerrar</button></div>}
@@ -144,7 +144,7 @@ export default function BillingPage({ user, notify, onBack }) {
       </section>
 
       <section className="fq-billing-security">
-        <span className="fq-security-icon"><ShieldCheck size={23}/></span><div><h2>Tu compra, protegida</h2><p>La orden y la acreditación se verifican del lado del servidor. En esta etapa PayPal funciona exclusivamente en modo de prueba: no se realizan cobros reales. Mercado Pago todavía no está habilitado para nuevas compras.</p></div>
+        <span className="fq-security-icon"><ShieldCheck size={23}/></span><div><h2>Tu compra, protegida</h2><p>La orden y la acreditación se verifican del lado del servidor. Los pagos se procesan de forma segura mediante PayPal. La acreditación se confirma desde nuestros servidores. Mercado Pago todavía no está habilitado para nuevas compras.</p></div>
       </section>
 
       {busy && <div className="fq-payment-overlay" role="presentation">
