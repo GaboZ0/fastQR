@@ -5927,3 +5927,34 @@ button:disabled {
 .fq-payment-dialog small{display:block;margin-top:12px;color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:850px){.fq-premium-plans{grid-template-columns:1fr 1fr}.fq-plan-card-featured{grid-column:1/-1}.fq-credit-grid{gap:10px}.fq-credit-card{padding-right:12px;padding-left:12px}}
 @media(max-width:620px){.fq-billing-hero{padding-top:48px}.fq-billing-back{top:0}.fq-billing-section{padding:17px 13px;border-radius:17px}.fq-premium-highlight{padding:14px}.fq-premium-copy .fq-billing-features{grid-template-columns:1fr}.fq-premium-plans{grid-template-columns:1fr}.fq-plan-card-featured{grid-column:auto}.fq-plan-card>p{min-height:0}.fq-credit-grid{grid-template-columns:1fr}.fq-credit-card{padding:20px}.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}.fq-billing-section-heading{align-items:flex-start;flex-direction:column}.fq-quantity-control{width:100%;justify-content:space-between}.fq-quantity-control input{width:100px}.fq-billing-trust{gap:8px 13px}.fq-billing-security{padding:16px}.fq-credit-notes{align-items:flex-start;flex-direction:column}.fq-billing-error{align-items:flex-start;flex-direction:column}}
+
+
+/* Payment provider selector — isolated checkout choice */
+.fq-provider-dialog { position: relative; }
+.fq-provider-close {
+  position: absolute; top: 12px; right: 14px; width: 34px; height: 34px;
+  border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
+  color: #475569; font-size: 23px; line-height: 1; cursor: pointer;
+}
+.fq-provider-options { display: grid; gap: 12px; margin: 22px 0 14px; text-align: left; }
+.fq-provider-option {
+  display: grid; grid-template-columns: 46px minmax(0,1fr) 20px; align-items: center;
+  gap: 13px; width: 100%; padding: 15px; border: 1px solid #e5e7eb;
+  border-radius: 14px; background: #fff; color: #171717; text-align: left; cursor: pointer;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.fq-provider-option:hover { border-color: #ff7900; box-shadow: 0 5px 18px rgba(249,115,22,.10); transform: translateY(-1px); }
+.fq-provider-option strong, .fq-provider-option small { display: block; }
+.fq-provider-option strong { font-size: 15px; font-weight: 750; }
+.fq-provider-option small { margin-top: 3px; color: #737373; font-size: 12px; line-height: 1.4; }
+.fq-provider-mark {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  font-size: 16px; font-weight: 850;
+}
+.fq-provider-mp { color: #0876d1; background: #e8f3ff; }
+.fq-provider-paypal { color: #063b82; background: #edf4ff; font-style: italic; }
+.fq-provider-note { display: block; color: #737373; font-size: 11px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .fq-provider-option { padding: 12px; grid-template-columns: 40px minmax(0,1fr) 16px; gap: 10px; }
+  .fq-provider-mark { width: 38px; height: 38px; }
+}
