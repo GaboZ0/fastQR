@@ -6385,3 +6385,36 @@ button:disabled {
   width: 100%;
   margin-top: 4px;
 }
+
+
+/* High-contrast account section tabs (Mi cuenta / Seguridad / Configuración). */
+.account-section-nav {
+  background: #1b1f24;
+  border-color: #3b424a;
+}
+.account-section-nav button {
+  color: #e4e8ed !important;
+  background: transparent !important;
+  border: 1px solid transparent;
+  opacity: 1;
+}
+.account-section-nav button svg {
+  color: currentColor;
+  flex: 0 0 auto;
+}
+.account-section-nav button:hover {
+  color: #ffffff !important;
+  background: #2a3037 !important;
+  border-color: #48515b;
+}
+.account-section-nav button.active,
+.account-section-nav button.active:hover {
+  color: #ffffff !important;
+  background: #f97316 !important;
+  border-color: #fb923c;
+  box-shadow: 0 2px 10px rgba(249, 115, 22, 0.2);
+}
+.account-section-nav button:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 2px;
+}
