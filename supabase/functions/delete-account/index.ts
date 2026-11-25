@@ -18,9 +18,13 @@ const json = (req: Request, body: Record<string, unknown>, status = 200) =>
   Response.json(body, { status, headers: { ...cors(req), "Cache-Control": "no-store" } });
 
 async function cancelMercadoPago(db: any, sub: any) {
-  const env = Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase();
-  const token = Deno.env.get("MP_ACCESS_TOKEN");
-  if (env !== "live" || !token) throw new Error("No se pudo verificar la configuración de Mercado Pago; no se eliminó la cuenta.");
+  const production = sub.provider_environment === "production";
+  const test = sub.provider_environment === "test";
+  const env = production ? Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase() : Deno.env.get("MP_TEST_ENVIRONMENT")?.trim().toLowerCase();
+  const token = production ? Deno.env.get("MP_ACCESS_TOKEN") : Deno.env.get("MP_TEST_ACCESS_TOKEN");
+  if ((!production && !test) || (production && env !== "live") || (test && env !== "test") || !token) {
+    throw new Error("No están disponibles las credenciales del entorno de Mercado Pago de esta suscripción; la cuenta no fue eliminada.");
+  }
   if (!sub.provider_subscription_id) throw new Error("Hay una suscripción de Mercado Pago sin identificador; contactá a soporte.");
   const response = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(sub.provider_subscription_id), {
     method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -41,7 +45,10 @@ async function cancelPayPal(db: any, sub: any) {
   const env = Deno.env.get("PAYPAL_ENVIRONMENT") ?? "";
   const live = env === "live";
   const sandbox = env === "sandbox";
-  if (!live && !sandbox) throw new Error("PayPal no está configurado; la cuenta no fue eliminada.");
+  const expectedEnvironment = live ? "production" : sandbox ? "test" : "";
+  if (!expectedEnvironment || sub.provider_environment !== expectedEnvironment) {
+    throw new Error("Las credenciales de PayPal no corresponden al entorno de esta suscripción; la cuenta no fue eliminada.");
+  }
   const clientId = Deno.env.get("PAYPAL_CLIENT_ID"), secret = Deno.env.get("PAYPAL_CLIENT_SECRET");
   if (!clientId || !secret || !sub.provider_subscription_id) throw new Error("No se pudo verificar la suscripción de PayPal; la cuenta no fue eliminada.");
   const api = live ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
@@ -84,12 +91,19 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: subscriptions, error: lookupError } = await admin.from("premium_subscriptions")
-      .select("id,provider,provider_subscription_id,status,provider_environment")
+      .select("id,provider,provider_subscription_id,status,provider_environment,cancel_at_period_end")
       .eq("user_id", user.id)
       .in("status", ["authorized", "active", "past_due", "pending"]);
     if (lookupError) throw new Error("No se pudieron verificar las renovaciones. La cuenta no fue eliminada.");
 
     for (const sub of subscriptions ?? []) {
+      if (sub.cancel_at_period_end) {
+        const { error } = await admin.from("premium_subscriptions").update({
+          status: "cancelled", next_payment_date: null, updated_at: new Date().toISOString(),
+        }).eq("id", sub.id);
+        if (error) throw new Error("No se pudo registrar una cancelación que ya estaba solicitada. La cuenta no fue eliminada.");
+        continue;
+      }
       if (sub.provider === "mercadopago") await cancelMercadoPago(admin, sub);
       else if (sub.provider === "paypal") await cancelPayPal(admin, sub);
       else throw new Error("Existe una suscripción de un proveedor no reconocido. Contactá a soporte; la cuenta no fue eliminada.");
