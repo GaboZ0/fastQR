@@ -69,11 +69,15 @@ export default function BillingPage({ user, notify, onBack }) {
       const destination = isMercadoPago
         ? (data.initPoint || data.checkoutUrl || data.init_point)
         : data.approvalUrl;
-      const valid = typeof destination === "string" && (
-        isMercadoPago
-          ? destination.startsWith("https://www.mercadopago.com/")
-          : (destination.startsWith("https://www.paypal.com/") || destination.startsWith("https://www.sandbox.paypal.com/"))
-      );
+      let valid = false;
+      if (typeof destination === "string") {
+        try {
+          const host = new URL(destination).hostname.toLowerCase();
+          valid = isMercadoPago
+            ? (host === "mercadopago.com" || host.endsWith(".mercadopago.com") || host === "mercadopago.com.ar" || host.endsWith(".mercadopago.com.ar"))
+            : (host === "www.paypal.com" || host === "www.sandbox.paypal.com");
+        } catch { valid = false; }
+      }
       if (!valid) throw new Error(isMercadoPago
         ? "Mercado Pago no devolvió un enlace de pago válido."
         : "PayPal no devolvió un enlace de aprobación válido.");
