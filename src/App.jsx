@@ -461,6 +461,12 @@ function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authUser, setAuthUser] = useState(null);
+  const [rememberedAccounts, setRememberedAccounts] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("fastqr-remembered-accounts") || "[]");
+      return Array.isArray(saved) ? saved.filter((item) => typeof item?.email === "string").slice(0, 8) : [];
+    } catch { return []; }
+  });
   const [authProfile, setAuthProfile] = useState(null);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
@@ -569,6 +575,17 @@ function App() {
   useEffect(() => {
     setProfileName(authProfile?.full_name || authUser?.user_metadata?.full_name || "");
   }, [authProfile, authUser]);
+
+  // Recordamos solo correos en este dispositivo, nunca contraseñas ni tokens.
+  useEffect(() => {
+    if (!authUser?.email) return;
+    const email = authUser.email.trim().toLowerCase();
+    setRememberedAccounts((current) => {
+      const next = [{ email, name: authProfile?.full_name || authUser.user_metadata?.full_name || email }, ...current.filter((item) => item.email.toLowerCase() !== email)].slice(0, 8);
+      try { localStorage.setItem("fastqr-remembered-accounts", JSON.stringify(next)); } catch { /* almacenamiento local opcional */ }
+      return next;
+    });
+  }, [authUser?.id, authUser?.email, authProfile?.full_name]);
 
   const refreshAuthProfile = useCallback(async () => {
     if (!authUser?.id) return;
@@ -1050,6 +1067,26 @@ function App() {
     closeNavigationMenu();
     setSignOutConfirmOpen(true);
   };
+
+  const handleSwitchAccount = async (email = "") => {
+    closeNavigationMenu();
+    setAuthBusy(true);
+    const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+    setAuthBusy(false);
+    if (signOutError) {
+      notify(signOutError.message || "No se pudo cambiar de cuenta.", "error");
+      return;
+    }
+    setAuthProfile(null);
+    setAuthEmail(email);
+    setAuthPassword("");
+    setAuthMode("login");
+    setAuthError("");
+    setAuthMessage("Ingresá con la cuenta que querés utilizar.");
+    setAuthModalOpen(true);
+  };
+
+  const handleAddAccount = () => handleSwitchAccount("");
 
   const handleSignOut = async () => {
     setSignOutConfirmOpen(false);
@@ -1551,6 +1588,14 @@ function App() {
 
     if (!qrCodeRef.current) return undefined;
 
+    if (!authUser) {
+      setGenerated(false);
+      setLoading(false);
+      setQrSuccessVisible(false);
+      setError("");
+      return undefined;
+    }
+
     if (!content.trim()) {
       setGenerated(false);
       setLoading(false);
@@ -1619,6 +1664,7 @@ function App() {
       }
     };
   }, [
+    authUser?.id,
     qrType,
     content,
     color,
@@ -1934,6 +1980,7 @@ function App() {
   };
 
   const downloadQrAs = async (format) => {
+    if (!authUser) { openAuthModal("login"); return; }
     if (!generated || !qrCodeRef.current) return;
 
     let printWindow = null;
@@ -2029,6 +2076,7 @@ function App() {
   };
 
   const downloadQR = () => {
+    if (!authUser) { openAuthModal("login"); return; }
     if (!generated || !qrCodeRef.current) return;
 
     // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
@@ -2346,6 +2394,15 @@ function App() {
 
                 {authUser && (
                   <>
+                    <div className="navigation-panel-divider" />
+                    <span className="navigation-panel-title">Cuentas en este dispositivo</span>
+                    {rememberedAccounts.map((account) => (
+                      <button type="button" key={account.email} className={`navigation-account-item navigation-remembered-account ${account.email.toLowerCase() === authUser.email?.toLowerCase() ? "active" : ""}`} onClick={() => account.email.toLowerCase() !== authUser.email?.toLowerCase() && handleSwitchAccount(account.email)}>
+                        <UserRound size={16} /><span>{account.email}</span>{account.email.toLowerCase() === authUser.email?.toLowerCase() && <small>Activa</small>}
+                      </button>
+                    ))}
+                    <button type="button" className="navigation-account-item navigation-add-account" onClick={handleAddAccount}><Users size={16}/><span>Agregar / cambiar cuenta</span></button>
+                    <div className="navigation-panel-divider" />
                     <button type="button" className={`navigation-account-item ${activePage === "security" ? "active" : ""}`} onClick={() => navigateToPage("security")}><ShieldCheck size={17}/><span>Seguridad</span></button>
                     <button type="button" className={`navigation-account-item ${activePage === "settings" ? "active" : ""}`} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={17}/><span>Configuración</span></button>
                   </>
@@ -3122,7 +3179,14 @@ function App() {
 
               )}
 
-              {!generated && !loading && !qrSuccessVisible && (
+              {!authUser ? (
+                <div className="qr-login-required">
+                  <Lock size={34} />
+                  <strong>Iniciá sesión para crear tu QR</strong>
+                  <span>El generador está disponible también con una cuenta gratuita.</span>
+                  <button type="button" className="auth-submit-button" onClick={() => openAuthModal("login")}>Ingresar o crear cuenta</button>
+                </div>
+              ) : !generated && !loading && !qrSuccessVisible && (
 
                 <div className="empty-preview">
 
@@ -3184,7 +3248,7 @@ function App() {
 
             <h3>
 
-              {loading ? "Un momento..." : generated ? "¡Tu QR está listo!" : "Listo para crear"}
+              {!authUser ? "Acceso gratuito con cuenta" : loading ? "Un momento..." : generated ? "¡Tu QR está listo!" : "Listo para crear"}
 
             </h3>
 
@@ -3194,11 +3258,11 @@ function App() {
 
                 ? "Estamos generando tu código."
 
-                : generated
-
-                  ? "Ya podés personalizarlo o descargarlo."
-
-                  : "Ingresá o modificá el contenido para crear tu QR automáticamente."}
+                : !authUser
+                  ? "Iniciá sesión o registrate gratis para generar y descargar códigos QR."
+                  : generated
+                    ? "Ya podés personalizarlo o descargarlo."
+                    : "Ingresá o modificá el contenido para crear tu QR automáticamente."}
 
             </p>
 
