@@ -4,6 +4,9 @@ create table if not exists public.account_deletion_tombstones (
   deleted_at timestamptz not null default now()
 );
 
+alter table public.account_deletion_tombstones enable row level security;
+revoke all on table public.account_deletion_tombstones from anon, authenticated;
+
 do $$
 declare r record;
 begin
