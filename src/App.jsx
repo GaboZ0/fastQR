@@ -2055,7 +2055,6 @@ function App() {
       return;
     }
     if (path.startsWith("/pagos/mercadopago/")) {
-      const pendingOrder = sessionStorage.getItem("fastqr_pending_mp_payment");
       const pendingSubscription = sessionStorage.getItem("fastqr_pending_mp_subscription");
       sessionStorage.removeItem("fastqr_pending_mp_payment");
       sessionStorage.removeItem("fastqr_pending_mp_subscription");
@@ -2067,7 +2066,7 @@ function App() {
         notify("Mercado Pago dejó el pago pendiente. FastQR actualizará el estado cuando llegue la confirmación.", "info");
       } else {
         notify("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos.", "info");
-        await refreshAuthProfile();
+        refreshAuthProfile().catch(() => {});
       }
       setActivePage(pendingSubscription ? "profile" : "credits");
       clearPaymentUrl();
