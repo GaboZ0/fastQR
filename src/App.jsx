@@ -929,7 +929,7 @@ function App() {
       return;
     }
 
-    const hasPasswordProvider = authUser?.app_metadata?.providers?.includes("email");
+    const hasPasswordProvider = (authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email"));
     if (hasPasswordProvider && !currentPassword) {
       setPasswordError("Ingresá tu contraseña actual para continuar.");
       return;
@@ -966,14 +966,21 @@ function App() {
       setDeleteAccountError("Escribí DELETE exactamente para confirmar.");
       return;
     }
-    if (authUser?.app_metadata?.providers?.includes("email") && !deleteCurrentPassword) {
+    const hasEmailPasswordProvider = authUser?.app_metadata?.providers?.includes("email")
+      || authUser?.identities?.some((identity) => identity.provider === "email");
+    if (!hasEmailPasswordProvider && authUser?.last_sign_in_at
+      && Date.now() - new Date(authUser.last_sign_in_at).getTime() > 10 * 60 * 1000) {
+      setDeleteAccountError("Por seguridad, cerrá sesión e ingresá nuevamente con tu proveedor (por ejemplo, Google) antes de eliminar la cuenta.");
+      return;
+    }
+    if ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword) {
       setDeleteAccountError("Ingresá tu contraseña actual para verificar tu identidad.");
       return;
     }
     if (!window.confirm("Esta acción es irreversible. Se eliminarán tus datos personales y contenidos, y se conservarán únicamente registros económicos anonimizados. ¿Continuar?")) return;
     setDeleteAccountBusy(true);
     try {
-      if (authUser?.app_metadata?.providers?.includes("email")) {
+      if ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email"))) {
         const { error: reauthError } = await supabase.auth.signInWithPassword({
           email: authUser.email || "",
           password: deleteCurrentPassword,
@@ -3551,7 +3558,7 @@ function App() {
                   <div className="profile-layout">
                     <section className="profile-panel profile-security-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>Cambiar contraseña</h2><p>Confirmá tu identidad antes de actualizarla.</p></div></div>
-                      {authUser.app_metadata?.providers?.includes("email") ? (
+                      {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? (
                         <form className="profile-form" onSubmit={handleProfilePasswordChange}>
                           <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>
                           <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
@@ -3573,10 +3580,10 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>Eliminar cuenta</h2><p>Acción permanente e irreversible.</p></div></div>
                       <p>Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.</p>
                       <form className="profile-form" onSubmit={handleAccountDelete}>
-                        {authUser.app_metadata?.providers?.includes("email") ? <label>Contraseña actual<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
+                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>Contraseña actual<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
                         <label>Escribí DELETE para confirmar<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
                         {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
-                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || (authUser.app_metadata?.providers?.includes("email") && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
+                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
                       </form>
                     </section>
                   </div>
