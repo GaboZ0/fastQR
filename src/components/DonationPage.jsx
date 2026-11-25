@@ -1,11 +1,114 @@
-import {Heart,ShieldCheck,Sparkles} from "lucide-react";
-export default function DonationPage(){
- return <main className="shortener-page">
-  <section className="shortener-intro"><span className="eyebrow">APOYO VOLUNTARIO</span><h1>Apoyá el proyecto FastQR.</h1><p>Si FastQR te resulta útil y querés ayudar a que siga creciendo, podés colaborar con una donación voluntaria. No necesitás donar para usar el generador QR gratuito.</p></section>
-  <section className="shortener-panel">
-   <div className="shortener-panel-heading"><span className="shortener-icon"><Heart size={22}/></span><div><h2>Una ayuda para seguir mejorando</h2><p>Tu aporte contribuye al mantenimiento, infraestructura y nuevas funciones.</p></div></div>
-   <div className="shortener-empty"><Sparkles size={34}/><h3>Donaciones voluntarias</h3><p>Estamos preparando el medio de pago. La donación será opcional y no habilitará ventajas, planes ni funciones exclusivas.</p><button type="button" className="shortener-primary" disabled>Donaciones próximamente</button></div>
-  </section>
-  <p className="shortener-disclaimer"><ShieldCheck size={14}/> Las donaciones y la compra de créditos serán operaciones separadas. Donar no compra créditos ni modifica los límites del sistema.</p>
- </main>;
+import { useEffect, useMemo, useState } from "react";
+import { Heart, ShieldCheck, Sparkles, CreditCard, Wallet, LoaderCircle, CheckCircle2, AlertCircle } from "lucide-react";
+import { supabase } from "../lib/supabase";
+
+const MIN_AMOUNT = 1000;
+const MAX_AMOUNT = 1000000;
+const money = (value) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
+
+export default function DonationPage() {
+  const [amount, setAmount] = useState("3000");
+  const [email, setEmail] = useState("");
+  const [provider, setProvider] = useState("mercadopago");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [success, setSuccess] = useState(false);
+  const numericAmount = Number(amount);
+  const validAmount = Number.isInteger(numericAmount) && numericAmount >= MIN_AMOUNT && numericAmount <= MAX_AMOUNT;
+  const formattedAmount = useMemo(() => validAmount ? money(numericAmount) : "", [numericAmount, validAmount]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("paypal") !== "return") {
+      const state = params.get("estado");
+      if (state === "recibida" || state === "pendiente") setNotice("Gracias por tu aporte. Estamos esperando la confirmación de Mercado Pago; puede demorar unos instantes.");
+      if (state === "cancelada" || state === "fallida") setNotice("El pago no se completó. Si querés, podés intentarlo nuevamente.");
+      return;
+    }
+    const recordId = params.get("recordId");
+    const paypalOrderId = params.get("token");
+    if (!recordId || !paypalOrderId) {
+      setError("No pudimos identificar la orden de PayPal. Si se realizó un cobro, contactanos para verificarlo.");
+      return;
+    }
+    let active = true;
+    setBusy(true);
+    supabase.functions.invoke("donation-capture-order", { body: { recordId, paypalOrderId } })
+      .then(({ data, error: invokeError }) => {
+        if (!active) return;
+        if (invokeError || !data?.success) throw new Error(data?.error || invokeError?.message || "No se pudo confirmar el pago.");
+        setSuccess(true);
+        setNotice("¡Muchas gracias! PayPal confirmó tu donación a FastQR.");
+      })
+      .catch((e) => { if (active) setError(e.message || "No se pudo confirmar la donación."); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, []);
+
+  const startDonation = async (event) => {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    if (!validAmount) {
+      setError("Elegí un monto entre $1.000 y $1.000.000 ARS.");
+      return;
+    }
+    if (provider === "paypal" && numericAmount < 1500) {
+      setError("Para PayPal, el monto mínimo es $1.500 ARS por la conversión a dólares.");
+      return;
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("Revisá el correo electrónico ingresado.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("donation-create-checkout", {
+        body: { provider, amountArs: numericAmount, email: email.trim() }
+      });
+      if (invokeError || !data?.success || !data?.checkoutUrl) throw new Error(data?.error || invokeError?.message || "No se pudo iniciar el pago.");
+      window.location.assign(data.checkoutUrl);
+    } catch (e) {
+      setError(e.message || "No se pudo iniciar la donación.");
+      setBusy(false);
+    }
+  };
+
+  return <main className="shortener-page donation-page">
+    <section className="shortener-intro">
+      <span className="eyebrow">APOYO VOLUNTARIO</span>
+      <h1>Apoyá el proyecto FastQR.</h1>
+      <p>Si FastQR te resulta útil y querés ayudar a que siga creciendo, podés colaborar con el monto que quieras. Tu aporte es voluntario y no necesitás donar para utilizar el generador gratuito.</p>
+    </section>
+    <section className="shortener-panel donation-panel">
+      <div className="shortener-panel-heading"><span className="shortener-icon"><Heart size={22}/></span><div><h2>Elegí cuánto querés donar</h2><p>Una ayuda para mantener la infraestructura y desarrollar nuevas funciones.</p></div></div>
+      {busy ? <div className="donation-status"><LoaderCircle className="loading-spinner" size={30}/><p>Estamos procesando tu donación…</p></div> : success ? <div className="donation-status donation-success"><CheckCircle2 size={36}/><h3>¡Gracias por apoyar FastQR!</h3><p>{notice}</p></div> : <form className="donation-form" onSubmit={startDonation}>
+        <div className="donation-amount-presets" aria-label="Montos sugeridos">
+          {[1500,3000,5000,10000].map((value) => <button key={value} type="button" className={numericAmount === value ? "active" : ""} onClick={() => setAmount(String(value))}>{money(value)}</button>)}
+        </div>
+        <label className="donation-field">Tu aporte (ARS)
+          <div className="donation-amount-input"><span>$</span><input type="number" min={MIN_AMOUNT} max={MAX_AMOUNT} step="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required/><span>ARS</span></div>
+          <small>Monto libre desde $1.000 hasta $1.000.000.</small>
+        </label>
+        <label className="donation-field">Correo electrónico (opcional)
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="tu@email.com"/>
+          <small>Solo para poder identificar tu aporte si necesitamos ayudarte.</small>
+        </label>
+        <div className="donation-field"><span className="donation-field-title">Elegí el medio de pago</span>
+          <div className="donation-provider-options">
+            <button type="button" className={provider === "mercadopago" ? "selected" : ""} onClick={() => setProvider("mercadopago")} aria-pressed={provider === "mercadopago"}><Wallet size={20}/><span>Mercado Pago</span></button>
+            <button type="button" className={provider === "paypal" ? "selected" : ""} onClick={() => setProvider("paypal")} aria-pressed={provider === "paypal"}><CreditCard size={20}/><span>PayPal</span></button>
+          </div>
+        </div>
+        {provider === "paypal" && <p className="donation-conversion">PayPal procesa el aporte en USD. El sistema convierte el monto elegido usando la cotización MEP disponible al iniciar el pago.</p>}
+        {error && <p className="donation-feedback error" role="alert"><AlertCircle size={16}/>{error}</p>}
+        {notice && <p className="donation-feedback" role="status">{notice}</p>}
+        <button type="submit" className="shortener-primary donation-submit" disabled={!validAmount || busy}><Heart size={17}/> Donar {formattedAmount || ""} con {provider === "paypal" ? "PayPal" : "Mercado Pago"}</button>
+      </form>}
+    </section>
+    <p className="shortener-disclaimer"><ShieldCheck size={14}/> Donación voluntaria de pago único. No compra créditos, no activa Premium y no modifica los límites de FastQR. La confirmación se registra cuando el proveedor acredita el pago.</p>
+    {notice && !success && <p className="donation-feedback" role="status">{notice}</p>}
+    {error && !busy && <p className="donation-feedback error" role="alert">{error}</p>}
+  </main>;
 }
