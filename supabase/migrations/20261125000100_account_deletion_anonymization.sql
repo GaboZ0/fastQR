@@ -27,6 +27,7 @@ alter table public.credit_lots alter column user_id drop not null;
 alter table public.credit_transactions alter column user_id drop not null;
 alter table public.credit_refund_requests alter column user_id drop not null;
 alter table public.premium_payments alter column user_id drop not null;
+alter table public.premium_day_grants alter column actor_user_id drop not null;
 alter table public.premium_subscriptions alter column user_id drop not null;
 
 alter table public.credit_orders add column if not exists deletion_ref uuid references public.account_deletion_tombstones(id) on delete set null;
