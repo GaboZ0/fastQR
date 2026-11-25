@@ -477,6 +477,7 @@ function App() {
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState("");
   const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
+  const [deleteCurrentPassword, setDeleteCurrentPassword] = useState("");
   const [deleteAccountBusy, setDeleteAccountBusy] = useState(false);
   const [deleteAccountError, setDeleteAccountError] = useState("");
 
@@ -965,9 +966,20 @@ function App() {
       setDeleteAccountError("Escribí DELETE exactamente para confirmar.");
       return;
     }
+    if (authUser?.app_metadata?.providers?.includes("email") && !deleteCurrentPassword) {
+      setDeleteAccountError("Ingresá tu contraseña actual para verificar tu identidad.");
+      return;
+    }
     if (!window.confirm("Esta acción es irreversible. Se eliminarán tus datos personales y contenidos, y se conservarán únicamente registros económicos anonimizados. ¿Continuar?")) return;
     setDeleteAccountBusy(true);
     try {
+      if (authUser?.app_metadata?.providers?.includes("email")) {
+        const { error: reauthError } = await supabase.auth.signInWithPassword({
+          email: authUser.email || "",
+          password: deleteCurrentPassword,
+        });
+        if (reauthError) throw new Error("La contraseña actual no es correcta.");
+      }
       const { data, error } = await supabase.functions.invoke("delete-account", {
         body: { confirmation: "DELETE" }
       });
@@ -977,6 +989,7 @@ function App() {
       setAuthUser(null);
       setAuthProfile(null);
       setDeleteConfirmationText("");
+      setDeleteCurrentPassword("");
       setDeleteAccountError("");
       setActivePage("home");
       notify("Tu cuenta fue eliminada correctamente.", "success");
@@ -3560,9 +3573,10 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>Eliminar cuenta</h2><p>Acción permanente e irreversible.</p></div></div>
                       <p>Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.</p>
                       <form className="profile-form" onSubmit={handleAccountDelete}>
+                        {authUser.app_metadata?.providers?.includes("email") ? <label>Contraseña actual<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
                         <label>Escribí DELETE para confirmar<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
                         {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
-                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE"}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
+                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || (authUser.app_metadata?.providers?.includes("email") && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
                       </form>
                     </section>
                   </div>
