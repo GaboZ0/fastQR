@@ -44,7 +44,7 @@ async function cancelMercadoPago(db: any, sub: any) {
 async function cancelPayPal(db: any, sub: any) {
   const env = Deno.env.get("PAYPAL_ENVIRONMENT") ?? "";
   const live = sub.provider_environment === "production" && env === "live";
-  const sandbox = sub.provider_environment === "test" && env === "sandbox";
+  const sandbox = sub.provider_environment === "test" && (env === "sandbox" || Boolean(Deno.env.get("PAYPAL_TEST_CLIENT_ID") && Deno.env.get("PAYPAL_TEST_CLIENT_SECRET")));
   const testClientId = Deno.env.get("PAYPAL_TEST_CLIENT_ID");
   const testSecret = Deno.env.get("PAYPAL_TEST_CLIENT_SECRET");
   const clientId = live ? Deno.env.get("PAYPAL_CLIENT_ID") : sandbox ? (testClientId || Deno.env.get("PAYPAL_CLIENT_ID")) : undefined;
@@ -95,7 +95,7 @@ Deno.serve(async (req: Request) => {
     const { data: subscriptions, error: lookupError } = await admin.from("premium_subscriptions")
       .select("id,provider,provider_subscription_id,status,provider_environment,cancel_at_period_end")
       .eq("user_id", user.id)
-      .in("status", ["authorized", "active", "past_due", "pending"]);
+      .in("status", ["authorized", "active", "past_due", "pending", "paused"]);
     if (lookupError) throw new Error("No se pudieron verificar las renovaciones. La cuenta no fue eliminada.");
 
     for (const sub of subscriptions ?? []) {
