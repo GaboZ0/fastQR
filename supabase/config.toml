@@ -514,29 +514,25 @@ verify_jwt = true
 entrypoint = "./functions/paypal-cancel-subscription/index.ts"
 
 
-[functions.mp-create-payment]
-verify_jwt = true
-entrypoint = "./functions/mp-create-payment/index.ts"
 
-[functions.mp-create-subscription]
-verify_jwt = true
-entrypoint = "./functions/mp-create-subscription/index.ts"
-
-[functions.mp-webhook]
-verify_jwt = false
-entrypoint = "./functions/mp-webhook/index.ts"
 
 
 [functions.mp-test-webhook]
 verify_jwt = false
 entrypoint = "./functions/mp-test-webhook/index.ts"
 
-
-[functions.mp-reconcile-subscriptions]
-verify_jwt = false
-entrypoint = "./functions/mp-reconcile-subscriptions/index.ts"
-
-
-[functions.mp-cancel-subscription]
+[functions.mp-test-create-payment]
 verify_jwt = true
-entrypoint = "./functions/mp-cancel-subscription/index.ts"
+entrypoint = "./functions/mp-test-create-payment/index.ts"
+
+[functions.mp-test-create-subscription]
+verify_jwt = true
+entrypoint = "./functions/mp-test-create-subscription/index.ts"
+
+[functions.mp-test-reconcile-subscriptions]
+verify_jwt = false
+entrypoint = "./functions/mp-test-reconcile-subscriptions/index.ts"
+
+[functions.mp-test-cancel-subscription]
+verify_jwt = true
+entrypoint = "./functions/mp-test-cancel-subscription/index.ts"

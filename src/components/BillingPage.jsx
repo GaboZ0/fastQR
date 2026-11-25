@@ -46,7 +46,7 @@ export default function BillingPage({ user, notify, onBack }) {
     const isSubscription = action.kind === "subscription";
     const isMercadoPago = provider === "mercadopago";
     const key = isMercadoPago
-      ? (isSubscription ? "mp-create-subscription" : "mp-create-payment")
+      ? (isSubscription ? "mp-test-create-subscription" : "mp-test-create-payment")
       : (isSubscription ? "paypal-create-subscription" : "paypal-create-order");
     const body = isSubscription
       ? {}
