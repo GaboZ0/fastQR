@@ -16,7 +16,20 @@ Deno.serve(async(req:Request)=>{
   const {user,db}=await auth(req),access=await token(),origin=siteOrigin(req);
   const {data:existing,error:existingError}=await db.from("premium_subscriptions").select("id,provider_subscription_id,status").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment",providerEnvironment).in("status",["pending","authorized","active","past_due","paused"]).limit(1).maybeSingle();
   if(existingError)throw Error("SUBSCRIPTION_RECORD_FAILED");
-  if(existing?.provider_subscription_id)return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
+  if(existing?.provider_subscription_id){
+   if(existing.status==="pending"){
+    const current=await paypal(access,"/v1/billing/subscriptions/"+encodeURIComponent(existing.provider_subscription_id));
+    const approval=Array.isArray(current.links)?current.links.find((x:{rel?:string})=>x.rel==="approve")?.href:null;
+    if(current.status==="APPROVAL_PENDING"&&typeof approval==="string"&&approval.startsWith(PAYPAL_LIVE?"https://www.paypal.com/":"https://www.sandbox.paypal.com/")){
+     return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status,approvalUrl:approval,planCode:"premium_monthly",amountUsd:3,currency:"USD"});
+    }
+    if(current.status==="ACTIVE"||current.status==="APPROVED"){
+     await db.from("premium_subscriptions").update({status:"active",updated_at:new Date().toISOString()}).eq("id",existing.id).eq("user_id",user.id);
+     return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:"active"});
+    }
+   }
+   return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
+  }
   let {data:catalog,error:catalogError}=await db.from("paypal_catalog").select("product_id,monthly_plan_id").eq("environment",metadataEnvironment).maybeSingle();
   if(catalogError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(!catalog){
