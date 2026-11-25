@@ -65,9 +65,11 @@ begin
   update public.donation_orders set user_id=null, deletion_ref=v_deletion_ref,
     donor_email=null, donor_message=null, metadata='{}'::jsonb where user_id=p_user_id;
 
-  update public.admin_audit_logs set actor_user_id=null where actor_user_id=p_user_id;
+  update public.admin_audit_logs set actor_user_id=null, details='{}'::jsonb where actor_user_id=p_user_id;
   update public.admin_audit_logs set target_user_id=null, details='{}'::jsonb where target_user_id=p_user_id;
   update public.premium_day_grants set actor_user_id=null where actor_user_id=p_user_id;
+  delete from public.premium_day_grants where target_user_id=p_user_id;
+  update public.credit_refund_requests set reviewed_by=null where reviewed_by=p_user_id;
 
   delete from public.dynamic_qrs where user_id=p_user_id;
   delete from public.short_links where user_id=p_user_id;
