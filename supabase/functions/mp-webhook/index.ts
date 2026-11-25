@@ -168,6 +168,38 @@ async function processCheckoutPayment(
     return jsonResponse({ success: true, credited: true, result: creditResult, payment_type: "credits" });
   }
 
+  const { data: donation, error: donationLookupError } = await ctx.supabaseAdmin
+    .from("donation_orders")
+    .select("id, provider, provider_environment, amount_ars, currency, status")
+    .eq("id", paymentRecordId)
+    .maybeSingle();
+
+  if (donationLookupError) {
+    console.error("Error buscando donación:", donationLookupError);
+    return jsonResponse({ success: false, error: "No se pudo verificar la donación." }, 500);
+  }
+  if (donation) {
+    const amountMatches = Math.abs(Number(mpPayment.transaction_amount) - Number(donation.amount_ars)) < 0.01;
+    if (donation.provider !== "mercadopago" || donation.provider_environment !== getProviderEnvironment() ||
+        donation.currency !== "ARS" || mpPayment.currency_id !== "ARS" || !amountMatches) {
+      console.error("Los datos del pago no coinciden con la donación.");
+      return jsonResponse({ success: false, error: "Los datos del pago no coinciden." }, 400);
+    }
+    if (typeof mpPayment.date_approved !== "string" || Number.isNaN(Date.parse(mpPayment.date_approved))) {
+      return jsonResponse({ success: false, error: "Mercado Pago no devolvió una fecha válida." }, 409);
+    }
+    const { error: donationUpdateError } = await ctx.supabaseAdmin
+      .from("donation_orders")
+      .update({ status: "approved", provider_payment_id: String(mpPayment.id), approved_at: mpPayment.date_approved, updated_at: new Date().toISOString() })
+      .eq("id", donation.id)
+      .eq("status", "pending");
+    if (donationUpdateError) {
+      console.error("No se pudo confirmar la donación:", donationUpdateError);
+      return jsonResponse({ success: false, error: "No se pudo registrar la donación aprobada." }, 500);
+    }
+    return jsonResponse({ success: true, donation: true, payment_type: "donation" });
+  }
+
   const { data: paymentRecord, error: lookupError } =
     await ctx.supabaseAdmin
       .from("premium_payments")
