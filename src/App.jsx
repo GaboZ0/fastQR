@@ -928,18 +928,23 @@ function App() {
       return;
     }
 
-    if (!currentPassword) {
+    const hasPasswordProvider = authUser?.app_metadata?.providers?.includes("email");
+    if (hasPasswordProvider && !currentPassword) {
       setPasswordError("Ingresá tu contraseña actual para continuar.");
       return;
     }
 
     setPasswordSaving(true);
     try {
-      const { error: reauthError } = await supabase.auth.signInWithPassword({
-        email: authUser?.email || "",
-        password: currentPassword,
-      });
-      if (reauthError) throw new Error("La contraseña actual no es correcta.");
+      if (hasPasswordProvider) {
+        const { error: reauthError } = await supabase.auth.signInWithPassword({
+          email: authUser?.email || "",
+          password: currentPassword,
+        });
+        if (reauthError) throw new Error("La contraseña actual no es correcta.");
+      } else {
+        throw new Error("Tu cuenta utiliza Google u otro proveedor. Solicitá un enlace de recuperación desde el acceso de FastQR para establecer una contraseña.");
+      }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
       setCurrentPassword("");
@@ -2303,6 +2308,12 @@ function App() {
                   <span>{authUser ? "Mi cuenta" : "Ingresar"}</span>
                 </button>
 
+                {authUser && (
+                  <>
+                    <button type="button" className={`navigation-account-item ${activePage === "security" ? "active" : ""}`} onClick={() => navigateToPage("security")}><ShieldCheck size={17}/><span>Seguridad</span></button>
+                    <button type="button" className={`navigation-account-item ${activePage === "settings" ? "active" : ""}`} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={17}/><span>Configuración</span></button>
+                  </>
+                )}
                 <div className="navigation-panel-divider" />
                 <span className="navigation-panel-title">Herramientas</span>
 
@@ -3512,7 +3523,7 @@ function App() {
                     <section className="profile-panel profile-security-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>Cambiar contraseña</h2><p>Confirmá tu identidad antes de actualizarla.</p></div></div>
                       <form className="profile-form" onSubmit={handleProfilePasswordChange}>
-                        {authUser.app_metadata?.providers?.includes("password") && <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>}
+                        {authUser.app_metadata?.providers?.includes("email") && <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>}
                         <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
                         <label>Confirmar nueva contraseña<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
                         {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
