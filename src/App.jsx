@@ -2277,9 +2277,9 @@ function App() {
             <QrCode size={19} aria-hidden="true" />
             <span>Generador de QR</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-label="Generador de QR automático">
+          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-label="QR dinámico" title="QR dinámico">
             <Zap size={19} aria-hidden="true" />
-            <span>Generador de QR automático</span>
+            <span>QR dinámico</span>
           </button>
           <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label="Acortador de enlaces">
             <Link size={19} aria-hidden="true" />
