@@ -47,7 +47,7 @@ create or replace function public.prevent_credit_transaction_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $ledger$
 begin
   if auth.role() = 'service_role'
      and old.user_id is not null
@@ -59,7 +59,7 @@ begin
   end if;
   raise exception 'CREDIT_LEDGER_IS_IMMUTABLE: insert a compensating transaction instead';
 end;
-$;
+$ledger$;
 
 create or replace function public.delete_account_and_anonymize(p_user_id uuid)
 returns uuid
