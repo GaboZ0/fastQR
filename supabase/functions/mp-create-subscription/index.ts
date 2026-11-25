@@ -86,8 +86,8 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(15000),
       });
       const current = await currentResponse.json().catch(() => ({}));
-      if (currentResponse.ok && current.status === "pending" && typeof (current.sandbox_init_point || current.init_point) === "string") {
-        return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, initPoint: current.sandbox_init_point || current.init_point });
+      if (currentResponse.ok && current.status === "pending" && typeof current.sandbox_init_point === "string") {
+        return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, initPoint: current.sandbox_init_point });
       }
       if (currentResponse.ok && ["authorized", "active"].includes(String(current.status))) {
         return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, status: current.status });
@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
       .update({ provider_subscription_id: preapproval.id }).eq("id", row.id);
     if (updateError) throw new Error("SUBSCRIPTION_RECORD_FAILED");
 
-    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.sandbox_init_point || preapproval.init_point, amountArs, currency: "ARS" });
+    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.sandbox_init_point, amountArs, currency: "ARS" });
   } catch (error) {
     return fail(req, error);
   }
