@@ -2,10 +2,11 @@ import { withSupabase } from "npm:@supabase/server@1";
 
 const MP_API = "https://api.mercadopago.com";
 
-function getProviderEnvironment(): "test" | "production" {
-  const environment = Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase();
-  if (environment === "test" || environment === "production") return environment;
-  throw new Error("MP_ENVIRONMENT debe configurarse explícitamente como test o production.");
+function getProviderEnvironment(): "test" {
+  if (Deno.env.get("MP_TEST_ENVIRONMENT")?.trim().toLowerCase() !== "test") {
+    throw new Error("MP_TEST_ENVIRONMENT debe configurarse como test.");
+  }
+  return "test";
 }
 
 type JsonRecord = Record<string, any>;
@@ -567,8 +568,8 @@ export default {
         return jsonResponse({ success: false, error: "Método no permitido." }, 405);
       }
 
-      const webhookSecret = Deno.env.get("MP_WEBHOOK_SECRET");
-      const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
+      const webhookSecret = Deno.env.get("MP_TEST_WEBHOOK_SECRET");
+      const accessToken = Deno.env.get("MP_TEST_ACCESS_TOKEN");
       if (!webhookSecret || !accessToken) {
         console.error("Faltan secretos de Mercado Pago.");
         return jsonResponse({ success: false, error: "Servicio no configurado." }, 500);
@@ -580,6 +581,17 @@ export default {
         body = await req.json();
       } catch {
         body = {};
+      }
+
+      if (body?.live_mode === true) {
+        console.warn("Se ignoró una notificación productiva recibida en el endpoint TEST.", {
+          type: body?.type ?? body?.topic ?? null,
+        });
+        return jsonResponse({
+          success: true,
+          ignored: true,
+          message: "Evento productivo ignorado por el entorno de pruebas.",
+        });
       }
 
       const { dataId, type } = getNotification(url, body);
