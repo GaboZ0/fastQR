@@ -4,7 +4,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const MP_API = "https://api.mercadopago.com";
-const MP_ENV = Deno.env.get("MP_ENVIRONMENT") ?? "";
+const MP_TEST_ENV = Deno.env.get("MP_TEST_ENVIRONMENT") ?? "";
 
 const cors = (req: Request): HeadersInit => {
   const origin = req.headers.get("origin") ?? "";
@@ -66,8 +66,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors(req) });
   if (req.method !== "POST") return json(req, { success: false, error: "Método no permitido." }, 405);
   try {
-    if (MP_ENV !== "test") throw new Error("MP_TEST_ONLY");
-    const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
+    if (MP_TEST_ENV !== "test") throw new Error("MP_TEST_ONLY");
+    const accessToken = Deno.env.get("MP_TEST_ACCESS_TOKEN");
     if (!accessToken) throw new Error("MP_NOT_CONFIGURED");
     const { user, admin } = await authenticate(req);
     if (!user.email) throw new Error("PAYER_EMAIL_REQUIRED");
