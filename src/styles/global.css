@@ -6155,3 +6155,105 @@ button:disabled {
   .profile-plan-card strong { font-size: 1.05rem; }
   .profile-subscription-cancel, .profile-plan-manage-secondary { width: 100%; }
 }
+
+
+/* FIX MENU MOVIL: capa opaca y apilamiento por encima del contenido */
+.header {
+  isolation: isolate;
+  z-index: 1000;
+}
+.navigation-menu-wrap {
+  position: relative;
+  z-index: 1001;
+}
+.navigation-panel {
+  z-index: 1002;
+  isolation: isolate;
+  color: var(--text);
+  background: var(--surface, #fff);
+  opacity: 1;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.navigation-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface, #fff);
+}
+.navigation-panel > * {
+  position: relative;
+}
+@media (max-width: 700px) {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+  }
+  .navigation-menu-wrap {
+    z-index: 1001;
+  }
+  .navigation-panel {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    width: min(290px, calc(100vw - 24px));
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface, #fff);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .28);
+  }
+}
+
+
+/* Account area: independent destinations with responsive section navigation. */
+.account-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0.35rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+}
+.account-section-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-secondary, #64748b);
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-section-nav button.active {
+  color: var(--text, #171717);
+  background: var(--surface-elevated, #f1f5f9);
+}
+.profile-danger-zone {
+  border-color: color-mix(in srgb, #dc2626 28%, var(--border, #e5e7eb));
+}
+.profile-danger-zone > p {
+  color: var(--text-secondary, #64748b);
+  line-height: 1.65;
+}
+.profile-danger-zone .profile-danger-button {
+  width: fit-content;
+  background: #b91c1c;
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .account-section-nav { display: grid; grid-template-columns: 1fr; }
+  .account-section-nav button { justify-content: flex-start; width: 100%; }
+  .profile-danger-zone .profile-danger-button { width: 100%; justify-content: center; }
+}
