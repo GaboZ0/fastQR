@@ -525,3 +525,8 @@ entrypoint = "./functions/mp-create-subscription/index.ts"
 [functions.mp-webhook]
 verify_jwt = false
 entrypoint = "./functions/mp-webhook/index.ts"
+
+
+[functions.mp-test-webhook]
+verify_jwt = false
+entrypoint = "./functions/mp-test-webhook/index.ts"
