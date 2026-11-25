@@ -988,6 +988,22 @@ function App() {
     }
   };
 
+  const handlePasswordRecoveryForOAuth = async () => {
+    if (!authUser?.email) return;
+    setPasswordError("");
+    setPasswordNotice("");
+    setPasswordSaving(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(authUser.email, { redirectTo: window.location.origin });
+      if (error) throw error;
+      setPasswordNotice("Te enviamos un enlace para establecer una contraseña. Revisá tu correo y la carpeta de spam.");
+    } catch (error) {
+      setPasswordError(error.message || "No se pudo enviar el enlace de recuperación.");
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setAuthError("");
     setAuthMessage("");
@@ -3522,15 +3538,23 @@ function App() {
                   <div className="profile-layout">
                     <section className="profile-panel profile-security-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>Cambiar contraseña</h2><p>Confirmá tu identidad antes de actualizarla.</p></div></div>
-                      <form className="profile-form" onSubmit={handleProfilePasswordChange}>
-                        {authUser.app_metadata?.providers?.includes("email") && <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>}
-                        <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
-                        <label>Confirmar nueva contraseña<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
-                        {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
-                        {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
-                        <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : "Cambiar contraseña"}</button>
-                        {!authUser.app_metadata?.providers?.includes("password") && <p className="profile-muted-note">Tu cuenta utiliza un proveedor externo. Para establecer una contraseña, solicitá un enlace de recuperación desde el acceso de FastQR.</p>}
-                      </form>
+                      {authUser.app_metadata?.providers?.includes("email") ? (
+                        <form className="profile-form" onSubmit={handleProfilePasswordChange}>
+                          <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>
+                          <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
+                          <label>Confirmar nueva contraseña<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
+                          {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
+                          {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
+                          <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : "Cambiar contraseña"}</button>
+                        </form>
+                      ) : (
+                        <div className="profile-form">
+                          <p className="profile-muted-note">Tu cuenta utiliza un proveedor externo. Podés establecer una contraseña mediante un enlace seguro enviado a tu correo.</p>
+                          {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
+                          {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
+                          <button type="button" className="profile-secondary-button" onClick={handlePasswordRecoveryForOAuth} disabled={passwordSaving}>{passwordSaving ? "Enviando…" : "Enviar enlace para establecer contraseña"}</button>
+                        </div>
+                      )}
                     </section>
                     <section className="profile-panel profile-danger-zone">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>Eliminar cuenta</h2><p>Acción permanente e irreversible.</p></div></div>
