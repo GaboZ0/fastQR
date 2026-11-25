@@ -2431,8 +2431,6 @@ function App() {
       {activePage === "home" ? (
       <main className="main">
 
-        {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
-
         <section className="workspace">
 
           <div className="editor">
@@ -3313,7 +3311,9 @@ function App() {
           {activePage === "donate" && <DonationPage />}
 
           {activePage === "dynamic-qr" && (
-            <DynamicQrPage
+            <>
+              {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              <DynamicQrPage
               notify={notify}
               user={authUser}
               onRequireAuth={() => openAuthModal("login")}
@@ -3324,7 +3324,8 @@ function App() {
                 setError("");
                 navigateToPage("home");
               }}
-            />
+              />
+            </>
           )}
 
           {activePage === "credits-admin" && (
@@ -3344,7 +3345,9 @@ function App() {
           )}
 
           {activePage === "shortener" && (
-            <ShortenerPage
+            <>
+              {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              <ShortenerPage
               notify={notify}
               user={authUser}
               onRequireAuth={() => openAuthModal("login")}
@@ -3355,7 +3358,8 @@ function App() {
                 setError("");
                 navigateToPage("home");
               }}
-            />
+              />
+            </>
           )}
 
           {activePage === "profile" && (
