@@ -584,6 +584,14 @@ export default {
       }
 
       const { dataId, type } = getNotification(url, body);
+
+      if (body?.live_mode === true) {
+        return jsonResponse({
+          success: true,
+          ignored: true,
+          message: "Evento productivo ignorado por el webhook de pruebas.",
+        });
+      }
       const supportedTypes = new Set([
         "payment",
         "subscription_preapproval",
