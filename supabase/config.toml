@@ -530,3 +530,13 @@ entrypoint = "./functions/mp-webhook/index.ts"
 [functions.mp-test-webhook]
 verify_jwt = false
 entrypoint = "./functions/mp-test-webhook/index.ts"
+
+
+[functions.mp-reconcile-subscriptions]
+verify_jwt = false
+entrypoint = "./functions/mp-reconcile-subscriptions/index.ts"
+
+
+[functions.mp-cancel-subscription]
+verify_jwt = true
+entrypoint = "./functions/mp-cancel-subscription/index.ts"
