@@ -476,6 +476,10 @@ function App() {
   const [premiumSubscriptionBusy, setPremiumSubscriptionBusy] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [deleteConfirmationText, setDeleteConfirmationText] = useState("");
+  const [deleteAccountBusy, setDeleteAccountBusy] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState("");
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -946,6 +950,36 @@ function App() {
       setPasswordError(error.message || "No se pudo cambiar la contraseña. Volvé a iniciar sesión e intentá nuevamente.");
     } finally {
       setPasswordSaving(false);
+    }
+  };
+
+  const handleAccountDelete = async (event) => {
+    event.preventDefault();
+    setDeleteAccountError("");
+    if (deleteConfirmationText !== "DELETE") {
+      setDeleteAccountError("Escribí DELETE exactamente para confirmar.");
+      return;
+    }
+    if (!window.confirm("Esta acción es irreversible. Se eliminarán tus datos personales y contenidos, y se conservarán únicamente registros económicos anonimizados. ¿Continuar?")) return;
+    setDeleteAccountBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-account", {
+        body: { confirmation: "DELETE" }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo eliminar la cuenta.");
+      await supabase.auth.signOut({ scope: "global" });
+      setAuthUser(null);
+      setAuthProfile(null);
+      setDeleteConfirmationText("");
+      setDeleteAccountError("");
+      setActivePage("home");
+      notify("Tu cuenta fue eliminada correctamente.", "success");
+    } catch (error) {
+      console.error("Error al eliminar la cuenta:", error);
+      setDeleteAccountError(error?.message || "No se pudo eliminar la cuenta. Iniciá sesión nuevamente e intentá otra vez.");
+    } finally {
+      setDeleteAccountBusy(false);
     }
   };
 
@@ -3423,142 +3457,100 @@ function App() {
             </>
           )}
 
-          {activePage === "profile" && (
+          {["profile", "security", "settings"].includes(activePage) && (
             authUser ? (
               <section className="profile-page">
                 <div className="profile-page-heading">
                   <span className="eyebrow">TU CUENTA FASTQR</span>
-                  <h1>Mi cuenta</h1>
-                  <p>Administrá tus datos personales, tu plan, la seguridad y tus preferencias.</p>
+                  <h1>{activePage === "profile" ? "Mi cuenta" : activePage === "security" ? "Seguridad" : "Configuración"}</h1>
+                  <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve FastQR en tus dispositivos."}</p>
                 </div>
+                <nav className="account-section-nav" aria-label="Secciones de cuenta">
+                  <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> Mi cuenta</button>
+                  <button type="button" className={activePage === "security" ? "active" : ""} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> Seguridad</button>
+                  <button type="button" className={activePage === "settings" ? "active" : ""} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> Configuración</button>
+                </nav>
 
-                <div className="profile-layout">
-                  <section className="profile-panel">
-                    <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><UserRound size={20} /></div>
-                      <div><h2>Información personal</h2><p>Estos datos identifican tu cuenta en FastQR.</p></div>
-                    </div>
-                    <form className="profile-form" onSubmit={handleProfileSave}>
-                      <label>Nombre visible
-                        <input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre" />
-                      </label>
-                      <label>Correo electrónico
-                        <input value={authUser.email || ""} readOnly disabled />
-                        <small>El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.</small>
-                      </label>
-                      {profileError && <p className="profile-feedback error" role="alert">{profileError}</p>}
-                      {profileNotice && <p className="profile-feedback success" role="status">{profileNotice}</p>}
-                      <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>
-                        {profileSaving ? <><LoaderCircle size={17} className="loading-spinner" /> Guardando...</> : "Guardar cambios"}
-                      </button>
-                    </form>
-                  </section>
-
-                  <section className="profile-panel">
-                    <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><Heart size={20} /></div>
-                      <div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div>
-                    </div>
-                    <div className={`profile-plan-card ${authProfile?.role === "ceo" ? "plan-ceo" : authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
-                      <div>
-                        <span className="profile-plan-caption">PLAN ACTUAL</span>
-                        <strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong>
-                        <span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span>
+                {activePage === "profile" && (
+                  <div className="profile-layout">
+                    <section className="profile-panel">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>Información personal</h2><p>Estos datos identifican tu cuenta en FastQR.</p></div></div>
+                      <form className="profile-form" onSubmit={handleProfileSave}>
+                        <label>Nombre visible<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre"/></label>
+                        <label>Correo electrónico<input value={authUser.email || ""} readOnly disabled/><small>El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.</small></label>
+                        {profileError && <p className="profile-feedback error" role="alert">{profileError}</p>}
+                        {profileNotice && <p className="profile-feedback success" role="status">{profileNotice}</p>}
+                        <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>{profileSaving ? "Guardando..." : "Guardar cambios"}</button>
+                      </form>
+                    </section>
+                    <section className="profile-panel">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div></div>
+                      <div className={`profile-plan-card ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
+                        <div><span className="profile-plan-caption">PLAN ACTUAL</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span></div>
+                        <span className="profile-plan-pill">{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                       </div>
-                      <span className={`profile-plan-pill ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
-                    </div>
-                    <p className="profile-muted-note">{isPremiumActive ? "Tu plan Premium está habilitado. Desde aquí podés consultar y administrar la renovación." : "Pasate a Premium para desbloquear más herramientas y opciones de personalización."}</p>
-                    {isPremiumActive ? (
-                      <div className="profile-subscription-management">
-                        {premiumSubscriptionLoading ? <p className="profile-subscription-status">Consultando tu suscripción…</p> : premiumSubscription ? (
-                          <>
-                            <div className="profile-subscription-meta">
-                              <span>Proveedor</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong>
-                              <span>Estado</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled", "canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong>
-                              {premiumSubscription.current_period_end && <><span>Acceso hasta</span><strong>{new Date(premiumSubscription.current_period_end).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong></>}
-                            </div>
-                            {premiumSubscription.cancel_at_period_end || ["cancelled", "canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? (
-                              <p className="profile-subscription-status is-cancelled">La renovación automática está cancelada. No se generarán nuevos cobros.</p>
-                            ) : (
-                              <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>
-                                {premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}
-                              </button>
-                            )}
-                          </>
-                        ) : <p className="profile-subscription-status">No encontramos una suscripción recurrente vinculada. Si compraste Premium por un pago único, no necesitás cancelar ninguna renovación.</p>}
-                        <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>Ver planes y pagos</button>
+                      {isPremiumActive ? (
+                        <div className="profile-subscription-management">
+                          {premiumSubscriptionLoading ? <p className="profile-subscription-status">Consultando tu suscripción…</p> : premiumSubscription ? <>
+                            <div className="profile-subscription-meta"><span>Proveedor</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong><span>Estado</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong></div>
+                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">La renovación automática está cancelada.</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}</button>}
+                          </> : <p className="profile-subscription-status">No encontramos una suscripción recurrente vinculada.</p>}
+                          <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>Ver planes y pagos</button>
+                        </div>
+                      ) : <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>Conocer Premium</button>}
+                    </section>
+                    <section className="profile-panel profile-session-panel">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><ShieldCheck size={20}/></div><div><h2>Sesión</h2><p>Controlá el acceso a tu cuenta en este dispositivo.</p></div></div>
+                      <div className="profile-detail-row"><span>Cuenta</span><strong>{authUser.email}</strong></div>
+                      <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}><LogOut size={16}/> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}</button>
+                    </section>
+                  </div>
+                )}
+
+                {activePage === "security" && (
+                  <div className="profile-layout">
+                    <section className="profile-panel profile-security-panel">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>Cambiar contraseña</h2><p>Confirmá tu identidad antes de actualizarla.</p></div></div>
+                      <form className="profile-form" onSubmit={handleProfilePasswordChange}>
+                        {authUser.app_metadata?.providers?.includes("password") && <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>}
+                        <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
+                        <label>Confirmar nueva contraseña<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
+                        {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
+                        {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
+                        <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : "Cambiar contraseña"}</button>
+                        {!authUser.app_metadata?.providers?.includes("password") && <p className="profile-muted-note">Tu cuenta utiliza un proveedor externo. Para establecer una contraseña, solicitá un enlace de recuperación desde el acceso de FastQR.</p>}
+                      </form>
+                    </section>
+                    <section className="profile-panel profile-danger-zone">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>Eliminar cuenta</h2><p>Acción permanente e irreversible.</p></div></div>
+                      <p>Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.</p>
+                      <form className="profile-form" onSubmit={handleAccountDelete}>
+                        <label>Escribí DELETE para confirmar<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
+                        {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
+                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE"}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
+                      </form>
+                    </section>
+                  </div>
+                )}
+
+                {activePage === "settings" && (
+                  <div className="profile-layout">
+                    <section className="profile-panel profile-preferences-panel">
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>Apariencia</h2><p>Elegí cómo querés visualizar FastQR.</p></div></div>
+                      <div className="profile-preference-block"><div className="profile-preference-copy"><strong>Tema visual</strong><span>Automático según tu dispositivo, claro u oscuro.</span></div>
+                        <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
+                          <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo"><Monitor size={17}/><span>Auto</span></button>
+                          <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro"><Sun size={17}/><span>Claro</span></button>
+                          <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro"><Moon size={17}/><span>Oscuro</span></button>
+                        </div>
                       </div>
-                    ) : <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>Conocer Premium</button>}
-
-
-                  </section>
-
-                  <section className="profile-panel profile-security-panel">
-                    <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><Lock size={20} /></div>
-                      <div><h2>Seguridad</h2><p>Actualizá la contraseña de acceso a tu cuenta.</p></div>
-                    </div>
-                    <form className="profile-form" onSubmit={handleProfilePasswordChange}>
-                      <label>Contraseña actual
-                        <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual" />
-                      </label>
-                      <label>Nueva contraseña
-                        <input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres" />
-                      </label>
-                      <label>Confirmar nueva contraseña
-                        <input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña" />
-                      </label>
-                      {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
-                      {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
-                      <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>
-                        {passwordSaving ? "Actualizando..." : "Cambiar contraseña"}
-                      </button>
-                    </form>
-                  </section>
-
-                  <section className="profile-panel profile-preferences-panel">
-                    <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><SlidersHorizontal size={20} /></div>
-                      <div><h2>Preferencias</h2><p>Personalizá cómo se ve FastQR en tus dispositivos.</p></div>
-                    </div>
-                    <div className="profile-preference-block">
-                      <div className="profile-preference-copy">
-                        <strong>Apariencia</strong>
-                        <span>Elegí entre el tema automático, claro u oscuro.</span>
-                      </div>
-                      <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
-                        <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo">
-                          <Monitor size={17} /><span>Auto</span>
-                        </button>
-                        <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro">
-                          <Sun size={17} /><span>Claro</span>
-                        </button>
-                        <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro">
-                          <Moon size={17} /><span>Oscuro</span>
-                        </button>
-                      </div>
-                    </div>
-                    <p className="profile-muted-note">Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.</p>
-                  </section>
-
-                  <section className="profile-panel profile-session-panel">
-                    <div className="profile-panel-heading">
-                      <div className="profile-panel-icon"><ShieldCheck size={20} /></div>
-                      <div><h2>Sesión</h2><p>Controlá el acceso a tu cuenta en este dispositivo.</p></div>
-                    </div>
-                    <div className="profile-detail-row"><span>Cuenta</span><strong>{authUser.email}</strong></div>
-                    <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}>
-                      <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
-                    </button>
-                  </section>
-                </div>
+                      <p className="profile-muted-note">Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.</p>
+                    </section>
+                  </div>
+                )}
               </section>
             ) : (
-              <section className="profile-page profile-login-required">
-                <UserRound size={38} /><h1>Iniciá sesión para ver tu perfil</h1>
-                <p>Tu información personal y configuración están disponibles al ingresar a tu cuenta.</p>
-                <button type="button" className="generate-button" onClick={() => openAuthModal("login")}>Iniciar sesión</button>
-              </section>
+              <section className="profile-page profile-login-required"><UserRound size={38}/><h1>Iniciá sesión para continuar</h1><p>Tu cuenta y configuración están disponibles al ingresar.</p><button type="button" className="generate-button" onClick={() => openAuthModal("login")}>Iniciar sesión</button></section>
             )
           )}
 
