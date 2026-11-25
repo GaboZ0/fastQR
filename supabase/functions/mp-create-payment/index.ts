@@ -4,7 +4,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const MP_API = "https://api.mercadopago.com";
-const MP_ENV = Deno.env.get("MP_ENVIRONMENT") ?? "";
+const MP_TEST_ENV = Deno.env.get("MP_TEST_ENVIRONMENT") ?? "";
 
 const cors = (req: Request): HeadersInit => {
   const origin = req.headers.get("origin") ?? "";
@@ -84,8 +84,8 @@ Deno.serve(async (req: Request) => {
   try {
     // This endpoint is deliberately sandbox-only. The public checkout remains PayPal-only
     // until the Mercado Pago test flow is validated and explicitly promoted.
-    if (MP_ENV !== "test") throw new Error("MP_TEST_ONLY");
-    const accessToken = Deno.env.get("MP_ACCESS_TOKEN");
+    if (MP_TEST_ENV !== "test") throw new Error("MP_TEST_ONLY");
+    const accessToken = Deno.env.get("MP_TEST_ACCESS_TOKEN");
     if (!accessToken) throw new Error("MP_NOT_CONFIGURED");
     const { user, admin } = await authenticate(req);
     const body = await req.json().catch(() => null);
@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         items: [{ id: recordId, title: description, quantity: 1, currency_id: "ARS", unit_price: amountArs }],
         external_reference: recordId,
-        notification_url: `${SUPABASE_URL}/functions/v1/mp-webhook`,
+        notification_url: `${SUPABASE_URL}/functions/v1/mp-test-webhook`,
         back_urls: {
           success: `${origin}/pagos/mercadopago/resultado`,
           pending: `${origin}/pagos/mercadopago/pendiente`,
