@@ -63,8 +63,22 @@ export default function BillingPage({ user, notify, onBack }) {
     setError("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke(key, { body });
-      if (invokeError || !data?.success) {
-        throw new Error(friendlyError(data?.error || invokeError, "No pudimos iniciar el pago."));
+      if (invokeError) {
+        let detail = invokeError.message || "No pudimos iniciar el pago.";
+        try {
+          const response = invokeError.context;
+          if (response && typeof response.clone === "function") {
+            const payload = await response.clone().json();
+            detail = payload?.error || payload?.message || detail;
+          }
+        } catch { /* Keep the original safe error when the response has no JSON body. */ }
+        throw new Error(friendlyError(detail, "No pudimos iniciar el pago."));
+      }
+      if (!data?.success) throw new Error(friendlyError(data?.error || data?.code, "No pudimos iniciar el pago."));
+      if (isMercadoPago && isSubscription && data.alreadyExists && ["authorized", "active"].includes(String(data.status))) {
+        notify?.("Ya existe una suscripción de prueba activa para esta cuenta. No se inició otro cobro.", "info");
+        setBusy("");
+        return;
       }
       const destination = isMercadoPago
         ? (data.initPoint || data.checkoutUrl || data.init_point)

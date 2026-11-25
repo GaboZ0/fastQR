@@ -5,6 +5,7 @@ const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUB
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const MP_API = "https://api.mercadopago.com";
 const MP_TEST_ENV = Deno.env.get("MP_TEST_ENVIRONMENT") ?? "";
+const MP_TEST_PAYER_EMAIL = Deno.env.get("MP_TEST_PAYER_EMAIL")?.trim() ?? "";
 
 const cors = (req: Request): HeadersInit => {
   const origin = req.headers.get("origin") ?? "";
@@ -50,9 +51,10 @@ function fail(req: Request, error: unknown) {
     ACCOUNT_SUSPENDED: [403, "La cuenta está suspendida."],
     SERVER_CONFIGURATION_ERROR: [500, "Servicio sin configurar."],
     PROFILE_LOOKUP_FAILED: [500, "No se pudo validar la cuenta."],
-    MP_TEST_ONLY: [503, "Las suscripciones de prueba requieren MP_ENVIRONMENT=test."],
+    MP_TEST_ONLY: [503, "Las suscripciones de prueba requieren MP_TEST_ENVIRONMENT=test."],
     MP_NOT_CONFIGURED: [503, "Mercado Pago no está configurado para pruebas."],
-    PAYER_EMAIL_REQUIRED: [400, "No encontramos un correo para asociar la suscripción de prueba."],
+    PAYER_EMAIL_REQUIRED: [400, "Falta MP_TEST_PAYER_EMAIL: configurá el correo de la cuenta Buyer de prueba de Mercado Pago (Argentina)."],
+    MP_PAYER_SITE_MISMATCH: [400, "La cuenta Buyer de prueba pertenece a un sitio distinto del vendedor. Usá el correo de la cuenta Buyer de prueba creada para Argentina (MLA)."],
     RATE_UNAVAILABLE: [503, "No pudimos obtener una cotización actualizada."],
     SUBSCRIPTION_RECORD_FAILED: [500, "No se pudo registrar la suscripción."],
     MP_SUBSCRIPTION_FAILED: [502, "Mercado Pago no pudo crear la suscripción."],
@@ -70,7 +72,7 @@ Deno.serve(async (req: Request) => {
     const accessToken = Deno.env.get("MP_TEST_ACCESS_TOKEN");
     if (!accessToken) throw new Error("MP_NOT_CONFIGURED");
     const { user, admin } = await authenticate(req);
-    if (!user.email) throw new Error("PAYER_EMAIL_REQUIRED");
+    if (!MP_TEST_PAYER_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(MP_TEST_PAYER_EMAIL)) throw new Error("PAYER_EMAIL_REQUIRED");
     const origin = originFor(req);
 
     const { data: existing, error: lookupError } = await admin.from("premium_subscriptions")
@@ -86,8 +88,8 @@ Deno.serve(async (req: Request) => {
         signal: AbortSignal.timeout(15000),
       });
       const current = await currentResponse.json().catch(() => ({}));
-      if (currentResponse.ok && current.status === "pending" && typeof current.sandbox_init_point === "string") {
-        return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, initPoint: current.sandbox_init_point });
+      if (currentResponse.ok && current.status === "pending" && typeof current.init_point === "string") {
+        return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, initPoint: current.init_point });
       }
       if (currentResponse.ok && ["authorized", "active"].includes(String(current.status))) {
         return json(req, { success: true, alreadyExists: true, subscriptionId: existing.provider_subscription_id, status: current.status });
@@ -123,7 +125,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         reason: "FastQR Premium mensual",
         external_reference: row.id,
-        payer_email: user.email,
+        payer_email: MP_TEST_PAYER_EMAIL,
         back_url: `${origin}/pagos/mercadopago/suscripcion/resultado`,
         auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: amountArs, currency_id: "ARS" },
         status: "pending",
@@ -134,13 +136,16 @@ Deno.serve(async (req: Request) => {
     if (!response.ok || typeof preapproval.id !== "string" || typeof preapproval.init_point !== "string") {
       console.error("Mercado Pago preapproval error:", response.status, preapproval?.message);
       await admin.from("premium_subscriptions").update({ status: "cancelled" }).eq("id", row.id);
+      if (response.status === 400 && /payer is associated with a different site/i.test(String(preapproval?.message ?? ""))) {
+        throw new Error("MP_PAYER_SITE_MISMATCH");
+      }
       throw new Error("MP_SUBSCRIPTION_FAILED");
     }
     const { error: updateError } = await admin.from("premium_subscriptions")
       .update({ provider_subscription_id: preapproval.id }).eq("id", row.id);
     if (updateError) throw new Error("SUBSCRIPTION_RECORD_FAILED");
 
-    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.sandbox_init_point, amountArs, currency: "ARS" });
+    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.init_point, amountArs, currency: "ARS" });
   } catch (error) {
     return fail(req, error);
   }

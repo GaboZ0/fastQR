@@ -65,7 +65,7 @@ function fail(req: Request, error: unknown) {
     ACCOUNT_SUSPENDED: [403, "La cuenta está suspendida."],
     SERVER_CONFIGURATION_ERROR: [500, "Servicio sin configurar."],
     PROFILE_LOOKUP_FAILED: [500, "No se pudo validar la cuenta."],
-    MP_TEST_ONLY: [503, "El checkout de prueba de Mercado Pago no está habilitado. Verificá MP_ENVIRONMENT=test."],
+    MP_TEST_ONLY: [503, "El checkout de prueba de Mercado Pago no está habilitado. Verificá MP_TEST_ENVIRONMENT=test."],
     MP_NOT_CONFIGURED: [503, "Mercado Pago no está configurado para pruebas."],
     INVALID_REQUEST: [400, "La compra solicitada no es válida."],
     EXCHANGE_RATE_UNAVAILABLE: [503, "No pudimos obtener una cotización actualizada. Intentá más tarde."],

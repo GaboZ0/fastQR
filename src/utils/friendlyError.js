@@ -2,6 +2,8 @@ const friendlyError = (error, fallback = "No pudimos completar la operación. In
   const raw = typeof error === "string" ? error : error?.message || error?.error || "";
   const message = String(raw).toLowerCase();
   if (/insufficient[_ ]credits|no[_ ]credits|not enough credits|insufficient balance|sin créditos|sin creditos/.test(message)) return "No tenés créditos disponibles para esta acción. Consultá tu saldo en «Mis créditos».";
+  if (/payer is associated with a different site|different site/.test(message)) return "La cuenta Buyer de prueba pertenece a un sitio distinto del vendedor. Usá el correo de la cuenta Buyer de prueba creada para Argentina (MLA).";
+  if (/payer_email_required|mp_test_payer_email/.test(message)) return "Falta configurar el correo de la cuenta Buyer de prueba en Supabase como MP_TEST_PAYER_EMAIL.";
   if (/unauthorized|jwt|token.*expired|session.*expired|not authenticated/.test(message)) return "Tu sesión venció. Volvé a iniciar sesión para continuar.";
   if (/forbidden|permission denied|not allowed|row-level security|rls/.test(message)) return "No tenés permisos para realizar esta acción.";
   if (/invalid.*url|url.*invalid|http.*https/.test(message)) return "La dirección ingresada no es válida. Revisá que comience con https:// o http://.";
