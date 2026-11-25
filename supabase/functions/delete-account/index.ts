@@ -3,8 +3,19 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const json = (body: Record<string, unknown>, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+const cors = (req: Request): HeadersInit => {
+  const origin = req.headers.get("origin") ?? "";
+  const allowed = ["https://fastqr.com.ar", "https://www.fastqr.com.ar", "http://localhost:5173", "http://127.0.0.1:5173"];
+  const valid = allowed.includes(origin) || /^https:\/\/(?:fast-qr-[a-z0-9-]+|[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin);
+  return {
+    "Access-Control-Allow-Origin": valid ? origin : "https://www.fastqr.com.ar",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+};
+const json = (req: Request, body: Record<string, unknown>, status = 200) =>
+  Response.json(body, { status, headers: { ...cors(req), "Cache-Control": "no-store" } });
 
 async function cancelMercadoPago(db: any, sub: any) {
   const env = Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase();
@@ -52,23 +63,24 @@ async function cancelPayPal(db: any, sub: any) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method !== "POST") return json({ success: false, error: "Método no permitido." }, 405);
-  if (!SUPABASE_URL || !ANON_KEY || !SERVICE_ROLE_KEY) return json({ success: false, error: "Servicio temporalmente no disponible." }, 503);
+  if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors(req) });
+  if (req.method !== "POST") return json(req, { success: false, error: "Método no permitido." }, 405);
+  if (!SUPABASE_URL || !ANON_KEY || !SERVICE_ROLE_KEY) return json(req, { success: false, error: "Servicio temporalmente no disponible." }, 503);
   try {
     const bearer = req.headers.get("authorization") ?? "";
     const token = bearer.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token) return json({ success: false, error: "Iniciá sesión nuevamente." }, 401);
+    if (!token) return json(req, { success: false, error: "Iniciá sesión nuevamente." }, 401);
     const client = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: { user }, error: userError } = await client.auth.getUser(token);
-    if (userError || !user) return json({ success: false, error: "Sesión inválida. Iniciá sesión nuevamente." }, 401);
+    if (userError || !user) return json(req, { success: false, error: "Sesión inválida. Iniciá sesión nuevamente." }, 401);
 
     const claims = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     const authTime = Number(claims.auth_time ?? 0);
     if (!authTime || Date.now() / 1000 - authTime > 600) {
-      return json({ success: false, error: "Por seguridad, volvé a autenticarte antes de eliminar tu cuenta." }, 401);
+      return json(req, { success: false, error: "Por seguridad, volvé a autenticarte antes de eliminar tu cuenta." }, 401);
     }
     const body = await req.json().catch(() => null);
-    if (body?.confirmation !== "DELETE") return json({ success: false, error: "La confirmación no es válida." }, 400);
+    if (body?.confirmation !== "DELETE") return json(req, { success: false, error: "La confirmación no es válida." }, 400);
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: subscriptions, error: lookupError } = await admin.from("premium_subscriptions")
@@ -94,9 +106,9 @@ Deno.serve(async (req: Request) => {
       console.error("Auth deletion failed after anonymization:", deleteError);
       throw new Error("Los registros fueron anonimizados, pero no se pudo cerrar la cuenta. Contactá a soporte para completar el proceso.");
     }
-    return json({ success: true, message: "La cuenta fue eliminada y los registros económicos quedaron anonimizados." });
+    return json(req, { success: true, message: "La cuenta fue eliminada y los registros económicos quedaron anonimizados." });
   } catch (error) {
     console.error("delete-account:", error);
-    return json({ success: false, error: error instanceof Error ? error.message : "No se pudo eliminar la cuenta." }, 500);
+    return json(req, { success: false, error: error instanceof Error ? error.message : "No se pudo eliminar la cuenta." }, 500);
   }
 });
