@@ -6257,3 +6257,68 @@ button:disabled {
   .account-section-nav button { justify-content: flex-start; width: 100%; }
   .profile-danger-zone .profile-danger-button { width: 100%; justify-content: center; }
 }
+
+
+/* Header responsive: keep account controls and tools on separate rows
+   before the available width becomes too narrow (including browser zoom). */
+@media (max-width: 1100px) {
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "tools tools";
+    align-items: center;
+    gap: 8px 12px;
+    height: auto;
+    min-height: 0;
+    padding-top: 9px;
+    padding-bottom: 10px;
+  }
+  .header > .logo { grid-area: brand; min-width: 0; }
+  .header > .primary-tools-nav {
+    grid-area: tools;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    gap: 7px;
+    margin: 0;
+  }
+  .header .primary-tool-link {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+  }
+  .header .primary-tool-link > span {
+    position: static;
+    transform: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 1;
+    visibility: visible;
+  }
+  .header .primary-tool-link:hover > span,
+  .header .primary-tool-link:focus-visible > span {
+    transform: none;
+  }
+  .header .header-actions {
+    grid-area: actions;
+    justify-self: end;
+    min-width: 0;
+  }
+  .header .navigation-toggle { max-width: min(46vw, 290px); }
+}
+@media (max-width: 560px) {
+  .header .primary-tool-link {
+    flex: 1 1 0;
+    min-height: 42px;
+    padding: 4px 6px;
+  }
+  .header .primary-tool-link > span {
+    font-size: 10px;
+  }
+}
