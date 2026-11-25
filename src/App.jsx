@@ -471,6 +471,9 @@ function App() {
   const [authMessage, setAuthMessage] = useState("");
   const [profileName, setProfileName] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [premiumSubscription, setPremiumSubscription] = useState(null);
+  const [premiumSubscriptionLoading, setPremiumSubscriptionLoading] = useState(false);
+  const [premiumSubscriptionBusy, setPremiumSubscriptionBusy] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -579,6 +582,52 @@ function App() {
     if (activePage !== "profile" || !authUser?.id) return;
     refreshAuthProfile();
   }, [activePage, authUser?.id, refreshAuthProfile]);
+
+  useEffect(() => {
+    const premiumEnabled = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
+    if (activePage !== "profile" || !authUser?.id || !premiumEnabled) {
+      setPremiumSubscription(null);
+      return;
+    }
+    let mounted = true;
+    setPremiumSubscriptionLoading(true);
+    Promise.all([
+      supabase.functions.invoke("mp-cancel-subscription", { body: { action: "status" } }),
+      supabase.functions.invoke("paypal-cancel-subscription", { body: { action: "status" } }),
+    ]).then(([mp, paypal]) => {
+      if (!mounted) return;
+      const candidates = [
+        !mp.error && mp.data?.success && mp.data.subscription ? { ...mp.data.subscription, provider: "mercadopago" } : null,
+        !paypal.error && paypal.data?.success && paypal.data.subscription ? { ...paypal.data.subscription, provider: "paypal" } : null,
+      ].filter(Boolean);
+      candidates.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+      setPremiumSubscription(candidates[0] || null);
+    }).catch((error) => {
+      console.error("No se pudo consultar la suscripción:", error);
+      if (mounted) setPremiumSubscription(null);
+    }).finally(() => { if (mounted) setPremiumSubscriptionLoading(false); });
+    return () => { mounted = false; };
+  }, [activePage, authUser?.id, authProfile?.role, authProfile?.premium_until]);
+
+  const handlePremiumSubscriptionCancel = async () => {
+    if (!premiumSubscription || premiumSubscriptionBusy) return;
+    const providerName = premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago";
+    if (!window.confirm(`¿Querés cancelar la renovación de FastQR Premium en ${providerName}?\\n\\nConservarás el acceso hasta el final del período ya pagado, si corresponde.`)) return;
+    setPremiumSubscriptionBusy(true);
+    try {
+      const functionName = premiumSubscription.provider === "paypal" ? "paypal-cancel-subscription" : "mp-cancel-subscription";
+      const body = premiumSubscription.provider === "paypal" ? { action: "cancel", subscriptionId: premiumSubscription.provider_subscription_id } : { action: "cancel" };
+      const { data, error } = await supabase.functions.invoke(functionName, { body });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo cancelar la renovación.");
+      setPremiumSubscription((current) => current ? { ...current, status: "cancelled", cancel_at_period_end: true } : current);
+      notify("La renovación automática fue cancelada. Tu acceso se conserva hasta el final del período pagado.", "success");
+      await refreshAuthProfile();
+    } catch (error) {
+      console.error("Error al cancelar Premium:", error);
+      notify(error?.message || "No se pudo cancelar la suscripción. Intentá nuevamente.", "error");
+    } finally { setPremiumSubscriptionBusy(false); }
+  };
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
@@ -3406,8 +3455,28 @@ function App() {
                       </div>
                       <span className={`profile-plan-pill ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "is-ceo" : isPremiumActive ? "is-premium" : "is-standard"}`}>{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                     </div>
-                    <p className="profile-muted-note">{isPremiumActive ? "Tu suscripción está activa. Podés consultar las opciones de renovación y administrar tus pagos." : "Pasate a Premium para desbloquear más herramientas y opciones de personalización."}</p>
-                    <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>{isPremiumActive ? "Ver mi suscripción" : "Conocer Premium"}</button>
+                    <p className="profile-muted-note">{isPremiumActive ? "Tu plan Premium está habilitado. Desde aquí podés consultar y administrar la renovación." : "Pasate a Premium para desbloquear más herramientas y opciones de personalización."}</p>
+                    {isPremiumActive ? (
+                      <div className="profile-subscription-management">
+                        {premiumSubscriptionLoading ? <p className="profile-subscription-status">Consultando tu suscripción…</p> : premiumSubscription ? (
+                          <>
+                            <div className="profile-subscription-meta">
+                              <span>Proveedor</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong>
+                              <span>Estado</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled", "canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong>
+                              {premiumSubscription.current_period_end && <><span>Acceso hasta</span><strong>{new Date(premiumSubscription.current_period_end).toLocaleDateString("es-AR", { day: "2-digit", month: "long", year: "numeric" })}</strong></>}
+                            </div>
+                            {premiumSubscription.cancel_at_period_end || ["cancelled", "canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? (
+                              <p className="profile-subscription-status is-cancelled">La renovación automática está cancelada. No se generarán nuevos cobros.</p>
+                            ) : (
+                              <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>
+                                {premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}
+                              </button>
+                            )}
+                          </>
+                        ) : <p className="profile-subscription-status">No encontramos una suscripción recurrente vinculada. Si compraste Premium por un pago único, no necesitás cancelar ninguna renovación.</p>}
+                        <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>Ver planes y pagos</button>
+                      </div>
+                    ) : <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>Conocer Premium</button>}
 
 
                   </section>
