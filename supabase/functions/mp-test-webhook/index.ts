@@ -171,7 +171,7 @@ async function processCheckoutPayment(
   const { data: paymentRecord, error: lookupError } =
     await ctx.supabaseAdmin
       .from("premium_payments")
-      .select("id, user_id, amount, currency, status, provider, payment_type")
+      .select("id, user_id, amount, currency, status, provider, payment_type, metadata")
       .eq("id", paymentRecordId)
       .maybeSingle();
 
@@ -189,6 +189,7 @@ async function processCheckoutPayment(
 
   if (
     paymentRecord.provider !== "mercadopago" ||
+    paymentRecord.metadata?.environment !== getProviderEnvironment() ||
     paymentRecord.payment_type !== "one_time" ||
     paymentRecord.currency !== "ARS" ||
     mpPayment.currency_id !== "ARS" ||
