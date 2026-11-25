@@ -9,7 +9,13 @@ async function getToken(){const id=Deno.env.get("PAYPAL_CLIENT_ID"),secret=Deno.
 Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return pre(req);if(req.method!=="POST")return json(req,{success:false,error:"Método no permitido."},405);
  try{
-  const {user,db}=await getUser(req),b=await req.json().catch(()=>null),id=typeof b?.subscriptionId==="string"?b.subscriptionId:"";
+  const {user,db}=await getUser(req),b=await req.json().catch(()=>null),action=b?.action==="status"?"status":"cancel";
+  if(action==="status"){
+   const {data:subscription,error}=await db.from("premium_subscriptions").select("status,provider_subscription_id,current_period_start,current_period_end,next_payment_date,cancel_at_period_end,created_at").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment",providerEnvironment).order("created_at",{ascending:false}).limit(1).maybeSingle();
+   if(error)throw Error("SUBSCRIPTION_LOOKUP_FAILED");
+   return json(req,{success:true,subscription:subscription??null});
+  }
+  const id=typeof b?.subscriptionId==="string"?b.subscriptionId:"";
   if(!/^I-[A-Z0-9]+$/i.test(id))throw Error("INVALID_REQUEST");
   const {data:sub,error}=await db.from("premium_subscriptions").select("id,status,provider_subscription_id").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment",providerEnvironment).eq("provider_subscription_id",id).maybeSingle();
   if(error||!sub)throw Error("SUBSCRIPTION_NOT_FOUND");
