@@ -43,13 +43,15 @@ async function cancelMercadoPago(db: any, sub: any) {
 
 async function cancelPayPal(db: any, sub: any) {
   const env = Deno.env.get("PAYPAL_ENVIRONMENT") ?? "";
-  const live = env === "live";
-  const sandbox = env === "sandbox";
-  const expectedEnvironment = live ? "production" : sandbox ? "test" : "";
-  if (!expectedEnvironment || sub.provider_environment !== expectedEnvironment) {
+  const live = sub.provider_environment === "production" && env === "live";
+  const sandbox = sub.provider_environment === "test" && env === "sandbox";
+  const testClientId = Deno.env.get("PAYPAL_TEST_CLIENT_ID");
+  const testSecret = Deno.env.get("PAYPAL_TEST_CLIENT_SECRET");
+  const clientId = live ? Deno.env.get("PAYPAL_CLIENT_ID") : sandbox ? (testClientId || Deno.env.get("PAYPAL_CLIENT_ID")) : undefined;
+  const secret = live ? Deno.env.get("PAYPAL_CLIENT_SECRET") : sandbox ? (testSecret || Deno.env.get("PAYPAL_CLIENT_SECRET")) : undefined;
+  if ((!live && !sandbox) || !clientId || !secret) {
     throw new Error("Las credenciales de PayPal no corresponden al entorno de esta suscripción; la cuenta no fue eliminada.");
   }
-  const clientId = Deno.env.get("PAYPAL_CLIENT_ID"), secret = Deno.env.get("PAYPAL_CLIENT_SECRET");
   if (!clientId || !secret || !sub.provider_subscription_id) throw new Error("No se pudo verificar la suscripción de PayPal; la cuenta no fue eliminada.");
   const api = live ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
   const auth = await fetch(api + "/v1/oauth2/token", {
