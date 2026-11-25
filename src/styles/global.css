@@ -6322,3 +6322,21 @@ button:disabled {
     font-size: 10px;
   }
 }
+
+
+/* Prevent desktop tool labels from floating over neighboring header controls.
+   Mobile keeps the labels inline inside each tool button. */
+@media (min-width: 900px) {
+  .header .primary-tool-link > span {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  .header .primary-tool-link:hover > span,
+  .header .primary-tool-link:focus-visible > span {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+}
