@@ -43,6 +43,11 @@ export default function BillingPage({ user, notify, onBack }) {
       if (invokeError || !data?.success) {
         throw new Error(friendlyError(data?.error || invokeError, "No pudimos iniciar el pago."));
       }
+      if (data.alreadyExists && !data.approvalUrl) {
+        throw new Error(data.status === "active"
+          ? "Tu suscripción Premium de PayPal ya está activa."
+          : "Ya existe una suscripción pendiente en PayPal. Si no podés continuar, contactá a soporte.");
+      }
       if (!data.approvalUrl || !(data.approvalUrl.startsWith("https://www.paypal.com/") || data.approvalUrl.startsWith("https://www.sandbox.paypal.com/"))) {
         throw new Error("PayPal no devolvió un enlace de aprobación válido.");
       }
