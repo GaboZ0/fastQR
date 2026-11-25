@@ -2054,6 +2054,24 @@ function App() {
       clearPaymentUrl();
       return;
     }
+    if (path.startsWith("/pagos/mercadopago/")) {
+      const pendingSubscription = sessionStorage.getItem("fastqr_pending_mp_subscription");
+      sessionStorage.removeItem("fastqr_pending_mp_payment");
+      sessionStorage.removeItem("fastqr_pending_mp_subscription");
+      const isFailure = path.endsWith("/fallido");
+      const isPending = path.endsWith("/pendiente");
+      if (isFailure) {
+        notify("Mercado Pago no aprobó la operación. No se acreditaron créditos ni Premium.", "warning");
+      } else if (isPending) {
+        notify("Mercado Pago dejó el pago pendiente. FastQR actualizará el estado cuando llegue la confirmación.", "info");
+      } else {
+        notify("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos.", "info");
+        refreshAuthProfile().catch(() => {});
+      }
+      setActivePage(pendingSubscription ? "profile" : "credits");
+      clearPaymentUrl();
+      return;
+    }
     if (path === "/pagos/resultado") {
       const token = new URLSearchParams(window.location.search).get("token");
       let pending = null;
