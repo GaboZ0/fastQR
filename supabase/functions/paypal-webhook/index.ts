@@ -96,6 +96,16 @@ Deno.serve(async(req:Request)=>{
           const result=await db.rpc("paypal_fulfill_premium_payment",{p_payment_id:customId,p_provider_payment_id:captureId,p_amount:amount,p_currency:"USD"});
           if(result.error||result.data!==true)throw Error("PREMIUM_CAPTURE_FULFILLMENT_FAILED");
           handled=true;
+        }else{
+          const donation=await db.from("donation_orders").select("id,status,amount_ars,provider_environment,provider_preference_id,metadata").eq("id",customId).eq("provider","paypal").eq("provider_preference_id",orderId).maybeSingle();
+          if(donation.error)throw Error("DONATION_LOOKUP_FAILED");
+          if(donation.data){
+            const expectedUsd=Number((donation.data.metadata as Obj)?.amount_usd);
+            if(donation.data.provider_environment!==providerEnvironment||(donation.data.metadata as Obj)?.environment!==expected||!Number.isFinite(expectedUsd)||Math.abs(expectedUsd-amount)>0.001)throw Error("DONATION_CAPTURE_MISMATCH");
+            const upd=await db.from("donation_orders").update({status:"approved",provider_payment_id:captureId,approved_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",customId).eq("status","pending");
+            if(upd.error)throw Error("DONATION_UPDATE_FAILED");
+            handled=true;
+          }
         }
       }
     }
