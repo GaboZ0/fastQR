@@ -26,13 +26,23 @@ async function cancelMercadoPago(db: any, sub: any) {
     throw new Error("No están disponibles las credenciales del entorno de Mercado Pago de esta suscripción; la cuenta no fue eliminada.");
   }
   if (!sub.provider_subscription_id) throw new Error("Hay una suscripción de Mercado Pago sin identificador; contactá a soporte.");
-  const response = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(sub.provider_subscription_id), {
-    method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "canceled" }), signal: AbortSignal.timeout(15000),
+  const url = "https://api.mercadopago.com/preapproval/" + encodeURIComponent(sub.provider_subscription_id);
+  const current = await fetch(url, {
+    method: "GET", headers: { Authorization: "Bearer " + token },
+    signal: AbortSignal.timeout(15000),
   });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || (data?.status && !["canceled", "cancelled"].includes(String(data.status).toLowerCase()))) {
-    throw new Error("Mercado Pago no confirmó la cancelación. La cuenta no fue eliminada.");
+  const currentData = await current.json().catch(() => null);
+  if (!current.ok) throw new Error("No se pudo verificar el estado de la suscripción en Mercado Pago. La cuenta no fue eliminada.");
+  const currentStatus = String(currentData?.status ?? "").toLowerCase();
+  if (!["canceled", "cancelled"].includes(currentStatus)) {
+    const response = await fetch(url, {
+      method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "canceled" }), signal: AbortSignal.timeout(15000),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !["canceled", "cancelled"].includes(String(data?.status ?? "").toLowerCase())) {
+      throw new Error("Mercado Pago no confirmó la cancelación. La cuenta no fue eliminada.");
+    }
   }
   const { error } = await db.from("premium_subscriptions").update({
     status: "cancelled", cancel_at_period_end: true, cancelled_at: new Date().toISOString(),
@@ -44,11 +54,11 @@ async function cancelMercadoPago(db: any, sub: any) {
 async function cancelPayPal(db: any, sub: any) {
   const env = Deno.env.get("PAYPAL_ENVIRONMENT") ?? "";
   const live = sub.provider_environment === "production" && env === "live";
-  const sandbox = sub.provider_environment === "test" && (env === "sandbox" || Boolean(Deno.env.get("PAYPAL_TEST_CLIENT_ID") && Deno.env.get("PAYPAL_TEST_CLIENT_SECRET")));
   const testClientId = Deno.env.get("PAYPAL_TEST_CLIENT_ID");
   const testSecret = Deno.env.get("PAYPAL_TEST_CLIENT_SECRET");
-  const clientId = live ? Deno.env.get("PAYPAL_CLIENT_ID") : sandbox ? (testClientId || Deno.env.get("PAYPAL_CLIENT_ID")) : undefined;
-  const secret = live ? Deno.env.get("PAYPAL_CLIENT_SECRET") : sandbox ? (testSecret || Deno.env.get("PAYPAL_CLIENT_SECRET")) : undefined;
+  const sandbox = sub.provider_environment === "test" && Boolean(testClientId && testSecret);
+  const clientId = live ? Deno.env.get("PAYPAL_CLIENT_ID") : sandbox ? testClientId : undefined;
+  const secret = live ? Deno.env.get("PAYPAL_CLIENT_SECRET") : sandbox ? testSecret : undefined;
   if ((!live && !sandbox) || !clientId || !secret) {
     throw new Error("Las credenciales de PayPal no corresponden al entorno de esta suscripción; la cuenta no fue eliminada.");
   }
@@ -60,11 +70,20 @@ async function cancelPayPal(db: any, sub: any) {
   });
   const authData = await auth.json().catch(() => ({}));
   if (!auth.ok || !authData.access_token) throw new Error("PayPal no pudo autenticar la cancelación. La cuenta no fue eliminada.");
-  const response = await fetch(api + "/v1/billing/subscriptions/" + encodeURIComponent(sub.provider_subscription_id) + "/cancel", {
-    method: "POST", headers: { Authorization: "Bearer " + authData.access_token, "Content-Type": "application/json" },
-    body: JSON.stringify({ reason: "El usuario solicitó eliminar su cuenta FastQR." }), signal: AbortSignal.timeout(20000),
+  const subscriptionUrl = api + "/v1/billing/subscriptions/" + encodeURIComponent(sub.provider_subscription_id);
+  const current = await fetch(subscriptionUrl, {
+    method: "GET", headers: { Authorization: "Bearer " + authData.access_token },
+    signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok && response.status !== 204) throw new Error("PayPal no confirmó la cancelación. La cuenta no fue eliminada.");
+  const currentData = await current.json().catch(() => null);
+  if (!current.ok) throw new Error("No se pudo verificar el estado de la suscripción en PayPal. La cuenta no fue eliminada.");
+  if (String(currentData?.status ?? "").toUpperCase() !== "CANCELLED") {
+    const response = await fetch(subscriptionUrl + "/cancel", {
+      method: "POST", headers: { Authorization: "Bearer " + authData.access_token, "Content-Type": "application/json" },
+      body: JSON.stringify({ reason: "El usuario solicitó eliminar su cuenta FastQR." }), signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok && response.status !== 204) throw new Error("PayPal no confirmó la cancelación. La cuenta no fue eliminada.");
+  }
   const { error } = await db.from("premium_subscriptions").update({
     status: "cancelled", cancel_at_period_end: true, cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   }).eq("id", sub.id);
@@ -99,13 +118,6 @@ Deno.serve(async (req: Request) => {
     if (lookupError) throw new Error("No se pudieron verificar las renovaciones. La cuenta no fue eliminada.");
 
     for (const sub of subscriptions ?? []) {
-      if (sub.cancel_at_period_end) {
-        const { error } = await admin.from("premium_subscriptions").update({
-          status: "cancelled", next_payment_date: null, updated_at: new Date().toISOString(),
-        }).eq("id", sub.id);
-        if (error) throw new Error("No se pudo registrar una cancelación que ya estaba solicitada. La cuenta no fue eliminada.");
-        continue;
-      }
       if (sub.provider === "mercadopago") await cancelMercadoPago(admin, sub);
       else if (sub.provider === "paypal") await cancelPayPal(admin, sub);
       else throw new Error("Existe una suscripción de un proveedor no reconocido. Contactá a soporte; la cuenta no fue eliminada.");
