@@ -53,18 +53,18 @@ begin
 
   insert into public.account_deletion_tombstones default values returning id into v_deletion_ref;
 
-  update public.credit_orders set user_id=null, deletion_ref=v_deletion_ref, metadata='{}'::jsonb where user_id=p_user_id;
+  update public.credit_orders set user_id=null, deletion_ref=v_deletion_ref, provider_preference_id=null, provider_payment_id=null, metadata='{}'::jsonb where user_id=p_user_id;
   update public.credit_lots set user_id=null, deletion_ref=v_deletion_ref where user_id=p_user_id;
   update public.credit_transactions set user_id=null, deletion_ref=v_deletion_ref,
     description='Movimiento de créditos de cuenta eliminada', metadata='{}'::jsonb where user_id=p_user_id;
   update public.credit_refund_requests set user_id=null, deletion_ref=v_deletion_ref,
     reason='Solicitud de reintegro de cuenta eliminada', admin_note=null where user_id=p_user_id;
   update public.premium_payments set user_id=null, deletion_ref=v_deletion_ref,
-    metadata='{}'::jsonb where user_id=p_user_id;
+    provider_payment_id=null, provider_preference_id=null, provider_authorized_payment_id=null, metadata='{}'::jsonb where user_id=p_user_id;
   update public.premium_subscriptions set user_id=null, deletion_ref=v_deletion_ref,
     provider_subscription_id=null, last_authorized_payment_id=null where user_id=p_user_id;
   update public.donation_orders set user_id=null, deletion_ref=v_deletion_ref,
-    donor_email=null, donor_message=null, metadata='{}'::jsonb where user_id=p_user_id;
+    donor_email=null, donor_message=null, provider_preference_id=null, provider_payment_id=null, metadata='{}'::jsonb where user_id=p_user_id;
 
   update public.admin_audit_logs set actor_user_id=null, details='{}'::jsonb where actor_user_id=p_user_id;
   update public.admin_audit_logs set target_user_id=null, details='{}'::jsonb where target_user_id=p_user_id;
