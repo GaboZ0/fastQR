@@ -2459,6 +2459,14 @@ function App() {
                 </button>
                 <button
                   type="button"
+                  className={`navigation-account-item ${activePage === "donate" ? "active" : ""}`}
+                  onClick={() => navigateToPage("donate")}
+                >
+                  <Heart size={17} />
+                  <span>Donar a FastQR</span>
+                </button>
+                <button
+                  type="button"
                   className={`navigation-account-item ${activePage === "credits" ? "active" : ""}`}
                   onClick={() => navigateToPage("credits")}
                 >
