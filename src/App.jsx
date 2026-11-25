@@ -2273,7 +2273,7 @@ function App() {
         </a>
 
         <nav className="primary-tools-nav" aria-label="Herramientas principales">
-          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label="Generador de QR">
+          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label="Generador de QR" title="Generador de QR">
             <QrCode size={19} aria-hidden="true" />
             <span>Generador de QR</span>
           </button>
@@ -2281,7 +2281,7 @@ function App() {
             <Zap size={19} aria-hidden="true" />
             <span>QR dinámico</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label="Acortador de enlaces">
+          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label="Acortador de enlaces" title="Acortador de enlaces">
             <Link size={19} aria-hidden="true" />
             <span>Acortador de enlaces</span>
           </button>
