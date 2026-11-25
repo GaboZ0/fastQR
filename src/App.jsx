@@ -476,6 +476,7 @@ function App() {
   const [premiumSubscriptionBusy, setPremiumSubscriptionBusy] = useState(false);
   const [profileNotice, setProfileNotice] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
@@ -923,10 +924,21 @@ function App() {
       return;
     }
 
+    if (!currentPassword) {
+      setPasswordError("Ingresá tu contraseña actual para continuar.");
+      return;
+    }
+
     setPasswordSaving(true);
     try {
+      const { error: reauthError } = await supabase.auth.signInWithPassword({
+        email: authUser?.email || "",
+        password: currentPassword,
+      });
+      if (reauthError) throw new Error("La contraseña actual no es correcta.");
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
       setPasswordNotice("Tu contraseña se actualizó correctamente.");
@@ -3487,6 +3499,9 @@ function App() {
                       <div><h2>Seguridad</h2><p>Actualizá la contraseña de acceso a tu cuenta.</p></div>
                     </div>
                     <form className="profile-form" onSubmit={handleProfilePasswordChange}>
+                      <label>Contraseña actual
+                        <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual" />
+                      </label>
                       <label>Nueva contraseña
                         <input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres" />
                       </label>
