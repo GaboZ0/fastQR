@@ -41,6 +41,26 @@ alter table public.premium_payments add column if not exists deletion_ref uuid r
 alter table public.premium_subscriptions add column if not exists deletion_ref uuid references public.account_deletion_tombstones(id) on delete set null;
 alter table public.donation_orders add column if not exists deletion_ref uuid references public.account_deletion_tombstones(id) on delete set null;
 
+-- Permit only the server-side anonymization update on the otherwise immutable ledger.
+-- All accounting values and transaction relationships remain unchanged.
+create or replace function public.prevent_credit_transaction_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if auth.role() = 'service_role'
+     and old.user_id is not null
+     and new.user_id is null
+     and new.deletion_ref is not null
+     and (to_jsonb(new) - array['user_id','description','metadata','deletion_ref'])
+         = (to_jsonb(old) - array['user_id','description','metadata','deletion_ref']) then
+    return new;
+  end if;
+  raise exception 'CREDIT_LEDGER_IS_IMMUTABLE: insert a compensating transaction instead';
+end;
+$;
+
 create or replace function public.delete_account_and_anonymize(p_user_id uuid)
 returns uuid
 language plpgsql
@@ -59,7 +79,7 @@ begin
   update public.credit_orders set user_id=null, deletion_ref=v_deletion_ref, provider_preference_id=null, provider_payment_id=null, metadata='{}'::jsonb where user_id=p_user_id;
   update public.credit_lots set user_id=null, deletion_ref=v_deletion_ref where user_id=p_user_id;
   update public.credit_transactions set user_id=null, deletion_ref=v_deletion_ref,
-    description='Movimiento de créditos de cuenta eliminada', metadata='{}'::jsonb where user_id=p_user_id;
+    description='Movimiento de créditos de cuenta eliminada', metadata='{}'::jsonb, resource_id=null, request_id=null where user_id=p_user_id;
   update public.credit_refund_requests set user_id=null, deletion_ref=v_deletion_ref,
     reason='Solicitud de reintegro de cuenta eliminada', admin_note=null where user_id=p_user_id;
   update public.premium_payments set user_id=null, deletion_ref=v_deletion_ref,
