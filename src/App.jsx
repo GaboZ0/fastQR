@@ -451,7 +451,7 @@ function App() {
       if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
     };
   }, [navigationOpen]);
-  const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : "home");
+  const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : window.location.pathname.startsWith("/donaciones") ? "donate" : "home");
   const [headerVisible, setHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
   const [contactName, setContactName] = useState("");
