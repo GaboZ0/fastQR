@@ -1050,7 +1050,10 @@ function App() {
       const { error: googleError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin
+          redirectTo: window.location.origin,
+          // Al cambiar de cuenta, evita que Google reutilice silenciosamente
+          // la sesión anterior y permite elegir otra cuenta del navegador.
+          queryParams: { prompt: "select_account" }
         }
       });
 
