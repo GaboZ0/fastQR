@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" role="img" aria-labelledby="title">
-  <title id="title">FastQR</title>
-  <g transform="translate(0 2) scale(1)">
-    <path fill="#FF7417" d="M12 12h25v25H12a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4Zm5 8v12h12V20H17Z"/>
-    <path fill="#FF7417" d="M59 12h25a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H59V12Zm8 8v9h12v-9H67Z"/>
-    <path fill="#FF7417" d="M12 59h25v25H12a4 4 0 0 1-4-4V63a4 4 0 0 1 4-4Zm5 8v12h12V67H17Z"/>
-    <path fill="#FF7417" d="M59 59h9v9h-9zM72 59h16v8H72zM59 72h8v16h-8zM72 75h8v5h8v8H72z"/>
-    <path fill="#FF7417" d="M43 12h9v9h-9zM43 28h9v9h-9zM43 44h9v9h-9zM28 43h9v9h-9zM12 43h9v9h-9zM43 59h9v9h-9zM28 72h9v9h-9z"/>
-  </g>
-  <text x="112" y="70" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="-2" fill="#F7F7F7">Fast</text>
-  <text x="239" y="70" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="900" letter-spacing="-2" fill="#FF7417">QR</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120" role="img" aria-labelledby="title"><title id="title">FastQR</title><g fill="none" stroke="#191B1F" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M18 46V28Q18 18 28 18H46"/><path d="M82 18H100Q110 18 110 28V46"/><path d="M18 82V100Q18 110 28 110H46"/><path d="M82 110H100Q110 110 110 100V82"/></g><rect x="51" y="51" width="26" height="26" rx="5" fill="#FF7417"/><text x="137" y="86" font-family="Arial,Helvetica,sans-serif" font-size="70" font-weight="800" font-style="italic" letter-spacing="-3" fill="#191B1F">Fast</text><text x="274" y="86" font-family="Arial,Helvetica,sans-serif" font-size="70" font-weight="900" font-style="italic" letter-spacing="-3" fill="#FF7417">QR</text></svg>
