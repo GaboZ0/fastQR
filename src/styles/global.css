@@ -368,11 +368,14 @@ input:focus-visible {
 
 }
 
-.section-heading h2 {
+.section-heading h2,
+.section-heading h1 {
 
   font-size: 19px;
 
   letter-spacing: -0.5px;
+
+  margin: 0.83em 0;
 
 }
 
@@ -1036,7 +1039,8 @@ input:focus-visible {
 
   }
 
-  .section-heading h2 {
+  .section-heading h2,
+  .section-heading h1 {
 
     font-size: 17px;
 
@@ -5408,7 +5412,8 @@ body {
     overflow: visible;
   }
   .section-heading { gap: 10px; margin-bottom: 17px; }
-  .section-heading h2 { font-size: 18px; }
+  .section-heading h2,
+  .section-heading h1 { font-size: 18px; }
   .editor-scroll {
     width: 100%;
     min-width: 0;
