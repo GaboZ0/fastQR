@@ -46,7 +46,7 @@ export default {
 
           const { data: users, error, count } = await ctx.supabaseAdmin
             .from("profiles")
-            .select("id, email, full_name, plan, role, is_suspended, created_at", { count: "exact" })
+            .select("id, email, full_name, plan, premium_until, role, is_suspended, created_at", { count: "exact" })
             .order("created_at", { ascending: false })
             .range(offset, offset + limit - 1);
 
