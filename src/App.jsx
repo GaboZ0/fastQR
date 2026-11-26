@@ -10,7 +10,7 @@ import CreditsWalletPage from "./components/CreditsWalletPage";
 import BillingPage from "./components/BillingPage";
 import DashboardCredits from "./components/DashboardCredits";
 import friendlyError from "./utils/friendlyError";
-import { getInitialLanguage, translate } from "./i18n";
+import { getInitialLanguage, translate, translateText } from "./i18n";
 
 import {
 
@@ -271,7 +271,7 @@ function ColorEditor({
       <div className="color-settings-heading">
         <label>{title}</label>
         <button type="button" className="reset-color" onClick={onReset}>
-          Restablecer
+          {tr("Restablecer")}
         </button>
       </div>
 
@@ -282,7 +282,7 @@ function ColorEditor({
           onClick={() => onModeChange("solid")}
           aria-pressed={mode === "solid"}
         >
-          Color sólido
+          {tr("Color sólido")}
         </button>
         <button
           type="button"
@@ -308,7 +308,7 @@ function ColorEditor({
       ) : (
         <div className="gradient-controls">
           <div className="gradient-preview-large" style={{ background: gradientPreview }}>
-            <span>Vista previa del degradado</span>
+            <span>{tr("Vista previa del degradado")}</span>
           </div>
 
           <div className="gradient-color-row">
@@ -327,7 +327,7 @@ function ColorEditor({
           </div>
 
           <label className="gradient-field-label" htmlFor={`${id}-type`}>
-            Tipo de degradado
+            {tr("Tipo de degradado")}
           </label>
           <select
             id={`${id}-type`}
@@ -335,14 +335,14 @@ function ColorEditor({
             value={gradientType}
             onChange={(event) => onGradientTypeChange(event.target.value)}
           >
-            <option value="linear">Lineal</option>
-            <option value="radial">Radial</option>
+            <option value="linear">{tr("Lineal")}</option>
+            <option value="radial">{tr("Radial")}</option>
           </select>
 
           {gradientType === "linear" && (
             <>
               <label className="gradient-field-label" htmlFor={`${id}-rotation`}>
-                Dirección del degradado
+                {tr("Dirección del degradado")}
               </label>
               <select
                 id={`${id}-rotation`}
@@ -350,10 +350,10 @@ function ColorEditor({
                 value={rotation}
                 onChange={(event) => onRotationChange(event.target.value)}
               >
-                <option value="0">Horizontal</option>
-                <option value="45">Diagonal</option>
-                <option value="90">Vertical</option>
-                <option value="135">Diagonal inversa</option>
+                <option value="0">{tr("Horizontal")}</option>
+                <option value="45">{tr("Diagonal")}</option>
+                <option value="90">{tr("Vertical")}</option>
+                <option value="135">{tr("Diagonal inversa")}</option>
               </select>
             </>
           )}
@@ -367,6 +367,7 @@ function App() {
 
   const [language, setLanguage] = useState(getInitialLanguage);
   const t = (key) => translate(language, key);
+  const tr = (value) => translateText(language, value);
 
   useEffect(() => {
     document.documentElement.lang = language === "es" ? "es-AR" : "en";
@@ -2429,7 +2430,7 @@ function App() {
               ) : (
                 <>
                   <UserRound size={18} />
-                  <span>Ingresar</span>
+                  <span>{tr("Ingresar")}</span>
                   <ChevronUp className={`navigation-chevron ${navigationOpen ? "is-open" : ""}`} size={16} aria-hidden="true" />
                 </>
               )}
@@ -2459,20 +2460,20 @@ function App() {
                 {authUser && (
                   <>
                     <div className="navigation-panel-divider" />
-                    <span className="navigation-panel-title">Cuentas en este dispositivo</span>
+                    <span className="navigation-panel-title">{tr("Cuentas en este dispositivo")}</span>
                     {rememberedAccounts.map((account) => (
                       <button type="button" key={account.email} className={`navigation-account-item navigation-remembered-account ${account.email.toLowerCase() === authUser.email?.toLowerCase() ? "active" : ""}`} onClick={() => account.email.toLowerCase() !== authUser.email?.toLowerCase() && handleSwitchAccount(account.email)}>
-                        <UserRound size={16} /><span>{account.email}</span>{account.email.toLowerCase() === authUser.email?.toLowerCase() && <small>Activa</small>}
+                        <UserRound size={16} /><span>{account.email}</span>{account.email.toLowerCase() === authUser.email?.toLowerCase() && <small>{tr("Activa")}</small>}
                       </button>
                     ))}
-                    <button type="button" className="navigation-account-item navigation-add-account" onClick={handleAddAccount}><Users size={16}/><span>Agregar / cambiar cuenta</span></button>
+                    <button type="button" className="navigation-account-item navigation-add-account" onClick={handleAddAccount}><Users size={16}/><span>{tr("Agregar / cambiar cuenta")}</span></button>
                     <div className="navigation-panel-divider" />
-                    <button type="button" className={`navigation-account-item ${activePage === "security" ? "active" : ""}`} onClick={() => navigateToPage("security")}><ShieldCheck size={17}/><span>Seguridad</span></button>
-                    <button type="button" className={`navigation-account-item ${activePage === "settings" ? "active" : ""}`} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={17}/><span>Configuración</span></button>
+                    <button type="button" className={`navigation-account-item ${activePage === "security" ? "active" : ""}`} onClick={() => navigateToPage("security")}><ShieldCheck size={17}/><span>{tr("Seguridad")}</span></button>
+                    <button type="button" className={`navigation-account-item ${activePage === "settings" ? "active" : ""}`} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={17}/><span>{tr("Configuración")}</span></button>
                   </>
                 )}
                 <div className="navigation-panel-divider" />
-                <span className="navigation-panel-title">Herramientas</span>
+                <span className="navigation-panel-title">{tr("Herramientas")}</span>
 
                 <button
                   type="button"
@@ -2480,7 +2481,7 @@ function App() {
                   onClick={() => navigateToPage("home")}
                 >
                   <QrCode size={17} />
-                  <span>Generador QR</span>
+                  <span>{tr("Generador QR")}</span>
                 </button>
 
                 <button
@@ -2489,7 +2490,7 @@ function App() {
                   onClick={() => navigateToPage("dynamic-qr")}
                 >
                   <QrCode size={17} />
-                  <span>QR dinámicos</span>
+                  <span>{tr("QR dinámicos")}</span>
                 </button>
                 <button
                   type="button"
@@ -2497,18 +2498,18 @@ function App() {
                   onClick={() => navigateToPage("shortener")}
                 >
                   <Link size={17} />
-                  <span>Enlaces</span>
+                  <span>{tr("Enlaces")}</span>
                 </button>
 
                 <div className="navigation-panel-divider" />
-                <span className="navigation-panel-title">Mi espacio</span>
+                <span className="navigation-panel-title">{tr("Mi espacio")}</span>
                 <button
                   type="button"
                   className={`navigation-account-item ${activePage === "history" ? "active" : ""}`}
                   onClick={() => navigateToPage("history")}
                 >
                   <History size={17} />
-                  <span>Mis QR</span>
+                  <span>{tr("Mis QR")}</span>
                 </button>
                 <button
                   type="button"
@@ -2516,7 +2517,7 @@ function App() {
                   onClick={() => navigateToPage("billing")}
                 >
                   <Heart size={17} />
-                  <span>Planes y pagos</span>
+                  <span>{tr("Planes y pagos")}</span>
                 </button>
                 <button
                   type="button"
@@ -2524,7 +2525,7 @@ function App() {
                   onClick={() => navigateToPage("donate")}
                 >
                   <Heart size={17} />
-                  <span>Donar a FastQR</span>
+                  <span>{tr("Donar a FastQR")}</span>
                 </button>
                 <button
                   type="button"
@@ -2532,7 +2533,7 @@ function App() {
                   onClick={() => navigateToPage("credits")}
                 >
                   <Wallet size={17} />
-                  <span>Mis créditos</span>
+                  <span>{tr("Mis créditos")}</span>
                 </button>
 
                 {authUser && (
@@ -2540,7 +2541,7 @@ function App() {
                     <div className="navigation-panel-divider" />
                     <button type="button" className="navigation-account-item navigation-signout-item" onClick={requestSignOut}>
                       <LogOut size={17} />
-                      <span>Cerrar sesión</span>
+                      <span>{tr("Cerrar sesión")}</span>
                     </button>
                   </>
                 )}
@@ -2548,14 +2549,14 @@ function App() {
                 {["ceo", "admin"].includes(authProfile?.role) && (
                   <>
                     <div className="navigation-panel-divider" />
-                    <span className="navigation-panel-title">Administración</span>
+                    <span className="navigation-panel-title">{tr("Administración")}</span>
                     <button
                       type="button"
                       className={`navigation-account-item ${activePage === "admin" ? "active" : ""}`}
                       onClick={() => navigateToPage("admin")}
                     >
                       <ShieldCheck size={17} />
-                      <span>Panel administrativo</span>
+                      <span>{tr("Panel administrativo")}</span>
                     </button>
                     <button
                       type="button"
@@ -2563,7 +2564,7 @@ function App() {
                       onClick={() => navigateToPage("credits-admin")}
                     >
                       <ClipboardList size={17} />
-                      <span>Devoluciones</span>
+                      <span>{tr("Devoluciones")}</span>
                     </button>
                   </>
                 )}
@@ -2583,10 +2584,10 @@ function App() {
         <div className="fq-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) setSignOutConfirmOpen(false); }}>
           <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
             <div className="fq-confirm-icon"><LogOut size={23} /></div>
-            <h2 id="fq-signout-title">¿Seguro que querés cerrar sesión?</h2>
-            <p id="fq-signout-description">Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.</p>
+            <h2 id="fq-signout-title">{tr("¿Seguro que querés cerrar sesión?")}</h2>
+            <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.")}</p>
             <div className="fq-confirm-actions">
-              <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>No, permanecer</button>
+              <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>{tr("No, permanecer")}</button>
               <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
                 <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Sí, cerrar sesión"}
               </button>
@@ -2606,8 +2607,8 @@ function App() {
 
             {authMode === "account" ? (
               <>
-                <h2 id="auth-modal-title">Mi cuenta</h2>
-                <p className="auth-modal-description">Administrá tu sesión y consultá tu plan.</p>
+                <h2 id="auth-modal-title">{tr("Mi cuenta")}</h2>
+                <p className="auth-modal-description">{tr("Administrá tu sesión y consultá tu plan.")}</p>
                 <div className="auth-account-card">
                   <div className="auth-avatar"><User size={22} /></div>
                   <div className="auth-account-details">
@@ -2628,7 +2629,7 @@ function App() {
                   className="auth-submit-button profile-open-button"
                   onClick={() => { closeAuthModal(); navigateToPage("profile"); }}
                 >
-                  <UserRound size={17} /> Administrar mi perfil
+                  <UserRound size={17} /> {tr("Administrar mi perfil")}
                 </button>
                 {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                 {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
@@ -2661,28 +2662,28 @@ function App() {
                       </svg>
                       {authBusy ? "Conectando..." : "Continuar con Google"}
                     </button>
-                    <div className="auth-divider"><span>o continuar con correo</span></div>
+                    <div className="auth-divider"><span>{tr("o continuar con correo")}</span></div>
                   </>
                 )}
 
                 <form className="auth-form" onSubmit={handleAuthSubmit}>
                   {authMode === "register" && (
                     <label className="auth-field">
-                      <span>Nombre</span>
+                      <span>{tr("Nombre")}</span>
                       <div className="auth-input-wrap"><User size={17} /><input type="text" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Tu nombre" autoComplete="name" required minLength={2} /></div>
                     </label>
                   )}
                   <label className="auth-field">
-                    <span>Correo electrónico</span>
+                    <span>{tr("Correo electrónico")}</span>
                     <div className="auth-input-wrap"><Mail size={17} /><input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="tu@email.com" autoComplete="email" required /></div>
                   </label>
                   {authMode !== "forgot" && (
                     <label className="auth-field">
-                      <span>Contraseña</span>
+                      <span>{tr("Contraseña")}</span>
                       <div className="auth-input-wrap"><Lock size={17} /><input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="Mínimo 8 caracteres" autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={8} /></div>
                     </label>
                   )}
-                  {authMode === "login" && <button type="button" className="auth-text-button forgot-link" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthMessage(""); }}>¿Olvidaste tu contraseña?</button>}
+                  {authMode === "login" && <button type="button" className="auth-text-button forgot-link" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthMessage(""); }}>{tr("¿Olvidaste tu contraseña?")}</button>}
                   {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                   {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
                   <button type="submit" className="auth-submit-button" disabled={authBusy}>
@@ -2691,7 +2692,7 @@ function App() {
                 </form>
 
                 <div className="auth-modal-switch">
-                  {authMode === "register" ? <>¿Ya tenés cuenta? <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>Iniciá sesión</button></> : authMode === "forgot" ? <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>Volver a iniciar sesión</button> : authMode === "update-password" ? null : <>¿Todavía no tenés cuenta? <button type="button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthMessage(""); }}>Registrate</button></>}
+                  {authMode === "register" ? <>{tr("¿Ya tenés cuenta?")} <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>{tr("Iniciá sesión")}</button></> : authMode === "forgot" ? <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setAuthMessage(""); }}>{tr("Volver a iniciar sesión")}</button> : authMode === "update-password" ? null : <>{tr("¿Todavía no tenés cuenta?")} <button type="button" onClick={() => { setAuthMode("register"); setAuthError(""); setAuthMessage(""); }}>{tr("Registrate")}</button></>}
                 </div>
               </>
             )}
@@ -2708,14 +2709,14 @@ function App() {
 
             <div className="section-heading">
 
-              <h1>Generá tu código QR gratis</h1>
+              <h1>{tr("Generá tu código QR gratis")}</h1>
 
 
             </div>
 
             <div className="editor-scroll">
 
-            <label className="field-label">Tipo de contenido</label>
+            <label className="field-label">{tr("Tipo de contenido")}</label>
 
             <div className="type-selector">
 
@@ -2781,9 +2782,9 @@ function App() {
 
             <div className="design-section">
 
-              <h3>Diseño del código QR</h3>
+              <h3>{tr("Diseño del código QR")}</h3>
 
-              <p>Elegí las formas que más te gusten.</p>
+              <p>{tr("Elegí las formas que más te gusten.")}</p>
 
               <StyleSelector
 
@@ -2834,13 +2835,13 @@ function App() {
               />
               <section className="qr-advanced-design" aria-labelledby="qr-advanced-title">
                 <div className="qr-advanced-heading">
-                  <h4 id="qr-advanced-title">Personalización avanzada</h4>
-                  <p>Ajustes adicionales para adaptar el QR a tu marca.</p>
+                  <h4 id="qr-advanced-title">{tr("Personalización avanzada")}</h4>
+                  <p>{tr("Ajustes adicionales para adaptar el QR a tu marca.")}</p>
                 </div>
 
                 <div className="qr-advanced-grid">
                   <label className="qr-advanced-field">
-                    <span>Margen de seguridad</span>
+                    <span>{tr("Margen de seguridad")}</span>
                     <strong>{quietZone} px</strong>
                     <input
                       type="range"
@@ -2850,35 +2851,35 @@ function App() {
                       value={quietZone}
                       onChange={(event) => setQuietZone(Number(event.target.value))}
                     />
-                    <small>Espacio libre alrededor del código. Recomendado: 8–16 px.</small>
+                    <small>{tr("Espacio libre alrededor del código. Recomendado: 8–16 px.")}</small>
                   </label>
 
                   <label className="qr-advanced-field">
-                    <span>Nivel de corrección de errores</span>
+                    <span>{tr("Nivel de corrección de errores")}</span>
                     <select value={errorCorrectionLevel} onChange={(event) => setErrorCorrectionLevel(event.target.value)}>
-                      <option value="L">Bajo · L (7%)</option>
-                      <option value="M">Medio · M (15%)</option>
-                      <option value="Q">Alto · Q (25%)</option>
-                      <option value="H">Muy alto · H (30%)</option>
+                      <option value="L">{tr("Bajo · L (7%)")}</option>
+                      <option value="M">{tr("Medio · M (15%)")}</option>
+                      <option value="Q">{tr("Alto · Q (25%)")}</option>
+                      <option value="H">{tr("Muy alto · H (30%)")}</option>
                     </select>
-                    <small>Un nivel alto ayuda si el QR lleva un logo o sufre daños.</small>
+                    <small>{tr("Un nivel alto ayuda si el QR lleva un logo o sufre daños.")}</small>
                   </label>
 
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customDotsColorEnabled} onChange={(event) => setCustomDotsColorEnabled(event.target.checked)} />
-                    <span>Color independiente de los módulos</span>
+                    <span>{tr("Color independiente de los módulos")}</span>
                     <input aria-label="Color de los módulos del QR" type="color" value={customDotsColor} onChange={(event) => setCustomDotsColor(event.target.value)} disabled={!customDotsColorEnabled} />
                   </label>
 
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customCornerSquareColorEnabled} onChange={(event) => setCustomCornerSquareColorEnabled(event.target.checked)} />
-                    <span>Color independiente de esquinas exteriores</span>
+                    <span>{tr("Color independiente de esquinas exteriores")}</span>
                     <input aria-label="Color de esquinas exteriores" type="color" value={customCornerSquareColor} onChange={(event) => setCustomCornerSquareColor(event.target.value)} disabled={!customCornerSquareColorEnabled} />
                   </label>
 
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customCornerDotColorEnabled} onChange={(event) => setCustomCornerDotColorEnabled(event.target.checked)} />
-                    <span>Color independiente de puntos interiores</span>
+                    <span>{tr("Color independiente de puntos interiores")}</span>
                     <input aria-label="Color de puntos interiores" type="color" value={customCornerDotColor} onChange={(event) => setCustomCornerDotColor(event.target.value)} disabled={!customCornerDotColorEnabled} />
                   </label>
                 </div>
@@ -2989,8 +2990,8 @@ function App() {
             <section className="qr-quality-settings" aria-labelledby="qr-quality-title">
               <div className="qr-quality-heading">
                 <div>
-                  <h3 id="qr-quality-title">Calidad de descarga</h3>
-                  <p>La previsualización se actualiza con la resolución elegida.</p>
+                  <h3 id="qr-quality-title">{tr("Calidad de descarga")}</h3>
+                  <p>{tr("La previsualización se actualiza con la resolución elegida.")}</p>
                 </div>
 
               </div>
@@ -3006,13 +3007,13 @@ function App() {
                     setQrResolution(nextResolution);
                   }}
                 >
-                  <option value={1024}>1024 × 1024 px · Estándar</option>
+                  <option value={1024}>{tr("1024 × 1024 px · Estándar")}</option>
                   <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
                 </select>
               </label>
               {!isPremiumActive && (
                 <button type="button" className="premium-inline-unlock" onClick={() => {}}>
-                  <Heart size={13} /> Desbloquear 2048 px con Premium
+                  <Heart size={13} /> {tr("Desbloquear 2048 px con Premium")}
                 </button>
               )}
 
@@ -3032,7 +3033,7 @@ function App() {
                   onChange={(event) => setTransparentBackground(event.target.checked)}
                 />
                 <span>
-                  <strong>PNG con fondo transparente</strong>
+                  <strong>{tr("PNG con fondo transparente")}</strong>
                   <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
                 </span>
                 {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
@@ -3043,8 +3044,8 @@ function App() {
             <section className="logo-settings" aria-labelledby="logo-settings-title">
               <div className="logo-settings-heading">
                 <div>
-                  <h3 id="logo-settings-title">Logo en el centro</h3>
-                  <p>Agregá tu marca o imagen al código QR.</p>
+                  <h3 id="logo-settings-title">{tr("Logo en el centro")}</h3>
+                  <p>{tr("Agregá tu marca o imagen al código QR.")}</p>
                 </div>
                 {logoForQr && (
                   <button className="logo-remove-button" type="button" onClick={removeLogo} aria-label="Quitar logo">
@@ -3058,8 +3059,8 @@ function App() {
                 <button type="button" className="premium-locked-card" onClick={() => {}}>
                   <span className="premium-lock-icon"><Heart size={19} /></span>
                   <span className="premium-lock-copy">
-                    <strong>Logotipo personalizado</strong>
-                    <small>Colocá tu marca en el centro del QR.</small>
+                    <strong>{tr("Logotipo personalizado")}</strong>
+                    <small>{tr("Colocá tu marca en el centro del QR.")}</small>
                   </span>
                   <span className="premium-lock-action"><Lock size={14} /> Premium</span>
                 </button>
@@ -3077,7 +3078,7 @@ function App() {
                 <div className="logo-uploaded">
                   <img src={logoForQr} alt="Vista previa del logo" />
                   <div className="logo-uploaded-info">
-                    <strong>Logo cargado</strong>
+                    <strong>{tr("Logo cargado")}</strong>
                     <span>{logoFileName}</span>
                     <button type="button" onClick={() => logoInputRef.current?.click()}>
                       Cambiar imagen
@@ -3092,8 +3093,8 @@ function App() {
                 >
                   <ImagePlus size={20} />
                   <span>
-                    <strong>Subir logo</strong>
-                    <small>PNG, JPG o SVG · Máximo 5 MB</small>
+                    <strong>{tr("Subir logo")}</strong>
+                    <small>{tr("PNG, JPG o SVG · Máximo 5 MB")}</small>
                   </span>
                 </button>
               )}
@@ -3119,8 +3120,8 @@ function App() {
                   <div className="logo-processing-options">
                     <label className="logo-processing-card">
                       <span className="logo-processing-copy">
-                        <strong>Fondo blanco</strong>
-                        <small>Coloca una base blanca detrás del logo.</small>
+                        <strong>{tr("Fondo blanco")}</strong>
+                        <small>{tr("Coloca una base blanca detrás del logo.")}</small>
                       </span>
                       <input
                         className="logo-switch-input"
@@ -3134,8 +3135,8 @@ function App() {
                     </label>
                     <label className={`logo-processing-card ${logoWhiteBackground ? "is-disabled" : ""}`}>
                       <span className="logo-processing-copy">
-                        <strong>Eliminar color de fondo</strong>
-                        <small>Hace transparente el color elegido, incluso en zonas interiores del logo.</small>
+                        <strong>{tr("Eliminar color de fondo")}</strong>
+                        <small>{tr("Hace transparente el color elegido, incluso en zonas interiores del logo.")}</small>
                       </span>
                       <input
                         className="logo-switch-input"
@@ -3153,22 +3154,22 @@ function App() {
                     <>
                       <div className="logo-processing-card logo-processing-card-compact logo-processing-mode">
                         <div className="logo-processing-copy">
-                          <strong>Tratamiento del logo</strong>
-                          <small>Elegí si querés conservar los colores originales o convertir el dibujo a negro.</small>
+                          <strong>{tr("Tratamiento del logo")}</strong>
+                          <small>{tr("Elegí si querés conservar los colores originales o convertir el dibujo a negro.")}</small>
                         </div>
                         <select
                           value={logoRemoveAllWhites ? "monochrome" : "color"}
                           onChange={(event) => toggleLogoRemoveAllWhites(event.target.value === "monochrome")}
                           aria-label="Tratamiento de color del logo"
                         >
-                          <option value="color">Conservar colores originales</option>
-                          <option value="monochrome">Conservar solo el negro</option>
+                          <option value="color">{tr("Conservar colores originales")}</option>
+                          <option value="monochrome">{tr("Conservar solo el negro")}</option>
                         </select>
                       </div>
                       {!logoRemoveAllWhites && (
                         <div className="logo-processing-card logo-processing-card-compact logo-key-color">
                           <div className="logo-processing-copy">
-                            <strong>Color que se eliminará</strong>
+                            <strong>{tr("Color que se eliminará")}</strong>
                             <small>Elegí el color del fondo de tu imagen. Los demás colores del logo se conservarán.</small>
                           </div>
                           <input
@@ -3216,7 +3217,7 @@ function App() {
 
           <div className="preview">
 
-            <span className="preview-label">VISTA PREVIA</span>
+            <span className="preview-label">{tr("VISTA PREVIA")}</span>
 
             <div className={`qr-frame ${transparentBackground ? "transparent-preview" : ""}`}>
 
@@ -3231,9 +3232,9 @@ function App() {
                     </svg>
                   </div>
 
-                  <p>Generando tu código QR...</p>
+                  <p>{tr("Generando tu código QR...")}</p>
 
-                  <span>Estamos preparando tu código</span>
+                  <span>{tr("Estamos preparando tu código")}</span>
 
                 </div>
 
@@ -3246,7 +3247,7 @@ function App() {
                     <circle className="qr-success-circle" cx="28" cy="28" r="23" />
                     <path className="qr-success-check" d="M17 29 L24 36 L40 20" />
                   </svg>
-                  <p>¡Listo!</p>
+                  <p>{tr("¡Listo!")}</p>
                 </div>
 
               )}
@@ -3254,9 +3255,9 @@ function App() {
               {!authUser ? (
                 <div className="qr-login-required">
                   <Lock size={34} />
-                  <strong>Iniciá sesión para crear tu QR</strong>
-                  <span>El generador está disponible también con una cuenta gratuita.</span>
-                  <button type="button" className="auth-submit-button" onClick={() => openAuthModal("login")}>Ingresar o crear cuenta</button>
+                  <strong>{tr("Iniciá sesión para crear tu QR")}</strong>
+                  <span>{tr("El generador está disponible también con una cuenta gratuita.")}</span>
+                  <button type="button" className="auth-submit-button" onClick={() => openAuthModal("login")}>{tr("Ingresar o crear cuenta")}</button>
                 </div>
               ) : !generated && !loading && !qrSuccessVisible && (
 
@@ -3264,7 +3265,7 @@ function App() {
 
                   <QrCode size={66} strokeWidth={1.2} />
 
-                  <p>Tu código QR aparecerá aquí</p>
+                  <p>{tr("Tu código QR aparecerá aquí")}</p>
 
                 </div>
 
@@ -3342,7 +3343,7 @@ function App() {
 
               <span className="success-label">
 
-                <span /> Código generado correctamente
+                <span /> {tr("Código generado correctamente")}
 
               </span>
 
@@ -3354,23 +3355,23 @@ function App() {
 
         <section className="premium-section" id="support-fastqr">
           <Heart size={21} />
-          <h2>¿Te sirve FastQR?</h2>
-          <p>Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.</p>
-          <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>Apoyar FastQR</button>
+          <h2>{tr("¿Te sirve FastQR?")}</h2>
+          <p>{tr("Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.")}</p>
+          <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar FastQR")}</button>
         </section>
 
       </main>
       ) : (
         <main className="legal-main">
-          <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>← Volver al generador</button>
+          <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>{tr("← Volver al generador")}</button>
           {activePage === "admin" && (
             ["ceo", "admin"].includes(authProfile?.role) ? (
               <section className="admin-page">
                 <div className="admin-page-heading">
                   <div>
-                    <span className="eyebrow">FASTQR · CONTROL INTERNO</span>
-                    <h1>Panel administrativo</h1>
-                    <p>Administrá y consultá la actividad de las cuentas registradas.</p>
+                    <span className="eyebrow">{tr("FASTQR · CONTROL INTERNO")}</span>
+                    <h1>{tr("Panel administrativo")}</h1>
+                    <p>{tr("Administrá y consultá la actividad de las cuentas registradas.")}</p>
                   </div>
                   <button
                     type="button"
@@ -3390,27 +3391,27 @@ function App() {
                   <div className="admin-stats-grid">
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><Users size={19} /></span>
-                      <span className="admin-stat-label">Usuarios registrados</span>
+                      <span className="admin-stat-label">{tr("Usuarios registrados")}</span>
                       <strong>{adminStats.totalUsers}</strong>
                     </article>
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><Heart size={19} /></span>
-                      <span className="admin-stat-label">Cuentas con plan legado</span>
+                      <span className="admin-stat-label">{tr("Cuentas con plan legado")}</span>
                       <strong>{adminStats.premiumUsers}</strong>
                     </article>
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><User size={19} /></span>
-                      <span className="admin-stat-label">Cuentas Estándar</span>
+                      <span className="admin-stat-label">{tr("Cuentas Estándar")}</span>
                       <strong>{adminStats.standardUsers}</strong>
                     </article>
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><ShieldCheck size={19} /></span>
-                      <span className="admin-stat-label">CEO y administradores</span>
+                      <span className="admin-stat-label">{tr("CEO y administradores")}</span>
                       <strong>{adminStats.totalAdmins}</strong>
                     </article>
                     <article className="admin-stat-card">
                       <span className="admin-stat-icon"><QrCode size={19} /></span>
-                      <span className="admin-stat-label">QR guardados</span>
+                      <span className="admin-stat-label">{tr("QR guardados")}</span>
                       <strong>{adminStats.totalQrs}</strong>
                     </article>
                   </div>
@@ -3419,7 +3420,7 @@ function App() {
                 <section className="admin-users-section">
                   <div className="admin-users-heading">
                     <div>
-                      <h2><Users size={19} /> Usuarios</h2>
+                      <h2><Users size={19} /> {tr("Usuarios")}</h2>
                       <p>{adminTotal} cuentas registradas</p>
                     </div>
                     <label className="admin-search">
@@ -3435,20 +3436,20 @@ function App() {
                   </div>
 
                   {adminLoading ? (
-                    <div className="admin-empty"><LoaderCircle className="loading-spinner" size={27} /> Cargando información...</div>
+                    <div className="admin-empty"><LoaderCircle className="loading-spinner" size={27} /> {tr("Cargando información...")}</div>
                   ) : adminUsers.length === 0 ? (
-                    <div className="admin-empty">No se encontraron usuarios.</div>
+                    <div className="admin-empty">{tr("No se encontraron usuarios.")}</div>
                   ) : (
                     <div className="admin-table-wrap">
                       <table className="admin-table">
                         <thead>
                           <tr>
-                            <th>Usuario</th>
-                            <th>Rol</th>
-                            <th>Estado</th>
-                            <th>Plan</th>
-                            <th>Fecha de registro</th>
-                            {authProfile.role === "ceo" && <th>Acciones</th>}
+                            <th>{tr("Usuario")}</th>
+                            <th>{tr("Rol")}</th>
+                            <th>{tr("Estado")}</th>
+                            <th>{tr("Plan")}</th>
+                            <th>{tr("Fecha de registro")}</th>
+                            {authProfile.role === "ceo" && <th>{tr("Acciones")}</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -3475,7 +3476,7 @@ function App() {
                                 {authProfile.role === "ceo" && (
                                   <td>
                                     {user.role === "ceo" ? (
-                                      <span className="admin-protected-label"><ShieldCheck size={14} /> Protegido</span>
+                                      <span className="admin-protected-label"><ShieldCheck size={14} /> {tr("Protegido")}</span>
                                     ) : (
                                       <div className="admin-user-actions">
                                         <button
@@ -3531,13 +3532,13 @@ function App() {
                         onClick={() => setAdminOffset((offset) => Math.max(0, offset - 50))}
                         disabled={adminOffset === 0 || adminLoading}
                         aria-label="Página anterior"
-                      ><ChevronLeft size={17} /> Anterior</button>
+                      ><ChevronLeft size={17} /> {tr("Anterior")}</button>
                       <button
                         type="button"
                         onClick={() => setAdminOffset((offset) => offset + 50)}
                         disabled={adminOffset + 50 >= adminTotal || adminLoading}
                         aria-label="Página siguiente"
-                      >Siguiente <ChevronRight size={17} /></button>
+                      >{tr("Siguiente")} <ChevronRight size={17} /></button>
                     </div>
                   </div>
                 </section>
@@ -3546,22 +3547,22 @@ function App() {
                   <section className="admin-audit-section">
                     <div className="admin-audit-heading">
                       <div>
-                        <h2><ClipboardList size={19} /> Registro de auditoría</h2>
+                        <h2><ClipboardList size={19} /> {tr("Registro de auditoría")}</h2>
                         <p>Historial de acciones administrativas · {auditTotal} registros</p>
                       </div>
                       <button type="button" className="admin-refresh-button" onClick={loadAuditLogs} disabled={auditLoading}>
-                        <RefreshCw size={15} className={auditLoading ? "admin-spinning" : ""} /> Actualizar historial
+                        <RefreshCw size={15} className={auditLoading ? "admin-spinning" : ""} /> {tr("Actualizar historial")}
                       </button>
                     </div>
                     {auditError && <p className="admin-feedback error" role="alert">{auditError}</p>}
                     {auditLoading ? (
-                      <div className="admin-empty"><LoaderCircle className="loading-spinner" size={24} /> Cargando auditoría...</div>
+                      <div className="admin-empty"><LoaderCircle className="loading-spinner" size={24} /> {tr("Cargando auditoría...")}</div>
                     ) : auditLogs.length === 0 ? (
-                      <div className="admin-empty">Todavía no hay acciones registradas.</div>
+                      <div className="admin-empty">{tr("Todavía no hay acciones registradas.")}</div>
                     ) : (
                       <div className="admin-table-wrap">
                         <table className="admin-table admin-audit-table">
-                          <thead><tr><th>Acción</th><th>Administrador</th><th>Usuario afectado</th><th>Detalles</th><th>Fecha y hora</th></tr></thead>
+                          <thead><tr><th>{tr("Acción")}</th><th>{tr("Administrador")}</th><th>{tr("Usuario afectado")}</th><th>{tr("Detalles")}</th><th>{tr("Fecha y hora")}</th></tr></thead>
                           <tbody>
                             {auditLogs.map((log) => (
                               <tr key={log.id}>
@@ -3579,8 +3580,8 @@ function App() {
                     <div className="admin-pagination">
                       <span>Mostrando {auditLogs.length ? auditOffset + 1 : 0}–{Math.min(auditOffset + auditLogs.length, auditTotal)} de {auditTotal}</span>
                       <div>
-                        <button type="button" onClick={() => setAuditOffset((offset) => Math.max(0, offset - 25))} disabled={auditOffset === 0 || auditLoading}><ChevronLeft size={17} /> Anterior</button>
-                        <button type="button" onClick={() => setAuditOffset((offset) => offset + 25)} disabled={auditOffset + 25 >= auditTotal || auditLoading}>Siguiente <ChevronRight size={17} /></button>
+                        <button type="button" onClick={() => setAuditOffset((offset) => Math.max(0, offset - 25))} disabled={auditOffset === 0 || auditLoading}><ChevronLeft size={17} /> {tr("Anterior")}</button>
+                        <button type="button" onClick={() => setAuditOffset((offset) => offset + 25)} disabled={auditOffset + 25 >= auditTotal || auditLoading}>{tr("Siguiente")} <ChevronRight size={17} /></button>
                       </div>
                     </div>
                   </section>
@@ -3589,20 +3590,20 @@ function App() {
             ) : (
               <section className="admin-denied">
                 <ShieldCheck size={35} />
-                <h1>Acceso restringido</h1>
-                <p>Esta sección está disponible únicamente para el equipo administrativo de FastQR.</p>
-                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
+                <h1>{tr("Acceso restringido")}</h1>
+                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de FastQR.")}</p>
+                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>{tr("Volver al generador")}</button>
               </section>
             )
           )}
 
-          {activePage === "billing" && (authUser ? <BillingPage language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>Iniciá sesión para comprar.</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button></section>)}
+          {activePage === "billing" && (authUser ? <BillingPage language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>{tr("Iniciá sesión para comprar.")}</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>{tr("Ingresar")}</button></section>)}
 
           {activePage === "credits" && (
             authUser ? <CreditsWalletPage language={language} user={authUser} notify={notify} /> : (
               <section className="shortener-page">
-                <h1>Iniciá sesión para consultar tus créditos.</h1>
-                <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button>
+                <h1>{tr("Iniciá sesión para consultar tus créditos.")}</h1>
+                <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>{tr("Ingresar")}</button>
               </section>
             )
           )}
@@ -3638,16 +3639,16 @@ function App() {
             ) : (
               <section className="admin-access-denied">
                 <ShieldCheck size={38} />
-                <h1>Acceso restringido</h1>
-                <p>Esta sección está disponible únicamente para el equipo administrativo de FastQR.</p>
-                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>Volver al generador</button>
+                <h1>{tr("Acceso restringido")}</h1>
+                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de FastQR.")}</p>
+                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>{tr("Volver al generador")}</button>
               </section>
             )
           )}
 
           {activePage === "shortener" && (
             <>
-              {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              {authUser && <DashboardCredits language={language} user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
               <ShortenerPage
               language={language}
               notify={notify}
@@ -3668,47 +3669,47 @@ function App() {
             authUser ? (
               <section className="profile-page">
                 <div className="profile-page-heading">
-                  <span className="eyebrow">TU CUENTA FASTQR</span>
+                  <span className="eyebrow">{tr("TU CUENTA FASTQR")}</span>
                   <h1>{activePage === "profile" ? "Mi cuenta" : activePage === "security" ? "Seguridad" : "Configuración"}</h1>
                   <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve FastQR en tus dispositivos."}</p>
                 </div>
                 <nav className="account-section-nav" aria-label="Secciones de cuenta">
-                  <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> Mi cuenta</button>
-                  <button type="button" className={activePage === "security" ? "active" : ""} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> Seguridad</button>
-                  <button type="button" className={activePage === "settings" ? "active" : ""} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> Configuración</button>
+                  <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> {tr("Mi cuenta")}</button>
+                  <button type="button" className={activePage === "security" ? "active" : ""} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> {tr("Seguridad")}</button>
+                  <button type="button" className={activePage === "settings" ? "active" : ""} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> {tr("Configuración")}</button>
                 </nav>
 
                 {activePage === "profile" && (
                   <div className="profile-layout">
                     <section className="profile-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>Información personal</h2><p>Estos datos identifican tu cuenta en FastQR.</p></div></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>{tr("Información personal")}</h2><p>{tr("Estos datos identifican tu cuenta en FastQR.")}</p></div></div>
                       <form className="profile-form" onSubmit={handleProfileSave}>
-                        <label>Nombre visible<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre"/></label>
-                        <label>Correo electrónico<input value={authUser.email || ""} readOnly disabled/><small>El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.</small></label>
+                        <label>{tr("Nombre visible")}<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre"/></label>
+                        <label>{tr("Correo electrónico")}<input value={authUser.email || ""} readOnly disabled/><small>{tr("El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.")}</small></label>
                         {profileError && <p className="profile-feedback error" role="alert">{profileError}</p>}
                         {profileNotice && <p className="profile-feedback success" role="status">{profileNotice}</p>}
                         <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>{profileSaving ? "Guardando..." : "Guardar cambios"}</button>
                       </form>
                     </section>
                     <section className="profile-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>Mi plan</h2><p>Estado actual de tu cuenta.</p></div></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>{tr("Mi plan")}</h2><p>{tr("Estado actual de tu cuenta.")}</p></div></div>
                       <div className={`profile-plan-card ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
-                        <div><span className="profile-plan-caption">PLAN ACTUAL</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span></div>
+                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span></div>
                         <span className="profile-plan-pill">{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                       </div>
                       {isPremiumActive ? (
                         <div className="profile-subscription-management">
-                          {premiumSubscriptionLoading ? <p className="profile-subscription-status">Consultando tu suscripción…</p> : premiumSubscription ? <>
-                            <div className="profile-subscription-meta"><span>Proveedor</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong><span>Estado</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong></div>
-                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">La renovación automática está cancelada.</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}</button>}
-                          </> : <p className="profile-subscription-status">No encontramos una suscripción recurrente vinculada.</p>}
-                          <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>Ver planes y pagos</button>
+                          {premiumSubscriptionLoading ? <p className="profile-subscription-status">{tr("Consultando tu suscripción…")}</p> : premiumSubscription ? <>
+                            <div className="profile-subscription-meta"><span>{tr("Proveedor")}</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong><span>{tr("Estado")}</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong></div>
+                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">{tr("La renovación automática está cancelada.")}</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}</button>}
+                          </> : <p className="profile-subscription-status">{tr("No encontramos una suscripción recurrente vinculada.")}</p>}
+                          <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>{tr("Ver planes y pagos")}</button>
                         </div>
-                      ) : <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>Conocer Premium</button>}
+                      ) : <button type="button" className="profile-plan-manage-button" onClick={() => navigateToPage("billing")}>{tr("Conocer Premium")}</button>}
                     </section>
                     <section className="profile-panel profile-session-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><ShieldCheck size={20}/></div><div><h2>Sesión</h2><p>Controlá el acceso a tu cuenta en este dispositivo.</p></div></div>
-                      <div className="profile-detail-row"><span>Cuenta</span><strong>{authUser.email}</strong></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><ShieldCheck size={20}/></div><div><h2>{tr("Sesión")}</h2><p>{tr("Controlá el acceso a tu cuenta en este dispositivo.")}</p></div></div>
+                      <div className="profile-detail-row"><span>{tr("Cuenta")}</span><strong>{authUser.email}</strong></div>
                       <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}><LogOut size={16}/> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}</button>
                     </section>
                   </div>
@@ -3717,19 +3718,19 @@ function App() {
                 {activePage === "security" && (
                   <div className="profile-layout">
                     <section className="profile-panel profile-security-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>Cambiar contraseña</h2><p>Confirmá tu identidad antes de actualizarla.</p></div></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>{tr("Cambiar contraseña")}</h2><p>{tr("Confirmá tu identidad antes de actualizarla.")}</p></div></div>
                       {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? (
                         <form className="profile-form" onSubmit={handleProfilePasswordChange}>
-                          <label>Contraseña actual<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>
-                          <label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
-                          <label>Confirmar nueva contraseña<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
+                          <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>
+                          <label>{tr("Nueva contraseña")}<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
+                          <label>{tr("Confirmar nueva contraseña")}<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
                           {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
                           {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
                           <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : "Cambiar contraseña"}</button>
                         </form>
                       ) : (
                         <div className="profile-form">
-                          <p className="profile-muted-note">Tu cuenta utiliza un proveedor externo. Podés establecer una contraseña mediante un enlace seguro enviado a tu correo.</p>
+                          <p className="profile-muted-note">{tr("Tu cuenta utiliza un proveedor externo. Podés establecer una contraseña mediante un enlace seguro enviado a tu correo.")}</p>
                           {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
                           {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
                           <button type="button" className="profile-secondary-button" onClick={handlePasswordRecoveryForOAuth} disabled={passwordSaving}>{passwordSaving ? "Enviando…" : "Enviar enlace para establecer contraseña"}</button>
@@ -3737,11 +3738,11 @@ function App() {
                       )}
                     </section>
                     <section className="profile-panel profile-danger-zone">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>Eliminar cuenta</h2><p>Acción permanente e irreversible.</p></div></div>
-                      <p>Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.</p>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>{tr("Eliminar cuenta")}</h2><p>{tr("Acción permanente e irreversible.")}</p></div></div>
+                      <p>{tr("Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.")}</p>
                       <form className="profile-form" onSubmit={handleAccountDelete}>
-                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>Contraseña actual<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
-                        <label>Escribí DELETE para confirmar<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
+                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
+                        <label>{tr("Escribí DELETE para confirmar")}<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
                         {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
                         <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
                       </form>
@@ -3752,21 +3753,21 @@ function App() {
                 {activePage === "settings" && (
                   <div className="profile-layout">
                     <section className="profile-panel profile-preferences-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>Apariencia</h2><p>Elegí cómo querés visualizar FastQR.</p></div></div>
-                      <div className="profile-preference-block"><div className="profile-preference-copy"><strong>Tema visual</strong><span>Automático según tu dispositivo, claro u oscuro.</span></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>{tr("Apariencia")}</h2><p>{tr("Elegí cómo querés visualizar FastQR.")}</p></div></div>
+                      <div className="profile-preference-block"><div className="profile-preference-copy"><strong>{tr("Tema visual")}</strong><span>{tr("Automático según tu dispositivo, claro u oscuro.")}</span></div>
                         <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
-                          <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo"><Monitor size={17}/><span>Auto</span></button>
-                          <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro"><Sun size={17}/><span>Claro</span></button>
-                          <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro"><Moon size={17}/><span>Oscuro</span></button>
+                          <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo"><Monitor size={17}/><span>{tr("Auto")}</span></button>
+                          <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro"><Sun size={17}/><span>{tr("Claro")}</span></button>
+                          <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro"><Moon size={17}/><span>{tr("Oscuro")}</span></button>
                         </div>
                       </div>
-                      <p className="profile-muted-note">Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.</p>
+                      <p className="profile-muted-note">{tr("Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.")}</p>
                     </section>
                   </div>
                 )}
               </section>
             ) : (
-              <section className="profile-page profile-login-required"><UserRound size={38}/><h1>Iniciá sesión para continuar</h1><p>Tu cuenta y configuración están disponibles al ingresar.</p><button type="button" className="generate-button" onClick={() => openAuthModal("login")}>Iniciar sesión</button></section>
+              <section className="profile-page profile-login-required"><UserRound size={38}/><h1>Iniciá sesión para continuar</h1><p>{tr("Tu cuenta y configuración están disponibles al ingresar.")}</p><button type="button" className="generate-button" onClick={() => openAuthModal("login")}>{tr("Iniciar sesión")}</button></section>
             )
           )}
 
@@ -3774,11 +3775,11 @@ function App() {
             <section className="qr-history-page">
               <div className="qr-history-heading">
                 <div>
-                  <span className="eyebrow">TU COLECCIÓN</span>
-                  <h1>Mis códigos QR</h1>
-                  <p>Consultá y recuperá tus últimos 10 códigos generados.</p>
+                  <span className="eyebrow">{tr("TU COLECCIÓN")}</span>
+                  <h1>{tr("Mis códigos QR")}</h1>
+                  <p>{tr("Consultá y recuperá tus últimos 10 códigos generados.")}</p>
                 </div>
-                {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> Vaciar historial</button>}
+                {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> {tr("Vaciar historial")}</button>}
               </div>
               <div className="history-account-note">{authUser ? "Historial sincronizado con tu cuenta." : "Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos."}</div>
               {historyItems.length > 0 && (
@@ -3794,20 +3795,20 @@ function App() {
                     />
                   </label>
                   <div className="history-filter-group" role="group" aria-label="Filtrar códigos QR">
-                    <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>Todos</button>
-                    <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>Enlaces</button>
-                    <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>WhatsApp</button>
+                    <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>{tr("Todos")}</button>
+                    <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>{tr("Enlaces")}</button>
+                    <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>{tr("WhatsApp")}</button>
                   </div>
                 </div>
               )}
               {historyError && <p className="history-feedback error">{historyError}</p>}
-              {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> Cargando tu historial...</div> : historyItems.length === 0 ? (
-                <div className="history-empty"><QrCode size={48} /><h2>Todavía no tenés códigos guardados</h2><p>Generá tu primer QR y aparecerá automáticamente acá.</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>Crear mi primer QR</button></div>
+              {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> {tr("Cargando tu historial...")}</div> : historyItems.length === 0 ? (
+                <div className="history-empty"><QrCode size={48} /><h2>{tr("Todavía no tenés códigos guardados")}</h2><p>{tr("Generá tu primer QR y aparecerá automáticamente acá.")}</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>{tr("Crear mi primer QR")}</button></div>
               ) : (
                 <>
                   <div className="history-results-note">{filteredHistoryItems.length} resultado(s)</div>
                   {filteredHistoryItems.length === 0 ? (
-                    <div className="history-empty"><Search size={30} /><p>No encontramos códigos con esos filtros.</p></div>
+                    <div className="history-empty"><Search size={30} /><p>{tr("No encontramos códigos con esos filtros.")}</p></div>
                   ) : (
                     <div className="history-grid">
                       {filteredHistoryItems.map((item) => (
@@ -3818,8 +3819,8 @@ function App() {
                             <p title={item.content}>{item.content}</p>
                             <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
                             <div className="history-card-actions">
-                              <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> Recuperar diseño</button>
-                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || "código QR"}`}><Trash2 size={15} /> Eliminar</button>
+                              <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> {tr("Recuperar diseño")}</button>
+                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || "código QR"}`}><Trash2 size={15} /> {tr("Eliminar")}</button>
                             </div>
                           </div>
                         </article>
@@ -3832,8 +3833,8 @@ function App() {
           )}
           {activePage === "privacy" && (
             <article className="legal-document">
-              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>Política de privacidad</h1>
-              <p className="legal-updated">Última actualización: 17 de noviembre de 2026</p>
+              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Política de privacidad")}</h1>
+              <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
               <p>En FastQR nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.</p>
               <h2>1. Responsable y contacto</h2><p>FastQR es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <h2>2. Información que podemos tratar</h2>
@@ -3849,8 +3850,8 @@ function App() {
           )}
           {activePage === "terms" && (
             <article className="legal-document">
-              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>Términos y condiciones</h1>
-              <p className="legal-updated">Última actualización: 17 de noviembre de 2026</p>
+              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Términos y condiciones")}</h1>
+              <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
               <p>Estos términos regulan el acceso y uso de FastQR. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.</p>
               <h2>1. Sobre FastQR</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
               <h2>2. Uso permitido</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
@@ -3860,7 +3861,7 @@ function App() {
               <h2>6. Disponibilidad y cambios</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
               <h2>7. Propiedad intelectual</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
               <h2>8. Responsabilidad</h2><p>Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.</p>
-              <h2>9. Privacidad</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>Política de privacidad</button>.</p>
+              <h2>9. Privacidad</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
               <h2>10. Ley aplicable y contacto</h2><p>Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto: <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <p className="legal-note">Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.</p>
             </article>
@@ -3872,8 +3873,8 @@ function App() {
               <div className="contact-email-card"><Mail size={22} /><div><span>Correo de soporte</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
               <h2>Enviá tu consulta</h2><p>Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.</p>
               <form className="contact-form" onSubmit={handleContactSubmit}>
-                <label>Nombre<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
-                <label>Correo electrónico<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
+                <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
+                <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
                 <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>Problema técnico</option><option>Cuenta y acceso</option><option>Créditos, QR dinámicos y enlaces</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
                 <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder="Contanos cómo podemos ayudarte..." /></label>
                 <button type="submit" className="contact-submit"><Mail size={17} /> Preparar correo</button>
@@ -3897,11 +3898,11 @@ function App() {
           <nav className="footer-links" aria-label="Explorar FastQR">
             <div className="footer-link-group">
               <h3>Explorar</h3>
-              <button type="button" onClick={() => navigateToPage("home")}>Generador QR</button>
-              <button type="button" onClick={() => navigateToPage("history")}>Mis QR</button>
+              <button type="button" onClick={() => navigateToPage("home")}>{tr("Generador QR")}</button>
+              <button type="button" onClick={() => navigateToPage("history")}>{tr("Mis QR")}</button>
               <button type="button" onClick={() => navigateToPage("shortener")}>Enlaces cortos</button>
-              <button type="button" onClick={() => navigateToPage("dynamic-qr")}>QR dinámicos</button>
-              <button type="button" onClick={() => navigateToPage("donate")}>Apoyar FastQR</button>
+              <button type="button" onClick={() => navigateToPage("dynamic-qr")}>{tr("QR dinámicos")}</button>
+              <button type="button" onClick={() => navigateToPage("donate")}>{tr("Apoyar FastQR")}</button>
               <button type="button" onClick={() => authUser ? navigateToPage("profile") : openAuthModal("login")}>
                 {authUser ? "Mi cuenta" : "Ingresar"}
               </button>
@@ -3909,7 +3910,7 @@ function App() {
             <div className="footer-link-group">
               <h3>Información</h3>
               <button type="button" onClick={() => navigateToPage("privacy")}>Privacidad</button>
-              <button type="button" onClick={() => navigateToPage("terms")}>Términos y condiciones</button>
+              <button type="button" onClick={() => navigateToPage("terms")}>{tr("Términos y condiciones")}</button>
               <button type="button" onClick={() => navigateToPage("contact")}>Contacto</button>
             </div>
           </nav>
