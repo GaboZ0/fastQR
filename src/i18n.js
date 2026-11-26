@@ -32,6 +32,8 @@ const messages = {
   },
 };
 
+export function tx(language, spanish, english) { return language === "en" ? english : spanish; }
+
 export function translate(language, key) {
   return messages[language]?.[key] ?? messages.es[key] ?? key;
 }
