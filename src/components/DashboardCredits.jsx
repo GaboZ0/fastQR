@@ -31,7 +31,7 @@ export default function DashboardCredits({language = "es", user,onOpenCredits,on
   </div>
   <div className="dashboard-wallet-actions">
    <button type="button" onClick={onOpenCredits}>Ver movimientos <ArrowRight size={15}/></button>
-   <button type="button" className="dashboard-wallet-buy" onClick={onOpenBilling}><ShoppingBag size={15}/> Comprar créditos</button>
+   <button type="button" className="dashboard-wallet-buy" onClick={onOpenBilling}><ShoppingBag size={15}/> {tr("Comprar créditos", "Buy credits")}</button>
    <button type="button" className="dashboard-wallet-refresh" onClick={load} disabled={loading} aria-label={{tr("Actualizar saldo", "Refresh balance")}}><RefreshCw size={15}/></button>
   </div>
  </section>;
