@@ -6505,3 +6505,44 @@ button:disabled {
   .donation-amount-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .donation-provider-options { grid-template-columns: 1fr; }
 }
+
+
+/* Selector de idioma: conserva la estética de los controles existentes. */
+.language-switch {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.language-switch button {
+  min-width: 31px;
+  height: 29px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease, border-color .2s ease;
+}
+.language-switch button:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.language-switch button.active {
+  color: var(--primary-hover);
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+.navigation-menu-wrap {
+  order: 1;
+}
