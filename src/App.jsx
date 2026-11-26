@@ -259,8 +259,10 @@ function ColorEditor({
   onRotationChange,
   onReset,
   isPremiumActive,
-  onPremiumClick
+  onPremiumClick,
+  language = "es"
 }) {
+  const tr = (value) => translateText(language, value);
   const gradientPreview =
     gradientType === "linear"
       ? `linear-gradient(${rotation}deg, ${gradientColor1}, ${gradientColor2})`
@@ -2889,6 +2891,8 @@ function App() {
 
             <ColorEditor
 
+              language={language}
+
               id="qr-color"
 
               title="Color del código QR"
@@ -2938,6 +2942,8 @@ function App() {
             />
 
             <ColorEditor
+
+              language={language}
 
               id="background-color"
 
