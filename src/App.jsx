@@ -2054,7 +2054,7 @@ function App() {
           throw new Error("Permití las ventanas emergentes para guardar el PDF.");
         }
         printWindow.opener = null;
-        printWindow.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Preparando PDF de FastQR</title></head><body>{tr("Preparando el código QR...")}</body></html>");
+        printWindow.document.write(`<!doctype html><html lang="${language === "en" ? "en" : "es"}"><head><meta charset="utf-8"><title>${tr("FastQR - Guardar código QR en PDF")}</title></head><body>${tr("Preparando el código QR...")}</body></html>`);
         printWindow.document.close();
       }
 
