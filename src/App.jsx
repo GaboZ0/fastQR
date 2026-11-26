@@ -2373,7 +2373,7 @@ function App() {
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
-          <img src="/branding/fastqr-logo-horizontal.svg" alt="FastQR" className="brand-logo-image" />
+          <img src={activeTheme === "dark" ? "/branding/fastqr-logo-horizontal-reversed.svg" : "/branding/fastqr-logo-horizontal.svg"} alt="FastQR" className="brand-logo-image" />
 
         </a>
 
