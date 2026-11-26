@@ -2647,7 +2647,7 @@ function App() {
 
             <div className="section-heading">
 
-              <h2>Personalizá tu QR</h2>
+              <h1>Generá tu código QR gratis</h1>
 
 
             </div>
