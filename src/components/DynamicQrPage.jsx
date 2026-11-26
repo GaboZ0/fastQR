@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState} from "react";
-import { tx } from "../i18n";
+import { tx, translateText } from "../i18n";
 import {Copy,ExternalLink,LoaderCircle,QrCode,RefreshCw,Trash2,WandSparkles} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
@@ -26,27 +26,27 @@ export default function DynamicQrPage({language = "es", user,onRequireAuth,onCre
  useEffect(()=>{loadData();},[loadData]);
  const createQr=async(e)=>{
   e.preventDefault();if(!user){onRequireAuth?.();return;}setError("");setNotice("");let normalized;
-  try{normalized=normalizeUrl(destination);}catch(err){setError(err.message);return;}
+  try{normalized=normalizeUrl(destination);}catch(err){setError(translateText(language, err.message));return;}
   setCreating(true);
   try{
    const {data,error:invokeError}=await supabase.functions.invoke("credits-create-dynamic-qr",{body:{destinationUrl:normalized,title:title.trim(),requestId:crypto.randomUUID()}});
    if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos crear el QR dinámico."));if(!data?.success||!data.qr)throw new Error(friendlyError(data?.error,"No pudimos crear el QR dinámico."));
    setDestination("");setTitle("");setNotice(tr("¡QR dinámico creado correctamente!", "Dynamic QR code created successfully!"));notify?.("¡QR dinámico creado correctamente!","success");await loadData();
-  }catch(err){const message=friendlyError(err,"No pudimos crear el QR dinámico.");setError(message);notify?.(message,"error");}finally{setCreating(false);}
+  }catch(err){const message=translateText(language, friendlyError(err,"No pudimos crear el QR dinámico."));setError(message);notify?.(message,"error");}finally{setCreating(false);}
  };
  const updateDestination=async(item)=>{
-  let normalized;try{normalized=normalizeUrl(editingDestination);}catch(err){setError(err.message);return;}
+  let normalized;try{normalized=normalizeUrl(editingDestination);}catch(err){setError(translateText(language, err.message));return;}
   setBusyId(item.id);setError("");setNotice("");
   try{
    const {data,error:invokeError}=await supabase.functions.invoke("credits-update-resource",{body:{resourceType:"dynamic_qr",resourceId:item.id,destinationUrl:normalized}});
    if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos actualizar el destino."));if(!data?.success)throw new Error(friendlyError(data?.error,"No pudimos actualizar el destino."));
    setEditingId("");setEditingDestination("");setNotice(tr("Destino actualizado. El QR sigue siendo el mismo.", "Destination updated. The QR code remains the same."));await loadData();
-  }catch(err){const message=friendlyError(err,"No pudimos actualizar el destino.");setError(message);notify?.(message,"error");}finally{setBusyId("");}
+  }catch(err){const message=translateText(language, friendlyError(err,"No pudimos actualizar el destino."));setError(message);notify?.(message,"error");}finally{setBusyId("");}
  };
  const deleteQr=async(item)=>{
   if(!window.confirm("¿Eliminar este QR dinámico? Dejará de redirigir y el crédito utilizado no se reintegra."))return;
   setBusyId(item.id);setError("");const {error:deleteError}=await supabase.from("dynamic_qrs").delete().eq("id",item.id).eq("user_id",user.id);
-  if(deleteError){const message=friendlyError(deleteError,"No pudimos eliminar el QR dinámico.");setError(message);notify?.(message,"error");}else{setItems(cur=>cur.filter(x=>x.id!==item.id));notify?.("QR dinámico eliminado. El crédito no se reintegra.","success");}setBusyId("");
+  if(deleteError){const message=translateText(language, friendlyError(deleteError,"No pudimos eliminar el QR dinámico."));setError(message);notify?.(message,"error");}else{setItems(cur=>cur.filter(x=>x.id!==item.id));notify?.("QR dinámico eliminado. El crédito no se reintegra.","success");}setBusyId("");
  };
  const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice(tr("Enlace del QR copiado.", "QR link copied."));}catch{const message="No se pudo copiar el enlace. Seleccionalo manualmente.";setError(message);notify?.(message,"warning");}};
  return <main className="shortener-page">
