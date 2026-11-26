@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { tx, translateText } from "../i18n";
 import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
@@ -19,7 +20,8 @@ function normalizeUrl(value) {
   return parsed.toString();
 }
 
-export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify }) {
+export default function ShortenerPage({language = "es",  user, onRequireAuth, onCreateQr, notify }) {
+  const tr = (es, en) => tx(language, es, en);
   const [destination, setDestination] = useState("");
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setError(""); setNotice("");
     let normalized;
     try { normalized = normalizeUrl(destination); }
-    catch (validationError) { setError(validationError.message); notify?.(validationError.message, "warning"); return; }
+    catch (validationError) { setError(translateText(language, validationError.message)); notify?.(validationError.message, "warning"); return; }
     setCreating(true);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("credits-create-short-link", {
@@ -76,7 +78,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       if (!data?.success || !data.link) throw new Error(friendlyError(data?.error,"No pudimos crear el enlace."));
       setLinks((current) => [data.link, ...current]);
       setDestination("");
-      setNotice("¡Enlace corto creado correctamente!");
+      setNotice(tr("¡Enlace corto creado correctamente!", "Short link created successfully!"));
       notify?.("¡Enlace corto creado correctamente!", "success");
       await loadCredits();
     } catch (createError) {
@@ -91,7 +93,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
   const saveDestination = async (item) => {
     let normalized;
     try { normalized = normalizeUrl(editingDestination); }
-    catch (validationError) { setError(validationError.message); return; }
+    catch (validationError) { setError(translateText(language, validationError.message)); return; }
     setDeleting(item.id); setError(""); setNotice("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("credits-update-resource", {
@@ -101,7 +103,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       if (!data?.success) throw new Error(friendlyError(data?.error,"No pudimos actualizar el destino."));
       setEditingId(""); setEditingDestination("");
       setLinks((current) => current.map((link) => link.id === item.id ? { ...link, destination_url: normalized } : link));
-      setNotice("Destino actualizado. No se consumió ningún crédito.");
+      setNotice(tr("Destino actualizado. No se consumió ningún crédito.", "Destination updated. No credits were used."));
     } catch (updateError) {
       const message=friendlyError(updateError,"No pudimos actualizar el destino."); setError(message); notify?.(message,"error");
     } finally { setDeleting(""); }
@@ -109,7 +111,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
 
   const copyLink = async (slug) => {
     const shortUrl = `${PUBLIC_BASE_URL}/s/${slug}`;
-    try { await navigator.clipboard.writeText(shortUrl); setNotice("Enlace copiado al portapapeles."); notify?.("Enlace copiado al portapapeles.", "success"); }
+    try { await navigator.clipboard.writeText(shortUrl); setNotice(tr("Enlace copiado al portapapeles.", "Link copied to clipboard.")); notify?.("Enlace copiado al portapapeles.", "success"); }
     catch { setError("El navegador no permitió copiar el enlace. Seleccionalo manualmente."); notify?.("No se pudo copiar el enlace. Seleccionalo manualmente.", "warning"); }
   };
 
@@ -118,27 +120,27 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
     if (deleteError) { const message=friendlyError(deleteError,"No pudimos eliminar el enlace."); setError(message); notify?.(message,"error"); }
-    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice("Enlace eliminado."); notify?.("Enlace eliminado.", "success"); }
+    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice(tr("Enlace eliminado.", "Link deleted.")); notify?.("Enlace eliminado.", "success"); }
     setDeleting("");
   };
 
   return (
     <main className="shortener-page">
       <section className="shortener-intro">
-        <span className="eyebrow">HERRAMIENTA FASTQR</span>
-        <h1>Acortador de enlaces.</h1>
-        <p>Convertí direcciones largas en enlaces simples, fáciles de compartir y listos para convertir en un código QR.</p>
+        <span className="eyebrow">{tr("HERRAMIENTA FASTQR", "FASTQR TOOL")}</span>
+        <h1>{tr("Acortador de enlaces.", "Link shortener.")}</h1>
+        <p>{tr("Convertí direcciones largas en enlaces simples, fáciles de compartir y listos para convertir en un código QR.", "Turn long URLs into simple, easy-to-share links that are ready to become QR codes.")}</p>
       </section>
 
       <section className="shortener-panel">
-        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>Crear enlace corto</h2><p>El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.</p></div></div>
+        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>{tr("Crear enlace corto", "Create short link")}</h2><p>{tr("El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.", "The destination must be a public web address. Each short link uses 15 credits.")}</p></div></div>
         {!user ? (
-          <div className="shortener-login"><p>Iniciá sesión o creá una cuenta para administrar tus enlaces. Los enlaces creados podrán abrirse sin iniciar sesión.</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>Ingresar o registrarme</button></div>
+          <div className="shortener-login"><p>{tr("Iniciá sesión o creá una cuenta para administrar tus enlaces. Los enlaces creados podrán abrirse sin iniciar sesión.", "Sign in or create an account to manage your links. Created links can be opened without signing in.")}</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>{tr("Ingresar o registrarme", "Sign in or create an account")}</button></div>
         ) : (
           <form className="shortener-form" onSubmit={createLink}>
-            <label htmlFor="shortener-destination">URL de destino</label>
+            <label htmlFor="shortener-destination">{tr("URL de destino", "Destination URL")}</label>
             <div className="shortener-input-row"><input id="shortener-destination" type="text" inputMode="url" placeholder="https://ejemplo.com/una-direccion-muy-larga" value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={2048} required /><button type="submit" className="shortener-primary" disabled={creating}>{creating ? <LoaderCircle className="loading-spinner" size={17} /> : <WandSparkles size={17} />}{creating ? "Creando..." : "Acortar enlace"}</button></div>
-            <small>Podés pegar la dirección con o sin https://</small>
+            <small>{tr("Podés pegar la dirección con o sin https://", "You can paste the address with or without https://")}</small>
             {creditBalance !== null && <small>{unlimitedAccess ? "Acceso ilimitado habilitado para tu cuenta CEO." : `Créditos unificados disponibles: ${creditBalance}`}</small>}
           </form>
         )}
@@ -148,26 +150,26 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
       </section>
 
       <section className="shortener-list-section">
-        <div className="shortener-list-heading"><div><h2>Mis enlaces</h2><p>{user ? `${links.length} enlace${links.length === 1 ? "" : "s"} creado${links.length === 1 ? "" : "s"}` : "Tus enlaces aparecerán acá cuando inicies sesión."}</p></div>{user && <button type="button" className="shortener-refresh" onClick={loadLinks}>Actualizar</button>}</div>
-        {!user ? <div className="shortener-empty"><Link2 size={34} /><p>Iniciá sesión para consultar y administrar tus enlaces cortos.</p></div> : loading ? <div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28} /><p>Cargando tus enlaces...</p></div> : links.length === 0 ? <div className="shortener-empty"><Link2 size={36} /><h3>Todavía no creaste enlaces</h3><p>Cuando acortes tu primera dirección, aparecerá en esta lista.</p></div> : (
+        <div className="shortener-list-heading"><div><h2>{tr("Mis enlaces", "My links")}</h2><p>{user ? `${links.length} enlace${links.length === 1 ? "" : "s"} creado${links.length === 1 ? "" : "s"}` : "Tus enlaces aparecerán acá cuando inicies sesión."}</p></div>{user && <button type="button" className="shortener-refresh" onClick={loadLinks}>{tr("Actualizar", "Refresh")}</button>}</div>
+        {!user ? <div className="shortener-empty"><Link2 size={34} /><p>{tr("Iniciá sesión para consultar y administrar tus enlaces cortos.", "Sign in to view and manage your short links.")}</p></div> : loading ? <div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28} /><p>{tr("Cargando tus enlaces...", "Loading your links...")}</p></div> : links.length === 0 ? <div className="shortener-empty"><Link2 size={36} /><h3>{tr("Todavía no creaste enlaces", "You haven't created any links yet")}</h3><p>{tr("Cuando acortes tu primera dirección, aparecerá en esta lista.", "Your first shortened link will appear here.")}</p></div> : (
           <div className="shortener-links">{links.map((item) => {
             const shortUrl = `${PUBLIC_BASE_URL}/s/${item.slug}`;
             return <article className="shortener-link-card" key={item.id}>
               <div className="shortener-link-main"><a href={shortUrl} target="_blank" rel="noreferrer">{shortUrl} <ExternalLink size={13} /></a><p title={item.destination_url}>{item.destination_url}</p><div className="shortener-link-meta"><span>{Number(item.click_count || 0)} visitas</span><span>{new Date(item.created_at).toLocaleDateString("es-AR")}</span></div></div>
               {editingId === item.id ? (
                 <div className="shortener-form">
-                  <label htmlFor={`short-edit-${item.id}`}>Nuevo destino</label>
+                  <label htmlFor={`short-edit-${item.id}`}>{tr("Nuevo destino", "New destination")}</label>
                   <input id={`short-edit-${item.id}`} value={editingDestination} onChange={(event) => setEditingDestination(event.target.value)} maxLength={2048} />
                   <div className="shortener-link-actions">
-                    <button type="button" onClick={() => saveDestination(item)} disabled={deleting === item.id}>Guardar destino</button>
-                    <button type="button" onClick={() => { setEditingId(""); setEditingDestination(""); }}>Cancelar</button>
+                    <button type="button" onClick={() => saveDestination(item)} disabled={deleting === item.id}>{tr("Guardar destino", "Save destination")}</button>
+                    <button type="button" onClick={() => { setEditingId(""); setEditingDestination(""); }}>{tr("Cancelar", "Cancel")}</button>
                   </div>
                 </div>
               ) : (
                 <div className="shortener-link-actions">
                   <button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button>
                   <button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> Crear QR</button>
-                  <button type="button" onClick={() => { setEditingId(item.id); setEditingDestination(item.destination_url); }}>Cambiar destino</button>
+                  <button type="button" onClick={() => { setEditingId(item.id); setEditingDestination(item.destination_url); }}>{tr("Cambiar destino", "Change destination")}</button>
                   <button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button>
                 </div>
               )}
@@ -175,7 +177,7 @@ export default function ShortenerPage({ user, onRequireAuth, onCreateQr, notify 
           })}</div>
         )}
       </section>
-      <p className="shortener-disclaimer">Compartí únicamente enlaces de sitios confiables. FastQR no controla el contenido de las páginas de destino.</p>
+      <p className="shortener-disclaimer">{tr("Compartí únicamente enlaces de sitios confiables. FastQR no controla el contenido de las páginas de destino.", "Only share links to trusted websites. FastQR does not control the content of destination pages.")}</p>
     </main>
   );
 }
