@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { tx } from "../i18n";
 import { Heart, ShieldCheck, Sparkles, CreditCard, Wallet, LoaderCircle, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -6,7 +7,8 @@ const MIN_AMOUNT = 1000;
 const MAX_AMOUNT = 1000000;
 const money = (value) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(value);
 
-export default function DonationPage() {
+export default function DonationPage({ language = "es" }) {
+  const tr = (es, en) => tx(language, es, en);
   const [amount, setAmount] = useState("3000");
   const [email, setEmail] = useState("");
   const [provider, setProvider] = useState("mercadopago");
@@ -77,23 +79,23 @@ export default function DonationPage() {
 
   return <main className="shortener-page donation-page">
     <section className="shortener-intro">
-      <span className="eyebrow">APOYO VOLUNTARIO</span>
-      <h1>Apoyá el proyecto FastQR.</h1>
-      <p>Si FastQR te resulta útil y querés ayudar a que siga creciendo, podés colaborar con el monto que quieras. Tu aporte es voluntario y no necesitás donar para utilizar el generador gratuito.</p>
+      <span className="eyebrow">{tr("APOYO VOLUNTARIO", "VOLUNTARY SUPPORT")}</span>
+      <h1>{tr("Apoyá el proyecto FastQR.", "Support the FastQR project.")}</h1>
+      <p>{tr("Si FastQR te resulta útil y querés ayudar a que siga creciendo, podés colaborar con el monto que quieras. Tu aporte es voluntario y no necesitás donar para utilizar el generador gratuito.", "If you find FastQR useful and would like to help it grow, you can contribute any amount. Your contribution is voluntary, and you do not need to donate to use the free QR generator.")}</p>
     </section>
     <section className="shortener-panel donation-panel">
-      <div className="shortener-panel-heading"><span className="shortener-icon"><Heart size={22}/></span><div><h2>Elegí cuánto querés donar</h2><p>Una ayuda para mantener la infraestructura y desarrollar nuevas funciones.</p></div></div>
-      {busy ? <div className="donation-status"><LoaderCircle className="loading-spinner" size={30}/><p>Estamos procesando tu donación…</p></div> : success ? <div className="donation-status donation-success"><CheckCircle2 size={36}/><h3>¡Gracias por apoyar FastQR!</h3><p>{notice}</p></div> : <form className="donation-form" onSubmit={startDonation}>
+      <div className="shortener-panel-heading"><span className="shortener-icon"><Heart size={22}/></span><div><h2>{tr("Elegí cuánto querés donar", "Choose how much you want to donate")}</h2><p>{tr("Una ayuda para mantener la infraestructura y desarrollar nuevas funciones.", "Your support helps maintain our infrastructure and develop new features.")}</p></div></div>
+      {busy ? <div className="donation-status"><LoaderCircle className="loading-spinner" size={30}/><p>Estamos procesando tu donación…</p></div> : success ? <div className="donation-status donation-success"><CheckCircle2 size={36}/><h3>{tr("¡Gracias por apoyar FastQR!", "Thank you for supporting FastQR!")}</h3><p>{notice}</p></div> : <form className="donation-form" onSubmit={startDonation}>
         <div className="donation-amount-presets" aria-label="Montos sugeridos">
           {[1500,3000,5000,10000].map((value) => <button key={value} type="button" className={numericAmount === value ? "active" : ""} onClick={() => setAmount(String(value))}>{money(value)}</button>)}
         </div>
         <label className="donation-field">Tu aporte (ARS)
           <div className="donation-amount-input"><span>$</span><input type="number" min={MIN_AMOUNT} max={MAX_AMOUNT} step="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required/><span>ARS</span></div>
-          <small>Monto libre desde $1.000 hasta $1.000.000.</small>
+          <small>{tr("Monto libre desde $1.000 hasta $1.000.000.", "Choose any amount from ARS 1,000 to ARS 1,000,000.")}</small>
         </label>
         <label className="donation-field">Correo electrónico (opcional)
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="tu@email.com"/>
-          <small>Solo para poder identificar tu aporte si necesitamos ayudarte.</small>
+          <small>{tr("Solo para poder identificar tu aporte si necesitamos ayudarte.", "Only used to identify your contribution if we need to assist you.")}</small>
         </label>
         <div className="donation-field"><span className="donation-field-title">Elegí el medio de pago</span>
           <div className="donation-provider-options">
