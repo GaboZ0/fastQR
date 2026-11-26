@@ -3504,6 +3504,7 @@ body {
 .admin-role-badge.role-admin { color:#1d4ed8; background:#dbeafe; }
 .admin-plan-badge.plan-premium { color:#92400e; background:#fef3c7; }
 .admin-plan-badge.plan-standard { color:#166534; background:#dcfce7; }
+.admin-user-premium-expiry { display:block; margin-top:4px; color:var(--muted-foreground, #64748b); font-size:10px; line-height:1.35; }
 .admin-pagination { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:17px; color:var(--muted); font-size:10px; }
 .admin-pagination > div { display:flex; gap:7px; }
 .admin-pagination button { min-height:34px; display:inline-flex; align-items:center; gap:5px; padding:0 9px; border:1px solid var(--border); border-radius:7px; color:var(--text); background:var(--surface); font-size:10px; font-weight:650; }
