@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { tx } from "../i18n";
+import { tx, translateText } from "../i18n";
 import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
@@ -64,7 +64,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
     setError(""); setNotice("");
     let normalized;
     try { normalized = normalizeUrl(destination); }
-    catch (validationError) { setError(validationError.message); notify?.(validationError.message, "warning"); return; }
+    catch (validationError) { setError(translateText(language, validationError.message)); notify?.(validationError.message, "warning"); return; }
     setCreating(true);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("credits-create-short-link", {
@@ -93,7 +93,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
   const saveDestination = async (item) => {
     let normalized;
     try { normalized = normalizeUrl(editingDestination); }
-    catch (validationError) { setError(validationError.message); return; }
+    catch (validationError) { setError(translateText(language, validationError.message)); return; }
     setDeleting(item.id); setError(""); setNotice("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("credits-update-resource", {
