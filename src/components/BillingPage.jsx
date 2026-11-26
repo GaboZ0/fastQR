@@ -22,8 +22,25 @@ const PREMIUM_FEATURES = [
   "Administración de tus creaciones desde tu cuenta"
 ];
 
-function FeatureList({ items }) {
-  return <ul className="fq-billing-features">{items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{item}</span></li>)}</ul>;
+function FeatureList({ items, language }) {
+  return <ul className="fq-billing-features">{items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{language === "en" ? ({
+    "500 créditos diarios para crear QR dinámicos y enlaces cortos": "500 daily credits for creating dynamic QR codes and short links",
+    "Hasta 5.000 créditos diarios acumulados": "Up to 5,000 accumulated daily credits",
+    "Personalización avanzada y opciones Premium": "Advanced customization and Premium options",
+    "QR dinámicos editables y enlaces cortos": "Editable dynamic QR codes and short links",
+    "Créditos comprados separados y sin vencimiento": "Separate purchased credits that never expire",
+    "Administración de tus creaciones desde tu cuenta": "Manage your creations from your account",
+    "500 créditos diarios": "500 daily credits",
+    "Hasta 5.000 acumulados": "Up to 5,000 accumulated",
+    "Renovación automática": "Automatic renewal",
+    "Cancelación de renovación disponible": "Renewal can be canceled",
+    "Todas las ventajas Premium": "All Premium benefits",
+    "6 meses de acceso": "6 months of access",
+    "Pago único anticipado": "One-time upfront payment",
+    "Sin cargos recurrentes": "No recurring charges",
+    "12 meses de acceso": "12 months of access",
+    "Sin renovación automática": "No automatic renewal"
+  }[item] || item) : item}</span></li>)}</ul>;
 }
 
 export default function BillingPage({language = "es",  user, notify, onBack }) {
@@ -129,28 +146,28 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
           <div className="fq-premium-copy">
             <span className="fq-premium-pill"><Sparkles size={14}/> EXPERIENCIA PREMIUM</span>
             <h3>{tr("Todo lo que necesitás para llevar tus QR al siguiente nivel.", "Everything you need to take your QR codes to the next level.")}</h3>
-            <FeatureList items={PREMIUM_FEATURES} />
+            <FeatureList items={PREMIUM_FEATURES} language={language} />
           </div>
           <div className="fq-premium-plans">
             <article className="fq-plan-card">
               <span className="fq-plan-period">{tr("MENSUAL", "MONTHLY")}</span><h3>{tr("Flexibilidad total", "Total flexibility")}</h3>
               <div className="fq-plan-price"><strong>USD 3</strong><span>/ mes</span></div>
               <p>{tr("Renovación automática cada mes. Podés cancelar la renovación cuando quieras.", "Automatically renews every month. You can cancel renewal at any time.")}</p>
-              <FeatureList items={["500 créditos diarios", "Hasta 5.000 acumulados", "Renovación automática", "Cancelación de renovación disponible"]} />
+              <FeatureList items={["500 créditos diarios", "Hasta 5.000 acumulados", "Renovación automática", "Cancelación de renovación disponible"]} language={language} />
               <button type="button" className="fq-plan-button" disabled={!!busy} onClick={subscribe}>Suscribirme al mensual <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
             <article className="fq-plan-card">
               <span className="fq-plan-period">{tr("6 MESES", "6 MONTHS")}</span><h3>{tr("Plan semestral", "6-month plan")}</h3>
               <div className="fq-plan-price"><strong>USD 15</strong><span>/ pago único</span></div>
               <p>{tr("Seis meses de Premium. Sin renovación automática.", "Six months of Premium. No automatic renewal.")}</p>
-              <FeatureList items={["Todas las ventajas Premium", "6 meses de acceso", "Pago único anticipado", "Sin cargos recurrentes"]} />
+              <FeatureList items={["Todas las ventajas Premium", "6 meses de acceso", "Pago único anticipado", "Sin cargos recurrentes"]} language={language} />
               <button type="button" className="fq-plan-button fq-plan-button-secondary" disabled={!!busy} onClick={() => buyPremium("premium_6m")}>Elegir semestre <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
             <article className="fq-plan-card fq-plan-card-featured">
               <span className="fq-plan-ribbon">{tr("MEJOR PARA TODO EL AÑO", "BEST VALUE FOR THE YEAR")}</span><span className="fq-plan-period">{tr("12 MESES", "12 MONTHS")}</span><h3>{tr("Plan anual", "Annual plan")}</h3>
               <div className="fq-plan-price"><strong>USD 25</strong><span>/ pago único</span></div>
               <p>{tr("Un año completo de Premium con un solo pago.", "A full year of Premium with a single payment.")}</p>
-              <FeatureList items={["Todas las ventajas Premium", "12 meses de acceso", "Pago único anticipado", "Sin renovación automática"]} />
+              <FeatureList items={["Todas las ventajas Premium", "12 meses de acceso", "Pago único anticipado", "Sin renovación automática"]} language={language} />
               <button type="button" className="fq-plan-button" disabled={!!busy} onClick={() => buyPremium("premium_12m")}>Elegir plan anual <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
           </div>
