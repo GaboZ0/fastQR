@@ -722,6 +722,49 @@ function App() {
     }
   }, [authUser, authProfile, auditOffset]);
 
+  // Solo el CEO puede conceder o descontar días de prueba Premium.
+  const adjustPremiumDays = async (targetUser, action) => {
+    if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo" || !targetUser.email) return;
+    const verb = action === "grant_premium_days" ? "conceder" : "quitar";
+    const rawDays = window.prompt(`¿Cuántos días querés ${verb} a ${targetUser.email}? (1 a 3650)`, "7");
+    if (rawDays === null) return;
+    const days = Number(rawDays.trim());
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      setAdminError("Ingresá una cantidad entera de días entre 1 y 3650.");
+      return;
+    }
+    if (action === "remove_premium_days" && (!targetUser.premium_until || new Date(targetUser.premium_until).getTime() <= Date.now())) {
+      setAdminError("Esta cuenta no tiene Premium vigente para descontar.");
+      return;
+    }
+    if (!window.confirm(`Confirmá: ${verb} ${days} día(s) de Premium a ${targetUser.email}. Esta acción modifica el vencimiento de su plan.`)) return;
+
+    setAdminActionBusy(targetUser.id);
+    setAdminError("");
+    setAdminNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-users", {
+        body: { action, email: targetUser.email, days }
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || `No se pudieron ${verb} los días Premium.`);
+      const until = data.target?.premium_until || data.grant?.premium_until || data.adjustment?.premium_until;
+      setAdminNotice(
+        action === "grant_premium_days"
+          ? `Se concedieron ${days} días Premium a ${targetUser.email}.`
+          : `Se quitaron ${days} días Premium a ${targetUser.email}.`
+      );
+      if (until) setAdminNotice((current) => `${current} Nuevo vencimiento: ${new Date(until).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}.`);
+      await loadAdminPanel();
+      if (authProfile?.role === "ceo") await loadAuditLogs();
+    } catch (error) {
+      console.error("Error al ajustar días Premium:", error);
+      setAdminError(error.message || "No se pudieron modificar los días Premium.");
+    } finally {
+      setAdminActionBusy("");
+    }
+  };
+
   // Solo el CEO puede promover o quitar administradores. El servidor vuelve a validar el permiso.
   const changeUserRole = async (targetUser) => {
     if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo") return;
@@ -3406,7 +3449,10 @@ function App() {
                                 </td>
                                 <td><span className={`admin-role-badge role-${user.role}`}>{user.role === "ceo" ? "CEO" : user.role === "admin" ? "ADMIN" : "USER"}</span></td>
                                 <td><span className={`admin-account-status ${user.is_suspended ? "suspended" : "active"}`}>{user.is_suspended ? "Suspendida" : "Activa"}</span></td>
-                                <td><span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Legado" : "Gratuita"}</span></td>
+                                <td>
+                                  <span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Premium" : "Gratuita"}</span>
+                                  {user.plan === "premium" && user.premium_until && <span className="admin-user-premium-expiry">Hasta {new Date(user.premium_until).toLocaleDateString("es-AR")}</span>}
+                                </td>
                                 <td>{user.created_at ? new Date(user.created_at).toLocaleDateString("es-AR") : "—"}</td>
                                 {authProfile.role === "ceo" && (
                                   <td>
@@ -3422,6 +3468,24 @@ function App() {
                                         >
                                           {adminActionBusy === user.id ? "Guardando..." : user.role === "admin" ? "Quitar ADMIN" : "Promover a ADMIN"}
                                         </button>
+                                        <button
+                                          type="button"
+                                          className="admin-role-action promote"
+                                          onClick={() => adjustPremiumDays(user, "grant_premium_days")}
+                                          disabled={Boolean(adminActionBusy) || adminLoading}
+                                        >
+                                          {adminActionBusy === user.id ? "Guardando..." : "+ Días Premium"}
+                                        </button>
+                                        {user.plan === "premium" && user.premium_until && new Date(user.premium_until).getTime() > Date.now() && (
+                                          <button
+                                            type="button"
+                                            className="admin-role-action remove"
+                                            onClick={() => adjustPremiumDays(user, "remove_premium_days")}
+                                            disabled={Boolean(adminActionBusy) || adminLoading}
+                                          >
+                                            − Días Premium
+                                          </button>
+                                        )}
                                         <button
                                           type="button"
                                           className={`admin-suspension-action ${user.is_suspended ? "reactivate" : "suspend"}`}
