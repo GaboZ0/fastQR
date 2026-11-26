@@ -6546,3 +6546,12 @@ button:disabled {
 .navigation-menu-wrap {
   order: 1;
 }
+
+
+/* FastQR brand refresh — approved minimal scanning mark */
+.header .brand-logo-image{display:block;width:154px;height:auto;max-height:48px;object-fit:contain}
+.auth-modal-brand .brand-mark-default,.footer-brand .brand-mark-default,.auth-modal-brand .brand-mark-reversed,.footer-brand .brand-mark-reversed{display:block;width:30px;height:30px;flex:0 0 auto;object-fit:contain}
+.auth-modal-brand .brand-mark-reversed,.footer-brand .brand-mark-reversed{display:none}
+:root[data-theme="dark"] .auth-modal-brand .brand-mark-default,:root[data-theme="dark"] .footer-brand .brand-mark-default{display:none}
+:root[data-theme="dark"] .auth-modal-brand .brand-mark-reversed,:root[data-theme="dark"] .footer-brand .brand-mark-reversed{display:block}
+@media(max-width:700px){.header .brand-logo-image{width:132px;max-height:42px}}
