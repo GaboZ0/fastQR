@@ -10,6 +10,7 @@ import CreditsWalletPage from "./components/CreditsWalletPage";
 import BillingPage from "./components/BillingPage";
 import DashboardCredits from "./components/DashboardCredits";
 import friendlyError from "./utils/friendlyError";
+import { getInitialLanguage, translate } from "./i18n";
 
 import {
 
@@ -363,6 +364,18 @@ function ColorEditor({
 }
 
 function App() {
+
+  const [language, setLanguage] = useState(getInitialLanguage);
+  const t = (key) => translate(language, key);
+
+  useEffect(() => {
+    document.documentElement.lang = language === "es" ? "es-AR" : "en";
+  }, [language]);
+
+  const changeLanguage = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    try { window.localStorage.setItem("fastqr-language", nextLanguage); } catch { /* preferencia opcional */ }
+  };
 
   const [notifications, setNotifications] = useState([]);
   const notificationTimersRef = useRef(new Map());
@@ -2361,27 +2374,32 @@ function App() {
 
           <span className="brand-lockup">
             <span className="brand-name">Fast<span>QR</span></span>
-            <small>Generador de códigos QR</small>
+            <small>{t("brand.tagline")}</small>
           </span>
 
         </a>
 
-        <nav className="primary-tools-nav" aria-label="Herramientas principales">
-          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label="Generador de QR" title="Generador de QR">
+        <nav className="primary-tools-nav" aria-label={t("nav.tools")}>
+          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label={t("nav.generator")} title={t("nav.generator")}>
             <QrCode size={19} aria-hidden="true" />
-            <span>Generador de QR</span>
+            <span>{t("nav.generator")}</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-label="QR dinámico" title="QR dinámico">
+          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-label={t("nav.dynamic")} title={t("nav.dynamic")}>
             <Zap size={19} aria-hidden="true" />
-            <span>QR dinámico</span>
+            <span>{t("nav.dynamic")}</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label="Acortador de enlaces" title="Acortador de enlaces">
+          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label={t("nav.shortener")} title={t("nav.shortener")}>
             <Link size={19} aria-hidden="true" />
-            <span>Acortador de enlaces</span>
+            <span>{t("nav.shortener")}</span>
           </button>
         </nav>
 
         <div className="header-actions">
+          <div className="language-switch" role="group" aria-label={t("language.label")}>
+            <button type="button" className={language === "es" ? "active" : ""} aria-pressed={language === "es"} onClick={() => changeLanguage("es")}>ES</button>
+            <span aria-hidden="true">|</span>
+            <button type="button" className={language === "en" ? "active" : ""} aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button>
+          </div>
 
           <div className="navigation-menu-wrap" ref={navigationWrapRef}>
 
@@ -3578,10 +3596,10 @@ function App() {
             )
           )}
 
-          {activePage === "billing" && (authUser ? <BillingPage user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>Iniciá sesión para comprar.</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button></section>)}
+          {activePage === "billing" && (authUser ? <BillingPage language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>Iniciá sesión para comprar.</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button></section>)}
 
           {activePage === "credits" && (
-            authUser ? <CreditsWalletPage user={authUser} notify={notify} /> : (
+            authUser ? <CreditsWalletPage language={language} user={authUser} notify={notify} /> : (
               <section className="shortener-page">
                 <h1>Iniciá sesión para consultar tus créditos.</h1>
                 <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>Ingresar</button>
@@ -3589,12 +3607,13 @@ function App() {
             )
           )}
 
-          {activePage === "donate" && <DonationPage />}
+          {activePage === "donate" && <DonationPage language={language} />}
 
           {activePage === "dynamic-qr" && (
             <>
-              {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              {authUser && <DashboardCredits language={language} user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
               <DynamicQrPage
+              language={language}
               notify={notify}
               user={authUser}
               onRequireAuth={() => openAuthModal("login")}
@@ -3612,6 +3631,7 @@ function App() {
           {activePage === "credits-admin" && (
             ["ceo", "admin"].includes(authProfile?.role) ? (
               <CreditsAdminPage
+                language={language}
                 user={authUser}
                 notify={notify}
               />
@@ -3629,6 +3649,7 @@ function App() {
             <>
               {authUser && <DashboardCredits user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
               <ShortenerPage
+              language={language}
               notify={notify}
               user={authUser}
               onRequireAuth={() => openAuthModal("login")}
