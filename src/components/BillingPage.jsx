@@ -133,7 +133,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
         <span className="eyebrow">FASTQR · PLANES Y PAGOS</span>
         <h1>{tr("Elegí cómo querés potenciar FastQR.", "Choose how you want to get more out of FastQR.")}</h1>
         <p>{tr("Empezá gratis, sumá créditos cuando los necesites o desbloqueá todas las ventajas de Premium.", "Start for free, add credits when you need them, or unlock all Premium benefits.")}</p>
-        <div className="fq-billing-trust"><span><ShieldCheck size={15}/> Pago verificado</span><span><LockKeyhole size={15}/> Conexión segura</span><span><CreditCard size={15}/> PayPal y Mercado Pago</span></div>
+        <div className="fq-billing-trust"><span><ShieldCheck size={15}/> Pago verificado</span><span><LockKeyhole size={15}/> {tr("Conexión segura", "Secure connection")}</span><span><CreditCard size={15}/> PayPal y Mercado Pago</span></div>
       </header>
 
       {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>Cerrar</button></div>}
@@ -158,14 +158,14 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
             </article>
             <article className="fq-plan-card">
               <span className="fq-plan-period">{tr("6 MESES", "6 MONTHS")}</span><h3>{tr("Plan semestral", "6-month plan")}</h3>
-              <div className="fq-plan-price"><strong>USD 15</strong><span>/ pago único</span></div>
+              <div className="fq-plan-price"><strong>USD 15</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
               <p>{tr("Seis meses de Premium. Sin renovación automática.", "Six months of Premium. No automatic renewal.")}</p>
               <FeatureList items={["Todas las ventajas Premium", "6 meses de acceso", "Pago único anticipado", "Sin cargos recurrentes"]} language={language} />
               <button type="button" className="fq-plan-button fq-plan-button-secondary" disabled={!!busy} onClick={() => buyPremium("premium_6m")}>Elegir semestre <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
             <article className="fq-plan-card fq-plan-card-featured">
               <span className="fq-plan-ribbon">{tr("MEJOR PARA TODO EL AÑO", "BEST VALUE FOR THE YEAR")}</span><span className="fq-plan-period">{tr("12 MESES", "12 MONTHS")}</span><h3>{tr("Plan anual", "Annual plan")}</h3>
-              <div className="fq-plan-price"><strong>USD 25</strong><span>/ pago único</span></div>
+              <div className="fq-plan-price"><strong>USD 25</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
               <p>{tr("Un año completo de Premium con un solo pago.", "A full year of Premium with a single payment.")}</p>
               <FeatureList items={["Todas las ventajas Premium", "12 meses de acceso", "Pago único anticipado", "Sin renovación automática"]} language={language} />
               <button type="button" className="fq-plan-button" disabled={!!busy} onClick={() => buyPremium("premium_12m")}>Elegir plan anual <ArrowLeft className="fq-arrow-right" size={16}/></button>
@@ -189,11 +189,11 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
               <strong className="fq-credit-amount">{(pack.credits * quantity).toLocaleString("es-AR")}</strong><span className="fq-credit-unit">{tr("créditos", "credits")}</span>
               <div className="fq-credit-price">USD {(pack.price * quantity).toFixed(2).replace(".", ",")}</div>
               <small>{quantity} {quantity === 1 ? "paquete" : "paquetes"} · {pack.credits.toLocaleString("es-AR")} créditos cada uno</small>
-              <button type="button" className="fq-credit-button" disabled={!!busy} onClick={() => buyCredits(pack.code)}>Comprar créditos <ArrowLeft className="fq-arrow-right" size={15}/></button>
+              <button type="button" className="fq-credit-button" disabled={!!busy} onClick={() => buyCredits(pack.code)}>{tr("Comprar créditos", "Buy credits")}<ArrowLeft className="fq-arrow-right" size={15}/></button>
             </article>
           ))}
         </div>
-        <div className="fq-credit-notes"><span><CheckCircle2 size={17}/> Los créditos comprados no vencen.</span><span><CheckCircle2 size={17}/> Se acumulan sin límite.</span><span><CheckCircle2 size={17}/> Primero se usan tus créditos diarios.</span></div>
+        <div className="fq-credit-notes"><span><CheckCircle2 size={17}/> {tr("Los créditos comprados no vencen.", "Purchased credits never expire.")}</span><span><CheckCircle2 size={17}/> {tr("Se acumulan sin límite.", "They accumulate without a limit.")}</span><span><CheckCircle2 size={17}/> {tr("Primero se usan tus créditos diarios.", "Your daily credits are used first.")}</span></div>
       </section>
 
       <section className="fq-billing-security">
