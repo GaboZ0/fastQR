@@ -2054,7 +2054,7 @@ function App() {
           throw new Error("Permití las ventanas emergentes para guardar el PDF.");
         }
         printWindow.opener = null;
-        printWindow.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Preparando PDF de FastQR</title></head><body>Preparando el código QR...</body></html>");
+        printWindow.document.write("<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><title>Preparando PDF de FastQR</title></head><body>{tr("Preparando el código QR...")}</body></html>");
         printWindow.document.close();
       }
 
@@ -2092,7 +2092,7 @@ function App() {
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>FastQR - Guardar código QR en PDF</title>
+  <title>{tr("FastQR - Guardar código QR en PDF")}</title>
   <style>
     @page { size: A4; margin: 20mm; }
     html, body { margin: 0; min-height: 100%; background: #fff; }
@@ -3170,7 +3170,7 @@ function App() {
                         <div className="logo-processing-card logo-processing-card-compact logo-key-color">
                           <div className="logo-processing-copy">
                             <strong>{tr("Color que se eliminará")}</strong>
-                            <small>Elegí el color del fondo de tu imagen. Los demás colores del logo se conservarán.</small>
+                            <small>{tr("Elegí el color del fondo de tu imagen. Los demás colores del logo se conservarán.")}</small>
                           </div>
                           <input
                             type="color"
@@ -3195,7 +3195,7 @@ function App() {
                         value={logoWhiteTolerance}
                         onChange={(event) => updateLogoWhiteTolerance(Number(event.target.value))}
                       />
-                      <small>Ajusta la tolerancia del color seleccionado. En modo a color se conservan los tonos del logo; en modo monocromático se conserva el trazo negro.</small>
+                      <small>{tr("Ajusta la tolerancia del color seleccionado. En modo a color se conservan los tonos del logo; en modo monocromático se conserva el trazo negro.")}</small>
                       </div>
                     </>
                   )}
@@ -3741,7 +3741,7 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>{tr("Eliminar cuenta")}</h2><p>{tr("Acción permanente e irreversible.")}</p></div></div>
                       <p>{tr("Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.")}</p>
                       <form className="profile-form" onSubmit={handleAccountDelete}>
-                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.</p>}
+                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">{tr("Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.")}</p>}
                         <label>{tr("Escribí DELETE para confirmar")}<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
                         {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
                         <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
@@ -3767,7 +3767,7 @@ function App() {
                 )}
               </section>
             ) : (
-              <section className="profile-page profile-login-required"><UserRound size={38}/><h1>Iniciá sesión para continuar</h1><p>{tr("Tu cuenta y configuración están disponibles al ingresar.")}</p><button type="button" className="generate-button" onClick={() => openAuthModal("login")}>{tr("Iniciar sesión")}</button></section>
+              <section className="profile-page profile-login-required"><UserRound size={38}/><h1>{tr("Iniciá sesión para continuar")}</h1><p>{tr("Tu cuenta y configuración están disponibles al ingresar.")}</p><button type="button" className="generate-button" onClick={() => openAuthModal("login")}>{tr("Iniciar sesión")}</button></section>
             )
           )}
 
@@ -3838,13 +3838,13 @@ function App() {
               <p>En FastQR nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.</p>
               <h2>1. Responsable y contacto</h2><p>FastQR es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <h2>2. Información que podemos tratar</h2>
-              <ul><li><strong>Datos de cuenta:</strong> correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.</li><li><strong>Contenido para generar QR:</strong> el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.</li><li><strong>Mensajes de contacto:</strong> nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.</li><li><strong>Datos técnicos:</strong> los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.</li></ul>
-              <h2>3. Finalidades</h2><p>La información se utiliza para proporcionar y mantener FastQR, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.</p>
-              <h2>4. Almacenamiento y proveedores</h2><p>La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.</p>
-              <h2>5. Conservación y seguridad</h2><p>Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.</p>
-              <h2>6. Tus derechos</h2><p>Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-              <h2>7. Servicios de terceros</h2><p>FastQR utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.</p>
-              <h2>8. Cambios en esta política</h2><p>Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.</p>
+              <ul><li><strong>{tr("Datos de cuenta:")}</strong> correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.</li><li><strong>{tr("Contenido para generar QR:")}</strong> el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.</li><li><strong>{tr("Mensajes de contacto:")}</strong> nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.</li><li><strong>Datos técnicos:</strong> los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.</li></ul>
+              <h2>{tr("3. Finalidades")}</h2><p>La información se utiliza para proporcionar y mantener FastQR, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.</p>
+              <h2>{tr("4. Almacenamiento y proveedores")}</h2><p>La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.</p>
+              <h2>{tr("5. Conservación y seguridad")}</h2><p>Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.</p>
+              <h2>{tr("6. Tus derechos")}</h2><p>Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <h2>{tr("7. Servicios de terceros")}</h2><p>FastQR utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.</p>
+              <h2>{tr("8. Cambios en esta política")}</h2><p>Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.</p>
               <p className="legal-note">Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.</p>
             </article>
           )}
@@ -3853,15 +3853,15 @@ function App() {
               <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Términos y condiciones")}</h1>
               <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
               <p>Estos términos regulan el acceso y uso de FastQR. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.</p>
-              <h2>1. Sobre FastQR</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
-              <h2>2. Uso permitido</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
-              <h2>3. Cuentas</h2><p>Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.</p>
-              <h2>4. Herramientas gratuitas y créditos</h2><p>La generación de QR estáticos y todas sus opciones de personalización son gratuitas. La creación de QR dinámicos y enlaces cortos utiliza créditos adquiridos en paquetes separados. Los créditos tienen una vigencia de un año desde su acreditación; los recursos creados continúan funcionando y sus destinos pueden modificarse gratuitamente. La eliminación de un recurso no reintegra el crédito utilizado. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de la compra de créditos y no otorgan funciones ni beneficios adicionales.</p>
-              <h2>5. Disponibilidad de funciones</h2><p>Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. FastQR comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.</p>
-              <h2>6. Disponibilidad y cambios</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
-              <h2>7. Propiedad intelectual</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
-              <h2>8. Responsabilidad</h2><p>Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.</p>
-              <h2>9. Privacidad</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
+              <h2>{tr("1. Sobre FastQR")}</h2><p>FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.</p>
+              <h2>{tr("2. Uso permitido")}</h2><p>Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.</p>
+              <h2>{tr("3. Cuentas")}</h2><p>Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.</p>
+              <h2>{tr("4. Herramientas gratuitas y créditos")}</h2><p>La generación de QR estáticos y todas sus opciones de personalización son gratuitas. La creación de QR dinámicos y enlaces cortos utiliza créditos adquiridos en paquetes separados. Los créditos tienen una vigencia de un año desde su acreditación; los recursos creados continúan funcionando y sus destinos pueden modificarse gratuitamente. La eliminación de un recurso no reintegra el crédito utilizado. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de la compra de créditos y no otorgan funciones ni beneficios adicionales.</p>
+              <h2>{tr("5. Disponibilidad de funciones")}</h2><p>Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. FastQR comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.</p>
+              <h2>{tr("6. Disponibilidad y cambios")}</h2><p>Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.</p>
+              <h2>{tr("7. Propiedad intelectual")}</h2><p>La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.</p>
+              <h2>{tr("8. Responsabilidad")}</h2><p>Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.</p>
+              <h2>{tr("9. Privacidad")}</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
               <h2>10. Ley aplicable y contacto</h2><p>Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto: <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <p className="legal-note">Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.</p>
             </article>
@@ -3871,11 +3871,11 @@ function App() {
               <span className="eyebrow">ESTAMOS PARA AYUDARTE</span><h1>Contactate con FastQR</h1>
               <p className="legal-lead">¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.</p>
               <div className="contact-email-card"><Mail size={22} /><div><span>Correo de soporte</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
-              <h2>Enviá tu consulta</h2><p>Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.</p>
+              <h2>{tr("Enviá tu consulta")}</h2><p>Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.</p>
               <form className="contact-form" onSubmit={handleContactSubmit}>
                 <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
                 <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
-                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>Problema técnico</option><option>Cuenta y acceso</option><option>Créditos, QR dinámicos y enlaces</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
+                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>Cuenta y acceso</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
                 <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder="Contanos cómo podemos ayudarte..." /></label>
                 <button type="submit" className="contact-submit"><Mail size={17} /> Preparar correo</button>
               </form>
@@ -3891,8 +3891,8 @@ function App() {
               <QrCode size={27} strokeWidth={2.5} />
               <span>Fast<span>QR</span></span>
             </a>
-            <p>Creá, personalizá y compartí tus códigos QR de manera rápida y sencilla.</p>
-            <span className="footer-tagline">Simple. Rápido. A tu manera.</span>
+            <p>{tr("Creá, personalizá y compartí tus códigos QR de manera rápida y sencilla.")}</p>
+            <span className="footer-tagline">{tr("Simple. Rápido. A tu manera.")}</span>
           </div>
 
           <nav className="footer-links" aria-label="Explorar FastQR">
@@ -3908,7 +3908,7 @@ function App() {
               </button>
             </div>
             <div className="footer-link-group">
-              <h3>Información</h3>
+              <h3>{tr("Información")}</h3>
               <button type="button" onClick={() => navigateToPage("privacy")}>Privacidad</button>
               <button type="button" onClick={() => navigateToPage("terms")}>{tr("Términos y condiciones")}</button>
               <button type="button" onClick={() => navigateToPage("contact")}>Contacto</button>
