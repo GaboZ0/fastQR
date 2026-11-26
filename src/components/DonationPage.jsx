@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { tx } from "../i18n";
+import { tx, translateText } from "../i18n";
 import { Heart, ShieldCheck, Sparkles, CreditCard, Wallet, LoaderCircle, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
