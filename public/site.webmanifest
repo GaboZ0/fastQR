@@ -7,7 +7,7 @@
   "theme_color": "#191B1F",
   "icons": [
     {
-      "src": "/branding/fastqr-favicon.svg",
+      "src": "/branding/fastqr-favicon-light.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
