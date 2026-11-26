@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { tx } from "../i18n";
+import { tx, translateText } from "../i18n";
 import {
   ArrowLeft, Check, CheckCircle2, Coins, Crown, CreditCard,
   LoaderCircle, LockKeyhole, ShieldCheck, Sparkles, Zap
