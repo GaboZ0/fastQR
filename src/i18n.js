@@ -347,6 +347,8 @@ const phraseTranslations = {
   "También podés aprender a:": "You can also learn how to:",
   "Crear un QR para un enlace": "Create a QR code for a link",
   "Crear un QR para WhatsApp": "Create a QR code for WhatsApp",
+  "Página web / Enlace": "Website / Link",
+  "WhatsApp": "WhatsApp",
   "Wi-Fi": "Wi-Fi",
   "Elegí qué querés compartir": "Choose what you want to share",
   "Nombre de la red (SSID)": "Network name (SSID)",
