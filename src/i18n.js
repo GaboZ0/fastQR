@@ -394,6 +394,7 @@ const phraseTranslations = {
   "¡Tu QR está listo! Para guardar tus códigos en FastQR y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.": "Your QR code is ready! To save your codes in FastQR and find them when you return, sign in or create a free account.",
   "¡QR descargado y guardado en Mis QR!": "QR downloaded and saved to My QR!",
   "¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.": "QR downloaded! For security, Wi-Fi access details are not saved to your history.",
+  "Elegí qué información querés compartir, completá el contenido y generá tu QR gratis desde el navegador, sin registrarte. Si querés guardar tus códigos y consultarlos después, podés iniciar sesión o crear una cuenta gratuita.": "Choose what you want to share, enter the content, and create your free QR code in your browser without signing up. To save your codes and access them later, sign in or create a free account.",
   "Más tipos de códigos QR para cada necesidad": "More QR code types for every need",
   "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links, text messages, and digital contact cards.",
   "Más generadores QR": "More QR generators",

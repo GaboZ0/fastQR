@@ -1643,6 +1643,7 @@ function App() {
       return value;
     }
     if (qrType === "vcard") {
+      if (!vcardName.trim() && content.trim().startsWith("BEGIN:VCARD")) return content.trim();
       const name = vcardName.trim();
       if (!name) throw new Error("Ingresá el nombre del contacto.");
       if (!vcardPhone.trim() && !vcardEmail.trim()) throw new Error("Ingresá al menos un teléfono o correo.");
@@ -1706,7 +1707,7 @@ function App() {
     if (!qrCodeRef.current) return undefined;
 
     const hasRequiredInput = qrType === "wifi" ? Boolean(wifiName.trim())
-      : qrType === "vcard" ? Boolean(vcardName.trim()) : Boolean(content.trim());
+      : qrType === "vcard" ? Boolean(vcardName.trim() || content.trim()) : Boolean(content.trim());
     if (!hasRequiredInput) {
       setGenerated(false);
       setLoading(false);
