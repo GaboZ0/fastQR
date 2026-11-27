@@ -1647,7 +1647,7 @@ function App() {
       if (!name) throw new Error("Ingresá el nombre del contacto.");
       if (!vcardPhone.trim() && !vcardEmail.trim()) throw new Error("Ingresá al menos un teléfono o correo.");
       const esc = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
-      return ["BEGIN:VCARD","VERSION:3.0",`FN:${esc(name)}`,vcardOrganization.trim() ? `ORG:${esc(vcardOrganization)}` : "",vcardPhone.trim() ? `TEL;TYPE=CELL:${esc(vcardPhone)}` : "",vcardEmail.trim() ? `EMAIL:${esc(vcardEmail)}` : "","END:VCARD"].filter(Boolean).join("\\n");
+      return ["BEGIN:VCARD","VERSION:3.0",`FN:${esc(name)}`,vcardOrganization.trim() ? `ORG:${esc(vcardOrganization)}` : "",vcardPhone.trim() ? `TEL;TYPE=CELL:${esc(vcardPhone)}` : "",vcardEmail.trim() ? `EMAIL:${esc(vcardEmail)}` : "","END:VCARD"].filter(Boolean).join("\r\n");
     }
     if (qrType === "instagram") {
       const handle = content.trim().replace(/^@/, "");
@@ -1839,6 +1839,7 @@ function App() {
     const label = qrType === "vcard" ? vcardName.trim()
       : qrType === "whatsapp" ? `WhatsApp ${content.trim()}`
       : qrType === "wifi" ? "Red Wi-Fi"
+      : qrType === "pdf" ? content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0]
       : qrType === "text" ? content.trim().slice(0, 80)
       : qrType === "instagram" ? `Instagram ${content.trim()}`
       : (content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0] || "Página web");
