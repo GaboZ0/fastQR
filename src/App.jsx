@@ -2139,9 +2139,9 @@ function App() {
       }
 
       // Aplicamos los mismos límites de calidad y transparencia que la descarga PNG.
-      const allowedResolution = isPremiumActive ? 2048 : 1024;
+      const allowedResolution = 2048;
       const exportResolution = Math.min(qrResolution, allowedResolution);
-      const exportTransparent = isPremiumActive && transparentBackground;
+      const exportTransparent = transparentBackground;
       const designOptions = getDesignOptions();
 
       qrCodeRef.current.update({
@@ -2208,9 +2208,9 @@ function App() {
     if (!generated || !qrCodeRef.current) return;
 
     // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
-    const allowedResolution = isPremiumActive ? 2048 : 1024;
+    const allowedResolution = 2048;
     const exportResolution = Math.min(qrResolution, allowedResolution);
-    const exportTransparent = isPremiumActive && transparentBackground;
+    const exportTransparent = transparentBackground;
 
     qrCodeRef.current.update({
       width: exportResolution,
@@ -3067,40 +3067,25 @@ function App() {
                   value={qrResolution}
                   onChange={(event) => {
                     const nextResolution = Number(event.target.value);
-                    if (nextResolution === 2048 && !isPremiumActive) return;
                     setQrResolution(nextResolution);
                   }}
                 >
                   <option value={1024}>{tr("1024 × 1024 px · Estándar")}</option>
-                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
+                  <option value={2048}>2048 × 2048 px · Alta calidad</option>
                 </select>
               </label>
-              {!isPremiumActive && (
-                <button type="button" className="premium-inline-unlock" onClick={() => {}}>
-                  <Heart size={13} /> {tr("Desbloquear 2048 px con Premium")}
-                </button>
-              )}
-
               <label
-                className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}
-                onClick={(event) => {
-                  if (!isPremiumActive) {
-                    event.preventDefault();
-                    return;
-                  }
-                }}
+                className="qr-transparent-option"
               >
                 <input
                   type="checkbox"
                   checked={transparentBackground}
-                  disabled={!isPremiumActive}
                   onChange={(event) => setTransparentBackground(event.target.checked)}
                 />
                 <span>
                   <strong>{tr("PNG con fondo transparente")}</strong>
-                  <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
+                  <small>Exporta el QR sin fondo, ideal para colocarlo sobre otras imágenes o diseños.</small>
                 </span>
-                {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
               </label>
               <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
             </section>
