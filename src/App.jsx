@@ -3422,7 +3422,7 @@ function App() {
           <div className="seo-home-grid">
             <article>
               <h3>{tr("Crear un código QR gratis es simple")}</h3>
-              <p>{tr("Elegí qué información querés compartir, completá el contenido y prepará tu código QR desde el navegador. Para generar y guardar tus códigos necesitás iniciar sesión o crear una cuenta gratuita.")}</p>
+              <p>{tr("Elegí qué información querés compartir, completá el contenido y generá tu QR gratis desde el navegador, sin registrarte. Si querés guardar tus códigos y consultarlos después, podés iniciar sesión o crear una cuenta gratuita.")}</p>
             </article>
             <article>
               <h3>{tr("Personalizá y descargá tu QR")}</h3>
@@ -3430,7 +3430,17 @@ function App() {
             </article>
             <article>
               <h3>{tr("¿Para qué podés usar un código QR?")}</h3>
-              <p>{tr("Compartí páginas web, catálogos, menús digitales, formularios, tarjetas de contacto y conversaciones de WhatsApp. Un código QR facilita el acceso desde la cámara del teléfono.")}</p>
+              <p>{tr("Compartí páginas web, perfiles de Instagram, archivos PDF, mensajes de texto, contactos, redes Wi-Fi y conversaciones de WhatsApp. Elegí el tipo de QR que necesitás y descargalo para compartirlo.")}</p>
+            </article>
+            <article>
+              <h3>{tr("Más tipos de códigos QR para cada necesidad")}</h3>
+              <p>{tr("Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.")}</p>
+              <nav className="seo-tool-links" aria-label={tr("Más generadores QR")}>
+                <a href="/crear-qr-instagram/">{tr("QR para Instagram")}</a>
+                <a href="/crear-qr-pdf/">{tr("QR para PDF")}</a>
+                <a href="/crear-qr-texto/">{tr("QR de texto")}</a>
+                <a href="/crear-qr-contacto/">{tr("QR de contacto")}</a>
+              </nav>
             </article>
             <article>
               <h3>{tr("Compartí el acceso a tu red Wi-Fi")}</h3>
@@ -3442,7 +3452,7 @@ function App() {
             <h3>{tr("Preguntas frecuentes sobre el generador de QR gratis")}</h3>
             <details>
               <summary>{tr("¿FastQR es un generador de QR gratis?")}</summary>
-              <p>{tr("Sí. Podés crear códigos QR estáticos sin costo. Para utilizar el generador y guardar tus códigos, necesitás una cuenta gratuita.")}</p>
+              <p>{tr("Sí. Podés crear y descargar códigos QR estáticos gratis sin iniciar sesión. Si querés guardar tus códigos en tu historial, necesitás una cuenta gratuita.")}</p>
             </details>
             <details>
               <summary>{tr("¿Cómo crear un código QR gratis?")}</summary>
