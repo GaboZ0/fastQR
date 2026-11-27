@@ -497,6 +497,11 @@ function App() {
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authMessage, setAuthMessage] = useState("");
+  const authModalRef = useRef(null);
+  const signOutDialogRef = useRef(null);
+  const previousModalFocusRef = useRef(null);
+  const authBusyRef = useRef(authBusy);
+  authBusyRef.current = authBusy;
   const [profileName, setProfileName] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [premiumSubscription, setPremiumSubscription] = useState(null);
@@ -538,6 +543,61 @@ function App() {
   const [auditOffset, setAuditOffset] = useState(0);
   const [auditTotal, setAuditTotal] = useState(0);
 
+  // Los diálogos mantienen el foco dentro de la ventana y lo devuelven al control de origen.
+  useEffect(() => {
+    if (!authModalOpen && !signOutConfirmOpen) return undefined;
+
+    const dialog = signOutConfirmOpen ? signOutDialogRef.current : authModalRef.current;
+    if (!dialog) return undefined;
+
+    const focusedElement = document.activeElement;
+    previousModalFocusRef.current = focusedElement instanceof HTMLElement ? focusedElement : null;
+
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const getFocusable = () => Array.from(dialog.querySelectorAll(focusableSelector))
+      .filter((element) => element.getClientRects().length > 0);
+
+    const preferredTarget = signOutConfirmOpen
+      ? dialog.querySelector(".fq-confirm-cancel")
+      : dialog.querySelector("input:not([disabled])");
+    (preferredTarget || getFocusable()[0] || dialog).focus();
+
+    const handleDialogKeyDown = (event) => {
+      if (event.key === "Escape") {
+        if (authBusyRef.current) return;
+        event.preventDefault();
+        if (signOutConfirmOpen) setSignOutConfirmOpen(false);
+        else setAuthModalOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      const previous = previousModalFocusRef.current;
+      previousModalFocusRef.current = null;
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [authModalOpen, signOutConfirmOpen]);
 
   useEffect(() => {
     let mounted = true;
@@ -1133,6 +1193,7 @@ function App() {
 
   const requestSignOut = () => {
     closeNavigationMenu();
+    setAuthModalOpen(false);
     setSignOutConfirmOpen(true);
   };
 
@@ -2634,7 +2695,7 @@ function App() {
 
       {signOutConfirmOpen && (
         <div className="fq-confirm-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget && !authBusy) setSignOutConfirmOpen(false); }}>
-          <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
+          <section ref={signOutDialogRef} tabIndex={-1} className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
             <div className="fq-confirm-icon"><LogOut size={23} /></div>
             <h2 id="fq-signout-title">{tr("¿Seguro que querés cerrar sesión?")}</h2>
             <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.")}</p>
@@ -2650,7 +2711,7 @@ function App() {
 
       {authModalOpen && (
         <div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
-          <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+          <section ref={authModalRef} tabIndex={-1} className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
             <button type="button" className="auth-modal-close" onClick={closeAuthModal} aria-label="Cerrar ventana">
               <X size={19} />
             </button>
@@ -2768,9 +2829,9 @@ function App() {
 
             <div className="editor-scroll">
 
-            <label className="field-label">{tr("Tipo de contenido")}</label>
+            <span className="field-label" id="qr-type-label">{tr("Tipo de contenido")}</span>
 
-            <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
+            <div className="type-selector" role="group" aria-labelledby="qr-type-label">
               {types.map((type) => {
                 const Icon = type.icon;
                 return (
@@ -3760,9 +3821,9 @@ function App() {
                   <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve FastQR en tus dispositivos."}</p>
                 </div>
                 <nav className="account-section-nav" aria-label="Secciones de cuenta">
-                  <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> {tr("Mi cuenta")}</button>
-                  <button type="button" className={activePage === "security" ? "active" : ""} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> {tr("Seguridad")}</button>
-                  <button type="button" className={activePage === "settings" ? "active" : ""} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> {tr("Configuración")}</button>
+                  <button type="button" className={activePage === "profile" ? "active" : ""} aria-current={activePage === "profile" ? "page" : undefined} onClick={() => navigateToPage("profile")}><UserRound size={16}/> {tr("Mi cuenta")}</button>
+                  <button type="button" className={activePage === "security" ? "active" : ""} aria-current={activePage === "security" ? "page" : undefined} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> {tr("Seguridad")}</button>
+                  <button type="button" className={activePage === "settings" ? "active" : ""} aria-current={activePage === "settings" ? "page" : undefined} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> {tr("Configuración")}</button>
                 </nav>
 
                 {activePage === "profile" && (
