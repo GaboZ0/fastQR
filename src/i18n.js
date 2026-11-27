@@ -349,7 +349,7 @@ const phraseTranslations = {
   "Crear un QR para WhatsApp": "Create a QR code for WhatsApp",
   "Página web / Enlace": "Website / Link",
   "WhatsApp": "WhatsApp",
-  "Wi-Fi": "Wi-Fi",,
+  "Wi-Fi": "Wi-Fi",
 "Más tipos de códigos QR para cada necesidad": "More QR code types for every need",
   "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links, text messages, and digital contact cards.",
   "Más generadores QR": "More QR generators",
