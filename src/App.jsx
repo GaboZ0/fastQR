@@ -1366,12 +1366,7 @@ function App() {
     if (isPremiumActive) return;
     if (qrColorMode === "gradient") setQrColorMode("solid");
     if (backgroundMode === "gradient") setBackgroundMode("solid");
-    if (logoForQr) {
-      setLogoForQr("");
-      setLogoData("");
-      setLogoFileName("");
-    }
-  }, [isPremiumActive, qrColorMode, backgroundMode, logoForQr]);
+  }, [isPremiumActive, qrColorMode, backgroundMode]);
 
   const getLibraryDotStyle = useCallback(
     (style) => (style === "small-dots" ? "dots" : style),
@@ -2014,10 +2009,6 @@ function App() {
   };
 
   const handleLogoUpload = async (event) => {
-    if (!isPremiumActive) {
-      event.target.value = "";
-      return;
-    }
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -3104,17 +3095,7 @@ function App() {
                 )}
               </div>
 
-              {!isPremiumActive ? (
-                <button type="button" className="premium-locked-card" onClick={() => {}}>
-                  <span className="premium-lock-icon"><Heart size={19} /></span>
-                  <span className="premium-lock-copy">
-                    <strong>{tr("Logotipo personalizado")}</strong>
-                    <small>{tr("Colocá tu marca en el centro del QR.")}</small>
-                  </span>
-                  <span className="premium-lock-action"><Lock size={14} /> Premium</span>
-                </button>
-              ) : (
-                <>
+              <>
                   <input
                     ref={logoInputRef}
                     className="logo-file-input"
@@ -3252,8 +3233,7 @@ function App() {
               )}
 
               {logoError && <p className="logo-error">{logoError}</p>}
-                </>
-              )}
+              </>
             </section>
 
 
