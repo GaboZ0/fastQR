@@ -3360,6 +3360,51 @@ function App() {
           <p>{tr("Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.")}</p>
           <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar FastQR")}</button>
         </section>
+        <section className="seo-home-content" aria-labelledby="seo-home-title">
+          <div className="seo-home-intro">
+            <span className="seo-home-eyebrow">{tr("GENERADOR DE CÓDIGOS QR ONLINE")}</span>
+            <h2 id="seo-home-title">{tr("Generador de QR gratis: creá tu código online con FastQR")}</h2>
+            <p>{tr("FastQR es una herramienta online para crear códigos QR estáticos gratis. Ingresá un enlace o un número de WhatsApp, personalizá el diseño y descargá tu código para compartirlo en redes, imprimirlo o usarlo en tu negocio.")}</p>
+          </div>
+          <div className="seo-home-grid">
+            <article>
+              <h3>{tr("Crear un código QR gratis es simple")}</h3>
+              <p>{tr("Elegí qué información querés compartir, completá el contenido y prepará tu código QR desde el navegador. Para generar y guardar tus códigos necesitás iniciar sesión o crear una cuenta gratuita.")}</p>
+            </article>
+            <article>
+              <h3>{tr("Personalizá y descargá tu QR")}</h3>
+              <p>{tr("Ajustá el aspecto del código con las opciones disponibles y descargalo en PNG, SVG o PDF. Antes de imprimirlo o publicarlo, escanealo para comprobar que dirige al contenido correcto.")}</p>
+            </article>
+            <article>
+              <h3>{tr("¿Para qué podés usar un código QR?")}</h3>
+              <p>{tr("Compartí páginas web, catálogos, menús digitales, formularios, tarjetas de contacto y conversaciones de WhatsApp. Un código QR facilita el acceso desde la cámara del teléfono.")}</p>
+            </article>
+          </div>
+          <div className="seo-home-faq">
+            <h3>{tr("Preguntas frecuentes sobre el generador de QR gratis")}</h3>
+            <details>
+              <summary>{tr("¿FastQR es un generador de QR gratis?")}</summary>
+              <p>{tr("Sí. Podés crear códigos QR estáticos sin costo. Para utilizar el generador y guardar tus códigos, necesitás una cuenta gratuita.")}</p>
+            </details>
+            <details>
+              <summary>{tr("¿Cómo crear un código QR gratis?")}</summary>
+              <p>{tr("Seleccioná el tipo de contenido, ingresá el enlace o dato que querés compartir, personalizá el diseño y descargá el QR. Probalo con un teléfono antes de distribuirlo.")}</p>
+            </details>
+            <details>
+              <summary>{tr("¿En qué formatos puedo descargar mi código QR?")}</summary>
+              <p>{tr("FastQR ofrece descargas en PNG, SVG y PDF desde las opciones del generador.")}</p>
+            </details>
+            <details>
+              <summary>{tr("¿Un código QR estático vence?")}</summary>
+              <p>{tr("El código QR estático no tiene una fecha de vencimiento propia. Seguirá funcionando mientras el enlace o contenido al que dirige permanezca disponible.")}</p>
+            </details>
+          </div>
+          <nav className="seo-home-related" aria-label={tr("Guías para crear códigos QR")}>
+            <span>{tr("También podés aprender a:")}</span>
+            <a href="/crear-qr-enlace/">{tr("Crear un QR para un enlace")}</a>
+            <a href="/crear-qr-whatsapp/">{tr("Crear un QR para WhatsApp")}</a>
+          </nav>
+        </section>
 
       </main>
       ) : (
