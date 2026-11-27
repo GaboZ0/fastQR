@@ -1651,8 +1651,19 @@ function App() {
     }
     if (qrType === "instagram") {
       const handle = content.trim().replace(/^@/, "");
-      const username = handle.match(/^(?:https?:\\/\\/(?:www\\.)?instagram\\.com\\/)?([A-Za-z0-9._]{1,30})\\/?$/i)?.[1];
-      if (!username) throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+      let username = handle;
+      if (/^https?:\/\//i.test(handle)) {
+        try {
+          const parsed = new URL(handle);
+          if (!/(^|\.)instagram\.com$/i.test(parsed.hostname)) throw new Error();
+          username = parsed.pathname.split("/").filter(Boolean)[0] || "";
+        } catch {
+          throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+        }
+      }
+      if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) {
+        throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+      }
       return `https://www.instagram.com/${username}/`;
     }
 
