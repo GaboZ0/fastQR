@@ -501,7 +501,6 @@ function App() {
   const signOutDialogRef = useRef(null);
   const previousModalFocusRef = useRef(null);
   const authBusyRef = useRef(authBusy);
-  authBusyRef.current = authBusy;
   const [profileName, setProfileName] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [premiumSubscription, setPremiumSubscription] = useState(null);
@@ -542,6 +541,10 @@ function App() {
   const [auditError, setAuditError] = useState("");
   const [auditOffset, setAuditOffset] = useState(0);
   const [auditTotal, setAuditTotal] = useState(0);
+
+  useEffect(() => {
+    authBusyRef.current = authBusy;
+  }, [authBusy]);
 
   // Los diálogos mantienen el foco dentro de la ventana y lo devuelven al control de origen.
   useEffect(() => {
