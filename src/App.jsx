@@ -1272,7 +1272,10 @@ function App() {
     return () => { active = false; };
   }, [authUser]);
 
-  const [qrType, setQrType] = useState("url");
+  const [qrType, setQrType] = useState(() => {
+    const requestedType = new URLSearchParams(window.location.search).get("tipo");
+    return ["url", "whatsapp", "wifi"].includes(requestedType) ? requestedType : "url";
+  });
   const [wifiName, setWifiName] = useState("");
   const [wifiPassword, setWifiPassword] = useState("");
   const [wifiSecurity, setWifiSecurity] = useState("WPA");
@@ -3383,6 +3386,11 @@ function App() {
               <h3>{tr("¿Para qué podés usar un código QR?")}</h3>
               <p>{tr("Compartí páginas web, catálogos, menús digitales, formularios, tarjetas de contacto y conversaciones de WhatsApp. Un código QR facilita el acceso desde la cámara del teléfono.")}</p>
             </article>
+            <article>
+              <h3>{tr("Compartí el acceso a tu red Wi-Fi")}</h3>
+              <p>{tr("Creá un QR de Wi-Fi con el nombre de la red y su contraseña para que tus invitados puedan conectarse escaneándolo, sin escribir los datos manualmente.")}</p>
+              <a href="/crear-qr-wifi/">{tr("Crear un QR para Wi-Fi")}</a>
+            </article>
           </div>
           <div className="seo-home-faq">
             <h3>{tr("Preguntas frecuentes sobre el generador de QR gratis")}</h3>
@@ -3401,6 +3409,10 @@ function App() {
             <details>
               <summary>{tr("¿Un código QR estático vence?")}</summary>
               <p>{tr("El código QR estático no tiene una fecha de vencimiento propia. Seguirá funcionando mientras el enlace o contenido al que dirige permanezca disponible.")}</p>
+            </details>
+            <details>
+              <summary>{tr("¿Puedo crear un código QR para Wi-Fi?")}</summary>
+              <p>{tr("Sí. Elegí Wi-Fi, escribí el nombre de la red, seleccioná el tipo de seguridad e ingresá la contraseña si corresponde. El QR permite que los dispositivos compatibles completen la conexión al escanearlo.")}</p>
             </details>
           </div>
           <nav className="seo-home-related" aria-label={tr("Guías para crear códigos QR")}>

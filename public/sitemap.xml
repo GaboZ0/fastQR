@@ -12,4 +12,9 @@
   <url><loc>https://www.fastqr.com.ar/en/</loc></url>
   <url><loc>https://www.fastqr.com.ar/en/create-link-qr/</loc></url>
   <url><loc>https://www.fastqr.com.ar/en/create-whatsapp-qr/</loc></url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-wifi/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>

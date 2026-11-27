@@ -361,7 +361,12 @@ const phraseTranslations = {
   "Ingresá el nombre de la red Wi-Fi.": "Enter the Wi-Fi network name.",
   "El nombre de la red Wi-Fi no puede superar 32 caracteres.": "The Wi-Fi network name cannot exceed 32 characters.",
   "Ingresá la contraseña de la red Wi-Fi.": "Enter the Wi-Fi network password.",
-  "La contraseña Wi-Fi no puede superar 63 caracteres.": "The Wi-Fi password cannot exceed 63 characters."
+  "La contraseña Wi-Fi no puede superar 63 caracteres.": "The Wi-Fi password cannot exceed 63 characters.",
+  "Compartí el acceso a tu red Wi-Fi": "Share access to your Wi-Fi network",
+  "Creá un QR de Wi-Fi con el nombre de la red y su contraseña para que tus invitados puedan conectarse escaneándolo, sin escribir los datos manualmente.": "Create a Wi-Fi QR code with your network name and password so guests can connect by scanning it without typing the details manually.",
+  "Crear un QR para Wi-Fi": "Create a Wi-Fi QR code",
+  "¿Puedo crear un código QR para Wi-Fi?": "Can I create a QR code for Wi-Fi?",
+  "Sí. Elegí Wi-Fi, escribí el nombre de la red, seleccioná el tipo de seguridad e ingresá la contraseña si corresponde. El QR permite que los dispositivos compatibles completen la conexión al escanearlo.": "Yes. Choose Wi-Fi, enter the network name, select the security type, and enter the password if needed. Compatible devices can use the QR code to complete the connection when scanned."
 
 };
 export function translateText(language, value) {
