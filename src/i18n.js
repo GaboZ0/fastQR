@@ -350,14 +350,6 @@ const phraseTranslations = {
   "Página web / Enlace": "Website / Link",
   "WhatsApp": "WhatsApp",
   "Wi-Fi": "Wi-Fi",
-"Más tipos de códigos QR para cada necesidad": "More QR code types for every need",
-  "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links, text messages, and digital contact cards.",
-  "Más generadores QR": "More QR generators",
-  "QR para Instagram": "QR for Instagram",
-  "QR para PDF": "QR for PDF",
-  "QR de texto": "Text QR",
-  "QR de contacto": "Contact QR",
-  "Creá y descargá códigos QR estáticos gratis sin iniciar sesión. Si querés guardar tus códigos en tu historial, necesitás una cuenta gratuita.": "Create and download free static QR codes without signing in. To save your codes to your history, you need a free account."
   "Página web / Enlace": "Website / Link",
   "WhatsApp": "WhatsApp",
   "Instagram": "Instagram",
@@ -399,9 +391,16 @@ const phraseTranslations = {
   "El texto no puede superar los 2000 caracteres.": "Text cannot exceed 2,000 characters.",
   "Ingresá el nombre del contacto.": "Enter the contact's name.",
   "Ingresá al menos un teléfono o correo.": "Enter at least a phone number or email address.",
-  "¡Tu QR está listo! Para guardar tus códigos en FastQR y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.": "Your QR code is ready! To save your QR codes in FastQR and find them when you return, sign in or create a free account.",
+  "¡Tu QR está listo! Para guardar tus códigos en FastQR y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.": "Your QR code is ready! To save your codes in FastQR and find them when you return, sign in or create a free account.",
   "¡QR descargado y guardado en Mis QR!": "QR downloaded and saved to My QR!",
-  "¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.": "QR downloaded! For security, Wi-Fi access details are not saved to your history."
+  "¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.": "QR downloaded! For security, Wi-Fi access details are not saved to your history.",
+  "Más tipos de códigos QR para cada necesidad": "More QR code types for every need",
+  "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links, text messages, and digital contact cards.",
+  "Más generadores QR": "More QR generators",
+  "QR para Instagram": "QR for Instagram",
+  "QR para PDF": "QR for PDF",
+  "QR de texto": "Text QR",
+  "QR de contacto": "Contact QR"
 };
 export function translateText(language, value) {
   return language === "en" ? (phraseTranslations[value] ?? value) : value;
