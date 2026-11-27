@@ -22,7 +22,7 @@ import {
 
   MessageCircle,
   Wifi,
-  Instagram,
+  Camera,
   FileText,
   Contact,
   Type,
@@ -1609,7 +1609,7 @@ function App() {
     { id: "url", name: "Página web / Enlace", icon: Link },
     { id: "whatsapp", name: "WhatsApp", icon: MessageCircle },
     { id: "wifi", name: "Wi-Fi", icon: Wifi },
-    { id: "instagram", name: "Instagram", icon: Instagram },
+    { id: "instagram", name: "Instagram", icon: Camera },
     { id: "pdf", name: "PDF / Archivo", icon: FileText },
     { id: "text", name: "Texto", icon: Type },
     { id: "vcard", name: "Contacto", icon: Contact }
