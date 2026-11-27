@@ -2416,6 +2416,8 @@ function App() {
 
     <div className="app">
 
+      <a className="skip-link" href="#main-content">{tr("Saltar al contenido principal")}</a>
+
       <div className="notification-stack" aria-live="polite" aria-atomic="false">
         {notifications.map((item) => {
           const Icon = item.type === "success" ? CheckCircle2 : item.type === "error" ? AlertCircle : item.type === "warning" ? AlertTriangle : Info;
@@ -2440,15 +2442,15 @@ function App() {
         </a>
 
         <nav className="primary-tools-nav" aria-label={t("nav.tools")}>
-          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label={t("nav.generator")} title={t("nav.generator")}>
+          <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-current={activePage === "home" ? "page" : undefined} aria-label={t("nav.generator")} title={t("nav.generator")}>
             <QrCode size={19} aria-hidden="true" />
             <span>{t("nav.generator")}</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-label={t("nav.dynamic")} title={t("nav.dynamic")}>
+          <button type="button" className={`primary-tool-link ${activePage === "dynamic-qr" ? "active" : ""}`} onClick={() => navigateToPage("dynamic-qr")} aria-current={activePage === "dynamic-qr" ? "page" : undefined} aria-label={t("nav.dynamic")} title={t("nav.dynamic")}>
             <Zap size={19} aria-hidden="true" />
             <span>{t("nav.dynamic")}</span>
           </button>
-          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-label={t("nav.shortener")} title={t("nav.shortener")}>
+          <button type="button" className={`primary-tool-link ${activePage === "shortener" ? "active" : ""}`} onClick={() => navigateToPage("shortener")} aria-current={activePage === "shortener" ? "page" : undefined} aria-label={t("nav.shortener")} title={t("nav.shortener")}>
             <Link size={19} aria-hidden="true" />
             <span>{t("nav.shortener")}</span>
           </button>
@@ -2760,7 +2762,7 @@ function App() {
       )}
 
       {activePage === "home" ? (
-      <main className="main">
+      <main id="main-content" className="main" tabIndex="-1">
 
         <section className="workspace">
 
@@ -3481,7 +3483,7 @@ function App() {
 
       </main>
       ) : (
-        <main className="legal-main">
+        <main id="main-content" className="legal-main" tabIndex="-1">
           <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>{tr("← Volver al generador")}</button>
           {activePage === "admin" && (
             ["ceo", "admin"].includes(authProfile?.role) ? (
