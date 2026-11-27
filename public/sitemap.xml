@@ -18,4 +18,12 @@
     <priority>0.7</priority>
   </url>
   <url><loc>https://www.fastqr.com.ar/en/create-wifi-qr/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/crear-qr-instagram/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/en/create-instagram-qr/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/crear-qr-pdf/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/en/create-pdf-qr/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/crear-qr-texto/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/en/create-text-qr/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/crear-qr-contacto/</loc></url>
+  <url><loc>https://www.fastqr.com.ar/en/create-contact-qr/</loc></url>
 </urlset>

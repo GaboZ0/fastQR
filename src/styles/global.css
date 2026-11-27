@@ -6595,3 +6595,7 @@ button:disabled {
 .wifi-qr-fields select { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; color: var(--text); background: var(--surface); font: inherit; }
 .wifi-hidden-option { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 14px; cursor: pointer; }
 .wifi-hidden-option input { width: 17px; height: 17px; accent-color: var(--primary); }
+
+.wifi-qr-fields textarea { width: 100%; min-height: 112px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text); background: var(--surface); font: inherit; }
+
+.wifi-qr-fields textarea { width: 100%; min-height: 112px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text); background: var(--surface); font: inherit; }
