@@ -6590,3 +6590,8 @@ button:disabled {
   .seo-home-grid { grid-template-columns: 1fr; gap: 12px; }
   .seo-home-related { align-items: flex-start; flex-direction: column; }
 }
+
+.wifi-qr-fields { display: grid; gap: 10px; margin-top: 4px; }
+.wifi-qr-fields select { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; color: var(--text); background: var(--surface); font: inherit; }
+.wifi-hidden-option { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 14px; cursor: pointer; }
+.wifi-hidden-option input { width: 17px; height: 17px; accent-color: var(--primary); }

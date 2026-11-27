@@ -21,6 +21,7 @@ import {
   Link,
 
   MessageCircle,
+  Wifi,
 
   Heart,
 
@@ -1272,6 +1273,10 @@ function App() {
   }, [authUser]);
 
   const [qrType, setQrType] = useState("url");
+  const [wifiName, setWifiName] = useState("");
+  const [wifiPassword, setWifiPassword] = useState("");
+  const [wifiSecurity, setWifiSecurity] = useState("WPA");
+  const [wifiHidden, setWifiHidden] = useState(false);
 
   const [content, setContent] = useState("");
 
@@ -1589,27 +1594,31 @@ function App() {
 
 
   const types = [
-
     { id: "url", name: "Página web / Enlace", icon: Link },
-
-    { id: "whatsapp", name: "WhatsApp", icon: MessageCircle }
-
+    { id: "whatsapp", name: "WhatsApp", icon: MessageCircle },
+    { id: "wifi", name: "Wi-Fi", icon: Wifi }
   ];
+
+  const escapeWifiValue = (value) => String(value).replace(/([\\;,:"])/g, "\\$1");
 
   const getQRData = () => {
 
     if (qrType === "whatsapp") {
-
       const phone = content.replace(/\D/g, "");
-
       if (phone.length < 8 || phone.length > 15) {
-
         throw new Error("Ingresá un número de WhatsApp válido con código de país.");
-
       }
-
       return `https://wa.me/${phone}`;
+    }
 
+    if (qrType === "wifi") {
+      const ssid = wifiName.trim();
+      if (!ssid) throw new Error("Ingresá el nombre de la red Wi-Fi.");
+      if (ssid.length > 32) throw new Error("El nombre de la red Wi-Fi no puede superar 32 caracteres.");
+      if (wifiSecurity !== "nopass" && !wifiPassword) throw new Error("Ingresá la contraseña de la red Wi-Fi.");
+      if (wifiPassword.length > 63) throw new Error("La contraseña Wi-Fi no puede superar 63 caracteres.");
+      const passwordPart = wifiSecurity === "nopass" ? "" : `P:${escapeWifiValue(wifiPassword)};`;
+      return `WIFI:T:${wifiSecurity};S:${escapeWifiValue(ssid)};${passwordPart}H:${wifiHidden ? "true" : "false"};;`;
     }
 
     const value = content.trim();
@@ -1658,7 +1667,7 @@ function App() {
       return undefined;
     }
 
-    if (!content.trim()) {
+    if (qrType === "wifi" ? !wifiName.trim() : !content.trim()) {
       setGenerated(false);
       setLoading(false);
       setError("");
@@ -1729,6 +1738,10 @@ function App() {
     authUser?.id,
     qrType,
     content,
+    wifiName,
+    wifiPassword,
+    wifiSecurity,
+    wifiHidden,
     color,
     qrColorMode,
     qrGradientType,
@@ -1788,6 +1801,8 @@ function App() {
   });
 
   const saveQrToHistory = async () => {
+    // Wi-Fi passwords are sensitive: never persist network credentials in user history.
+    if (qrType === "wifi") return;
     const label = qrType === "whatsapp"
       ? `WhatsApp ${content.trim()}`
       : (content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0] || "Página web");
@@ -2185,9 +2200,11 @@ function App() {
   const changeType = (type) => {
 
     setQrType(type);
-
     setContent("");
-
+    setWifiName("");
+    setWifiPassword("");
+    setWifiSecurity("WPA");
+    setWifiHidden(false);
     setGenerated(false);
 
     setError("");
@@ -2715,67 +2732,54 @@ function App() {
 
             <label className="field-label">{tr("Tipo de contenido")}</label>
 
-            <div className="type-selector">
-
+            <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
               {types.map((type) => {
-
                 const Icon = type.icon;
-
                 return (
-
-                  <button
-
-                    key={type.id}
-
+                  <button key={type.id}
                     className={`type-option ${qrType === type.id ? "selected" : ""}`}
-
-                    onClick={() => changeType(type.id)}
-
-                    type="button"
-
-                  >
-
+                    onClick={() => changeType(type.id)} type="button"
+                    aria-pressed={qrType === type.id}>
                     <Icon size={18} />
-
-                    <span>{type.name}</span>
-
+                    <span>{tr(type.name)}</span>
                   </button>
-
                 );
-
               })}
-
             </div>
 
-            <label className="field-label" htmlFor="qr-content">
-
-              {qrType === "url" ? "Dirección de la página o enlace" : "Número de WhatsApp"}
-
-            </label>
-
-            <input
-
-              id="qr-content"
-
-              type="text"
-
-              value={content}
-
-              onChange={(e) => updateContent(e.target.value)}
-
-              placeholder={qrType === "url" ? "https://fastqr.com.ar" : "5492641234567"}
-
-            />
-
-            {qrType === "whatsapp" && (
-
-              <p className="field-help">
-
-                Ingresá el número con código de país, sin espacios ni símbolos.
-
-              </p>
-
-            )}
+            {qrType === "wifi" ? (
+              <div className="wifi-qr-fields">
+                <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
+                <input id="wifi-name" type="text" autoComplete="off" maxLength={32} value={wifiName}
+                  onChange={(e) => { setWifiName(e.target.value); setGenerated(false); setError(""); }}
+                  placeholder={tr("Ej.: Mi Wi-Fi")} />
+                <label className="field-label" htmlFor="wifi-security">{tr("Seguridad de la red")}</label>
+                <select id="wifi-security" value={wifiSecurity} onChange={(e) => { setWifiSecurity(e.target.value); setGenerated(false); setError(""); }}>
+                  <option value="WPA">{tr("WPA / WPA2 / WPA3")}</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">{tr("Sin contraseña")}</option>
+                </select>
+                {wifiSecurity !== "nopass" && <>
+                  <label className="field-label" htmlFor="wifi-password">{tr("Contraseña de Wi-Fi")}</label>
+                  <input id="wifi-password" type="password" autoComplete="new-password" value={wifiPassword}
+                    onChange={(e) => { setWifiPassword(e.target.value); setGenerated(false); setError(""); }}
+                    placeholder={tr("Ingresá la contraseña de la red")} />
+                </>}
+                <label className="wifi-hidden-option">
+                  <input type="checkbox" checked={wifiHidden} onChange={(e) => { setWifiHidden(e.target.checked); setGenerated(false); }} />
+                  <span>{tr("Esta es una red oculta")}</span>
+                </label>
+                <p className="field-help">{tr("Los datos de tu red se utilizan para generar el QR en esta sesión y no se guardan en tu historial.")}</p>
+              </div>
+            ) : <>
+              <label className="field-label" htmlFor="qr-content">
+                {qrType === "url" ? tr("Dirección de la página o enlace") : tr("Número de WhatsApp")}
+              </label>
+              <input id="qr-content" type="text" value={content}
+                onChange={(e) => updateContent(e.target.value)}
+                placeholder={qrType === "url" ? "https://fastqr.com.ar" : "5492641234567"} />
+              {qrType === "whatsapp" && <p className="field-help">{tr("Ingresá el número con código de país, sin espacios ni símbolos.")}</p>}
+            </>}
 
             <div className="design-section">
 

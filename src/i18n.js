@@ -347,6 +347,22 @@ const phraseTranslations = {
   "También podés aprender a:": "You can also learn how to:",
   "Crear un QR para un enlace": "Create a QR code for a link",
   "Crear un QR para WhatsApp": "Create a QR code for WhatsApp",
+  "Wi-Fi": "Wi-Fi",
+  "Elegí qué querés compartir": "Choose what you want to share",
+  "Nombre de la red (SSID)": "Network name (SSID)",
+  "Seguridad de la red": "Network security",
+  "WPA / WPA2 / WPA3": "WPA / WPA2 / WPA3",
+  "Sin contraseña": "No password",
+  "Contraseña de Wi-Fi": "Wi-Fi password",
+  "Ej.: Mi Wi-Fi": "e.g. My Wi-Fi",
+  "Ingresá la contraseña de la red": "Enter the network password",
+  "Esta es una red oculta": "This is a hidden network",
+  "Los datos de tu red se utilizan para generar el QR en esta sesión y no se guardan en tu historial.": "Your network details are used to generate the QR during this session and are not saved to your history.",
+  "Ingresá el nombre de la red Wi-Fi.": "Enter the Wi-Fi network name.",
+  "El nombre de la red Wi-Fi no puede superar 32 caracteres.": "The Wi-Fi network name cannot exceed 32 characters.",
+  "Ingresá la contraseña de la red Wi-Fi.": "Enter the Wi-Fi network password.",
+  "La contraseña Wi-Fi no puede superar 63 caracteres.": "The Wi-Fi password cannot exceed 63 characters."
+
 };
 export function translateText(language, value) {
   return language === "en" ? (phraseTranslations[value] ?? value) : value;
