@@ -567,7 +567,12 @@ function App() {
         if (authBusyRef.current) return;
         event.preventDefault();
         if (signOutConfirmOpen) setSignOutConfirmOpen(false);
-        else setAuthModalOpen(false);
+        else {
+          setAuthModalOpen(false);
+          setAuthError("");
+          setAuthMessage("");
+          setAuthPassword("");
+        }
         return;
       }
 
@@ -1193,7 +1198,7 @@ function App() {
 
   const requestSignOut = () => {
     closeNavigationMenu();
-    setAuthModalOpen(false);
+    closeAuthModal();
     setSignOutConfirmOpen(true);
   };
 
