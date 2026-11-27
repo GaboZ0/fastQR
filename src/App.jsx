@@ -22,6 +22,11 @@ import {
 
   MessageCircle,
   Wifi,
+  Instagram,
+  FileText,
+  Contact,
+  Type,
+
 
   Heart,
 
@@ -1274,12 +1279,16 @@ function App() {
 
   const [qrType, setQrType] = useState(() => {
     const requestedType = new URLSearchParams(window.location.search).get("tipo");
-    return ["url", "whatsapp", "wifi"].includes(requestedType) ? requestedType : "url";
+    return ["url", "whatsapp", "wifi", "instagram", "pdf", "text", "vcard"].includes(requestedType) ? requestedType : "url";
   });
   const [wifiName, setWifiName] = useState("");
   const [wifiPassword, setWifiPassword] = useState("");
   const [wifiSecurity, setWifiSecurity] = useState("WPA");
   const [wifiHidden, setWifiHidden] = useState(false);
+  const [vcardName, setVcardName] = useState("");
+  const [vcardPhone, setVcardPhone] = useState("");
+  const [vcardEmail, setVcardEmail] = useState("");
+  const [vcardOrganization, setVcardOrganization] = useState("");
 
   const [content, setContent] = useState("");
 
@@ -1599,7 +1608,11 @@ function App() {
   const types = [
     { id: "url", name: "Página web / Enlace", icon: Link },
     { id: "whatsapp", name: "WhatsApp", icon: MessageCircle },
-    { id: "wifi", name: "Wi-Fi", icon: Wifi }
+    { id: "wifi", name: "Wi-Fi", icon: Wifi },
+    { id: "instagram", name: "Instagram", icon: Instagram },
+    { id: "pdf", name: "PDF / Archivo", icon: FileText },
+    { id: "text", name: "Texto", icon: Type },
+    { id: "vcard", name: "Contacto", icon: Contact }
   ];
 
   const escapeWifiValue = (value) => String(value).replace(/([\\;,:"])/g, "\\$1");
@@ -1622,6 +1635,25 @@ function App() {
       if (wifiPassword.length > 63) throw new Error("La contraseña Wi-Fi no puede superar 63 caracteres.");
       const passwordPart = wifiSecurity === "nopass" ? "" : `P:${escapeWifiValue(wifiPassword)};`;
       return `WIFI:T:${wifiSecurity};S:${escapeWifiValue(ssid)};${passwordPart}H:${wifiHidden ? "true" : "false"};;`;
+    }
+    if (qrType === "text") {
+      const value = content.trim();
+      if (!value) throw new Error("Escribí el texto que querés incluir en el QR.");
+      if (value.length > 2000) throw new Error("El texto no puede superar los 2000 caracteres.");
+      return value;
+    }
+    if (qrType === "vcard") {
+      const name = vcardName.trim();
+      if (!name) throw new Error("Ingresá el nombre del contacto.");
+      if (!vcardPhone.trim() && !vcardEmail.trim()) throw new Error("Ingresá al menos un teléfono o correo.");
+      const esc = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+      return ["BEGIN:VCARD","VERSION:3.0",`FN:${esc(name)}`,vcardOrganization.trim() ? `ORG:${esc(vcardOrganization)}` : "",vcardPhone.trim() ? `TEL;TYPE=CELL:${esc(vcardPhone)}` : "",vcardEmail.trim() ? `EMAIL:${esc(vcardEmail)}` : "","END:VCARD"].filter(Boolean).join("\\n");
+    }
+    if (qrType === "instagram") {
+      const handle = content.trim().replace(/^@/, "");
+      const username = handle.match(/^(?:https?:\\/\\/(?:www\\.)?instagram\\.com\\/)?([A-Za-z0-9._]{1,30})\\/?$/i)?.[1];
+      if (!username) throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+      return `https://www.instagram.com/${username}/`;
     }
 
     const value = content.trim();
@@ -1662,15 +1694,9 @@ function App() {
 
     if (!qrCodeRef.current) return undefined;
 
-    if (!authUser) {
-      setGenerated(false);
-      setLoading(false);
-      setQrSuccessVisible(false);
-      setError("");
-      return undefined;
-    }
-
-    if (qrType === "wifi" ? !wifiName.trim() : !content.trim()) {
+    const hasRequiredInput = qrType === "wifi" ? Boolean(wifiName.trim())
+      : qrType === "vcard" ? Boolean(vcardName.trim()) : Boolean(content.trim());
+    if (!hasRequiredInput) {
       setGenerated(false);
       setLoading(false);
       setError("");
@@ -1745,6 +1771,10 @@ function App() {
     wifiPassword,
     wifiSecurity,
     wifiHidden,
+    vcardName,
+    vcardPhone,
+    vcardEmail,
+    vcardOrganization,
     color,
     qrColorMode,
     qrGradientType,
@@ -1804,8 +1834,8 @@ function App() {
   });
 
   const saveQrToHistory = async () => {
-    // Wi-Fi passwords are sensitive: never persist network credentials in user history.
-    if (qrType === "wifi") return;
+    // QR history is an account feature; never persist Wi-Fi credentials.
+    if (!authUser || qrType === "wifi") return false;
     const label = qrType === "vcard" ? vcardName.trim()
       : qrType === "whatsapp" ? `WhatsApp ${content.trim()}`
       : qrType === "wifi" ? "Red Wi-Fi"
@@ -1833,13 +1863,28 @@ function App() {
         .limit(10);
       if (fetchError) throw fetchError;
       setHistoryItems(data || []);
-    } else {
-      const localItem = { ...item, id: crypto.randomUUID(), created_at: new Date().toISOString() };
-      const updated = [localItem, ...readLocalHistory()].slice(0, 10);
-      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
-      setHistoryItems(updated);
     }
     setHistoryNotice("QR guardado en Mis QR.");
+    return true;
+  };
+
+  const afterQrDownload = async () => {
+    if (!authUser) {
+      notify("¡Tu QR está listo! Para guardar tus códigos en FastQR y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.", "success", 6500);
+      return;
+    }
+    if (qrType === "wifi") {
+      notify("¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.", "success", 6000);
+      return;
+    }
+    try {
+      await saveQrToHistory();
+      notify("¡QR descargado y guardado en Mis QR!", "success");
+    } catch (historySaveError) {
+      const message = "El QR se descargó, pero no pudimos guardarlo en tu historial: " + (historySaveError.message || "error desconocido");
+      setError(message);
+      notify(message, "warning");
+    }
   };
 
 
@@ -2063,7 +2108,6 @@ function App() {
   };
 
   const downloadQrAs = async (format) => {
-    if (!authUser) { openAuthModal("login"); return; }
     if (!generated || !qrCodeRef.current) return;
 
     let printWindow = null;
@@ -2137,20 +2181,9 @@ function App() {
         throw new Error("Formato de descarga no compatible.");
       }
 
-      notify(
-        format === "pdf"
-          ? "Se abrió la impresión: elegí «Guardar como PDF»."
-          : "Archivo SVG preparado correctamente.",
-        "success"
-      );
-
-      saveQrToHistory().catch((historySaveError) => {
-        setHistoryNotice("");
-        const message = "El archivo se descargó, pero no pudimos guardarlo en el historial: " +
-          (historySaveError.message || "error desconocido");
-        setError(message);
-        notify(message, "warning");
-      });
+      if (format === "pdf") notify("Se abrió la impresión: elegí «Guardar como PDF».", "success");
+      else notify("Archivo SVG preparado correctamente.", "success");
+      await afterQrDownload();
     } catch (exportError) {
       if (printWindow && !printWindow.closed) printWindow.close();
       if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -2158,8 +2191,7 @@ function App() {
     }
   };
 
-  const downloadQR = () => {
-    if (!authUser) { openAuthModal("login"); return; }
+  const downloadQR = async () => {
     if (!generated || !qrCodeRef.current) return;
 
     // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
@@ -2180,17 +2212,7 @@ function App() {
       name: "FastQR",
       extension: "png"
     });
-    notify("Código QR descargado correctamente.", "success");
-
-    // El historial guarda las versiones que el usuario decide descargar,
-    // no cada cambio intermedio de la previsualización.
-    saveQrToHistory().catch((historySaveError) => {
-      setHistoryNotice("");
-      const message = "El QR se descargó, pero no pudimos guardarlo en el historial: " +
-        (historySaveError.message || "error desconocido");
-      setError(message);
-      notify(message, "warning");
-    });
+    await afterQrDownload();
   };
 
   const updateContent = (value) => {
@@ -2211,6 +2233,10 @@ function App() {
     setWifiPassword("");
     setWifiSecurity("WPA");
     setWifiHidden(false);
+    setVcardName("");
+    setVcardPhone("");
+    setVcardEmail("");
+    setVcardOrganization("");
     setGenerated(false);
 
     setError("");
@@ -2757,35 +2783,47 @@ function App() {
               <div className="wifi-qr-fields">
                 <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
                 <input id="wifi-name" type="text" autoComplete="off" maxLength={32} value={wifiName}
-                  onChange={(e) => { setWifiName(e.target.value); setGenerated(false); setError(""); }}
-                  placeholder={tr("Ej.: Mi Wi-Fi")} />
+                  onChange={(e) => { setWifiName(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ej.: Mi Wi-Fi")} />
                 <label className="field-label" htmlFor="wifi-security">{tr("Seguridad de la red")}</label>
                 <select id="wifi-security" value={wifiSecurity} onChange={(e) => { setWifiSecurity(e.target.value); setGenerated(false); setError(""); }}>
-                  <option value="WPA">{tr("WPA / WPA2 / WPA3")}</option>
-                  <option value="WEP">WEP</option>
-                  <option value="nopass">{tr("Sin contraseña")}</option>
+                  <option value="WPA">{tr("WPA / WPA2 / WPA3")}</option><option value="WEP">WEP</option><option value="nopass">{tr("Sin contraseña")}</option>
                 </select>
                 {wifiSecurity !== "nopass" && <>
                   <label className="field-label" htmlFor="wifi-password">{tr("Contraseña de Wi-Fi")}</label>
                   <input id="wifi-password" type="password" autoComplete="new-password" value={wifiPassword}
-                    onChange={(e) => { setWifiPassword(e.target.value); setGenerated(false); setError(""); }}
-                    placeholder={tr("Ingresá la contraseña de la red")} />
+                    onChange={(e) => { setWifiPassword(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ingresá la contraseña de la red")} />
                 </>}
-                <label className="wifi-hidden-option">
-                  <input type="checkbox" checked={wifiHidden} onChange={(e) => { setWifiHidden(e.target.checked); setGenerated(false); }} />
-                  <span>{tr("Esta es una red oculta")}</span>
-                </label>
+                <label className="wifi-hidden-option"><input type="checkbox" checked={wifiHidden} onChange={(e) => { setWifiHidden(e.target.checked); setGenerated(false); }} /><span>{tr("Esta es una red oculta")}</span></label>
                 <p className="field-help">{tr("Los datos de tu red se utilizan para generar el QR en esta sesión y no se guardan en tu historial.")}</p>
               </div>
-            ) : <>
-              <label className="field-label" htmlFor="qr-content">
-                {qrType === "url" ? tr("Dirección de la página o enlace") : tr("Número de WhatsApp")}
-              </label>
-              <input id="qr-content" type="text" value={content}
-                onChange={(e) => updateContent(e.target.value)}
-                placeholder={qrType === "url" ? "https://fastqr.com.ar" : "5492641234567"} />
-              {qrType === "whatsapp" && <p className="field-help">{tr("Ingresá el número con código de país, sin espacios ni símbolos.")}</p>}
-            </>}
+            ) : qrType === "vcard" ? (
+              <div className="wifi-qr-fields">
+                <label className="field-label" htmlFor="vcard-name">{tr("Nombre completo")}</label>
+                <input id="vcard-name" value={vcardName} onChange={(e) => { setVcardName(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ej.: Ana Pérez")} />
+                <label className="field-label" htmlFor="vcard-phone">{tr("Teléfono")}</label>
+                <input id="vcard-phone" type="tel" value={vcardPhone} onChange={(e) => { setVcardPhone(e.target.value); setGenerated(false); setError(""); }} placeholder="+54 9 264 123 4567" />
+                <label className="field-label" htmlFor="vcard-email">{tr("Correo electrónico")}</label>
+                <input id="vcard-email" type="email" value={vcardEmail} onChange={(e) => { setVcardEmail(e.target.value); setGenerated(false); setError(""); }} placeholder="ana@ejemplo.com" />
+                <label className="field-label" htmlFor="vcard-org">{tr("Organización (opcional)")}</label>
+                <input id="vcard-org" value={vcardOrganization} onChange={(e) => { setVcardOrganization(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Empresa o institución")} />
+              </div>
+            ) : qrType === "text" ? (
+              <div className="wifi-qr-fields">
+                <label className="field-label" htmlFor="qr-content">{tr("Texto para incluir en el código")}</label>
+                <textarea id="qr-content" rows={4} maxLength={2000} value={content} onChange={(e) => updateContent(e.target.value)} placeholder={tr("Escribí tu mensaje...")} />
+                <p className="field-help">{content.length}/2000 {tr("caracteres")}</p>
+              </div>
+            ) : (
+              <>
+                <label className="field-label" htmlFor="qr-content">
+                  {qrType === "whatsapp" ? tr("Número de WhatsApp") : qrType === "instagram" ? tr("Usuario o enlace de Instagram") : qrType === "pdf" ? tr("Enlace público al PDF o archivo") : tr("Dirección de la página o enlace")}
+                </label>
+                <input id="qr-content" type="text" value={content} onChange={(e) => updateContent(e.target.value)}
+                  placeholder={qrType === "whatsapp" ? "5492641234567" : qrType === "instagram" ? "@tuusuario" : "https://ejemplo.com/archivo.pdf"} />
+                {qrType === "whatsapp" && <p className="field-help">{tr("Ingresá el número con código de país, sin espacios ni símbolos.")}</p>}
+                {qrType === "pdf" && <p className="field-help">{tr("El archivo debe estar alojado en una dirección pública para que pueda abrirse al escanear.")}</p>}
+              </>
+            )}
 
             <div className="design-section">
 
@@ -3263,14 +3301,7 @@ function App() {
 
               )}
 
-              {!authUser ? (
-                <div className="qr-login-required">
-                  <Lock size={34} />
-                  <strong>{tr("Iniciá sesión para crear tu QR")}</strong>
-                  <span>{tr("El generador está disponible también con una cuenta gratuita.")}</span>
-                  <button type="button" className="auth-submit-button" onClick={() => openAuthModal("login")}>{tr("Ingresar o crear cuenta")}</button>
-                </div>
-              ) : !generated && !loading && !qrSuccessVisible && (
+              {!generated && !loading && !qrSuccessVisible && (
 
                 <div className="empty-preview">
 
@@ -3297,7 +3328,7 @@ function App() {
                 type="button"
                 className="preview-refresh-button"
                 onClick={() => setManualRefreshKey((value) => value + 1)}
-                disabled={!content.trim() || loading}
+                disabled={(qrType === "wifi" ? !wifiName.trim() : qrType === "vcard" ? !vcardName.trim() : !content.trim()) || loading}
               >
                 <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
                 Recargar QR
@@ -3332,7 +3363,7 @@ function App() {
 
             <h3>
 
-              {!authUser ? "Acceso gratuito con cuenta" : loading ? "Un momento..." : generated ? "¡Tu QR está listo!" : "Listo para crear"}
+              {loading ? "Un momento..." : generated ? "¡Tu QR está listo!" : "Listo para crear"}
 
             </h3>
 

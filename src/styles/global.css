@@ -6597,3 +6597,5 @@ button:disabled {
 .wifi-hidden-option input { width: 17px; height: 17px; accent-color: var(--primary); }
 
 .wifi-qr-fields textarea { width: 100%; min-height: 112px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text); background: var(--surface); font: inherit; }
+
+.wifi-qr-fields textarea { width: 100%; min-height: 112px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text); background: var(--surface); font: inherit; }
