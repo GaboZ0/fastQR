@@ -1247,7 +1247,7 @@ function App() {
     let active = true;
     setHistoryError("");
     if (!authUser) {
-      setHistoryItems(readLocalHistory());
+      setHistoryItems([]);
       setHistoryBusy(false);
       return () => { active = false; };
     }
@@ -1806,13 +1806,16 @@ function App() {
   const saveQrToHistory = async () => {
     // Wi-Fi passwords are sensitive: never persist network credentials in user history.
     if (qrType === "wifi") return;
-    const label = qrType === "whatsapp"
-      ? `WhatsApp ${content.trim()}`
+    const label = qrType === "vcard" ? vcardName.trim()
+      : qrType === "whatsapp" ? `WhatsApp ${content.trim()}`
+      : qrType === "wifi" ? "Red Wi-Fi"
+      : qrType === "text" ? content.trim().slice(0, 80)
+      : qrType === "instagram" ? `Instagram ${content.trim()}`
       : (content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0] || "Página web");
     const item = {
       name: label.slice(0, 100),
       qr_type: qrType,
-      content: content.trim(),
+      content: qrType === "vcard" ? getQRData() : content.trim(),
       design: buildHistoryDesign()
     };
 
