@@ -6,16 +6,17 @@ Generador de códigos QR en [fastqr.com.ar](https://www.fastqr.com.ar): crea, pe
 
 - **QR estáticos gratis** para enlaces, WhatsApp, Wi-Fi, Instagram, PDF, texto y contactos (vCard).
 - **Editor de diseño (FastQR Studio)**
-  - 12 plantillas, formas de módulos y esquinas, colores sólidos o degradados (Premium).
+  - **Todo el generador principal es gratis**: 12 plantillas, formas, colores sólidos y degradados, logos, 2048 px y fondo transparente.
+  - El interruptor `generatorUnlocked` en `App.jsx` mantiene estas funciones abiertas para todos.
   - Deshacer y rehacer (`Ctrl/⌘ + Z`, `Ctrl/⌘ + Shift + Z`).
   - «Sorprendeme» (diseño aleatorio con buen contraste), invertir colores y paleta de colores sugeridos.
   - «Mis estilos»: guarda hasta 8 diseños en el navegador para reutilizarlos.
   - Indicador de legibilidad: contraste, QR invertido, tamaño del logo y nivel de corrección.
-  - Logos en el centro: símbolos listos (color, claro u oscuro) o imagen propia (Premium).
+  - Logos en el centro: símbolos listos (color, claro u oscuro) o imagen propia.
   - Exportación en PNG, SVG, PDF y WEBP; copiar al portapapeles y compartir desde el móvil.
 - **QR dinámicos** con destino editable y estadísticas de escaneo.
 - **Acortador de enlaces**.
-- **Créditos, Premium y donaciones** con PayPal y Mercado Pago (Edge Functions de Supabase).
+- **Créditos, Premium y donaciones** con PayPal y Mercado Pago (Edge Functions de Supabase). Premium y créditos aplican a QR dinámicos y enlaces cortos, no al generador principal.
 - Cuentas, historial de los últimos 10 QR, panel de administración y modo claro/oscuro.
 
 ## Estructura

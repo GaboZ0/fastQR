@@ -1391,6 +1391,9 @@ function App() {
 
   // Premium se determina por la fecha de vencimiento validada en el perfil.
   const isPremiumActive = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
+  // Todas las funciones del generador principal (estático) son gratuitas para todos.
+  // Premium y los créditos aplican solo a QR dinámicos, enlaces cortos y otros servicios.
+  const generatorUnlocked = true;
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
@@ -1445,13 +1448,13 @@ function App() {
     };
     DESIGN_KEYS.forEach((key) => {
       if (design[key] === undefined) return;
-      if ((key === "qrColorMode" || key === "backgroundMode") && design[key] === "gradient" && !isPremiumActive) {
+      if ((key === "qrColorMode" || key === "backgroundMode") && design[key] === "gradient" && !generatorUnlocked) {
         setters[key]("solid");
         return;
       }
       setters[key](design[key]);
     });
-  }, [isPremiumActive]);
+  }, [generatorUnlocked]);
 
   const designHistory = useDesignHistory(designSnapshot, applyDesign);
   const [savedStyles, setSavedStyles] = useState(loadSavedStyles);
@@ -1466,7 +1469,7 @@ function App() {
   };
 
   const shuffleDesign = () => {
-    applyDesign(randomDesign({ allowGradient: isPremiumActive }));
+    applyDesign(randomDesign({ allowGradient: generatorUnlocked }));
   };
 
   const swapDesignColors = () => {
@@ -1511,16 +1514,6 @@ function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activePage, designHistory]);
 
-  useEffect(() => {
-    if (isPremiumActive) return;
-    if (qrColorMode === "gradient") setQrColorMode("solid");
-    if (backgroundMode === "gradient") setBackgroundMode("solid");
-    if (logoForQr) {
-      setLogoForQr("");
-      setLogoData("");
-      setLogoFileName("");
-    }
-  }, [isPremiumActive, qrColorMode, backgroundMode, logoForQr]);
 
   const getLibraryDotStyle = useCallback(
     (style) => (style === "small-dots" ? "dots" : style),
@@ -2164,7 +2157,7 @@ function App() {
 
   const handleLogoUpload = async (event) => {
     setLogoPresetId(null);
-    if (!isPremiumActive) {
+    if (!generatorUnlocked) {
       event.target.value = "";
       return;
     }
@@ -2290,9 +2283,9 @@ function App() {
       }
 
       // Aplicamos los mismos límites de calidad y transparencia que la descarga PNG.
-      const allowedResolution = isPremiumActive ? 2048 : 1024;
+      const allowedResolution = generatorUnlocked ? 2048 : 1024;
       const exportResolution = Math.min(qrResolution, allowedResolution);
-      const exportTransparent = isPremiumActive && transparentBackground;
+      const exportTransparent = generatorUnlocked && transparentBackground;
       const designOptions = getDesignOptions();
 
       qrCodeRef.current.update({
@@ -2360,9 +2353,9 @@ function App() {
     const safeExtension = ["png", "jpeg", "webp"].includes(extension) ? extension : "png";
 
     // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
-    const allowedResolution = isPremiumActive ? 2048 : 1024;
+    const allowedResolution = generatorUnlocked ? 2048 : 1024;
     const exportResolution = Math.min(qrResolution, allowedResolution);
-    const exportTransparent = isPremiumActive && transparentBackground;
+    const exportTransparent = generatorUnlocked && transparentBackground;
 
     qrCodeRef.current.update({
       width: exportResolution,
@@ -2382,8 +2375,8 @@ function App() {
 
   // Prepara la imagen PNG exactamente como se descargaría.
   const getExportPngBlob = async () => {
-    const allowedResolution = isPremiumActive ? 2048 : 1024;
-    const exportTransparent = isPremiumActive && transparentBackground;
+    const allowedResolution = generatorUnlocked ? 2048 : 1024;
+    const exportTransparent = generatorUnlocked && transparentBackground;
     const designOptions = getDesignOptions();
     qrCodeRef.current.update({
       width: Math.min(qrResolution, allowedResolution),
@@ -2998,6 +2991,13 @@ function App() {
             <div className="section-heading">
 
               <h1>{tr("Generá tu código QR gratis")}</h1>
+              <p className="free-generator-badge">
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>
+                  <strong>{tr("100% gratis.")}</strong>{" "}
+                  {tr("Todas las opciones del generador son gratuitas: colores, degradados, formas, plantillas, logos, alta resolución, fondo transparente y descargas.")}
+                </span>
+              </p>
 
 
             </div>
@@ -3098,13 +3098,13 @@ function App() {
                   setErrorCorrectionLevel("H"); setGenerated(false);
                 }}
                 onSelectLogo={(logo) => {
-                  if (!isPremiumActive) return;
+                  if (!generatorUnlocked) return;
                   setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id);
                   setLogoFileName(logo.name); setLogoSize(22);
                   setLogoWhiteBackground(true); setLogoRemoveWhiteBackground(false);
                   setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
                 }}
-                isPremiumActive={isPremiumActive}
+                isPremiumActive={generatorUnlocked}
               />
 
               <h3 className="editor-anchor" id="editor-shapes">{tr("Diseño del código QR")}</h3>
@@ -3245,7 +3245,7 @@ function App() {
 
               onRotationChange={setQrGradientRotation}
 
-              isPremiumActive={isPremiumActive}
+              isPremiumActive={generatorUnlocked}
               onPremiumClick={goPremium}
               onReset={() => {
 
@@ -3297,7 +3297,7 @@ function App() {
 
               onRotationChange={setBackgroundGradientRotation}
 
-              isPremiumActive={isPremiumActive}
+              isPremiumActive={generatorUnlocked}
               onPremiumClick={goPremium}
               onReset={() => {
 
@@ -3331,7 +3331,7 @@ function App() {
                 )}
               </div>
 
-              {!isPremiumActive ? (
+              {!generatorUnlocked ? (
                 <button type="button" className="premium-locked-card" onClick={goPremium}>
                   <span className="premium-lock-icon"><Heart size={19} /></span>
                   <span className="premium-lock-copy">
@@ -3499,24 +3499,24 @@ function App() {
                   value={qrResolution}
                   onChange={(event) => {
                     const nextResolution = Number(event.target.value);
-                    if (nextResolution === 2048 && !isPremiumActive) return;
+                    if (nextResolution === 2048 && !generatorUnlocked) return;
                     setQrResolution(nextResolution);
                   }}
                 >
                   <option value={1024}>{tr("1024 × 1024 px · Estándar")}</option>
-                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
+                  <option value={2048} disabled={!generatorUnlocked}>2048 × 2048 px</option>
                 </select>
               </label>
-              {!isPremiumActive && (
+              {!generatorUnlocked && (
                 <button type="button" className="premium-inline-unlock" onClick={goPremium}>
                   <Heart size={13} /> {tr("Desbloquear 2048 px con Premium")}
                 </button>
               )}
 
               <label
-                className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}
+                className={`qr-transparent-option ${!generatorUnlocked ? "locked" : ""}`}
                 onClick={(event) => {
-                  if (!isPremiumActive) {
+                  if (!generatorUnlocked) {
                     event.preventDefault();
                     return;
                   }
@@ -3525,14 +3525,14 @@ function App() {
                 <input
                   type="checkbox"
                   checked={transparentBackground}
-                  disabled={!isPremiumActive}
+                  disabled={!generatorUnlocked}
                   onChange={(event) => setTransparentBackground(event.target.checked)}
                 />
                 <span>
                   <strong>{tr("PNG con fondo transparente")}</strong>
-                  <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
+                  <small>{generatorUnlocked ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
                 </span>
-                {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
+                {!generatorUnlocked && <span className="qr-locked-label">Premium</span>}
               </label>
               <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
             </section>
@@ -3752,6 +3752,10 @@ function App() {
             <details>
               <summary>{tr("¿Cómo crear un código QR gratis?")}</summary>
               <p>{tr("Seleccioná el tipo de contenido, ingresá el enlace o dato que querés compartir, personalizá el diseño y descargá el QR. Probalo con un teléfono antes de distribuirlo.")}</p>
+            </details>
+            <details>
+              <summary>{tr("¿Las opciones de diseño del generador tienen costo?")}</summary>
+              <p>{tr("No. Todas las modificaciones del generador principal son gratuitas: colores sólidos y degradados, formas de puntos y esquinas, plantillas, logos en el centro, resolución de 2048 px, fondo transparente y descargas en PNG, SVG, PDF y WEBP. Los créditos y Premium solo se usan para QR dinámicos y enlaces cortos.")}</p>
             </details>
             <details>
               <summary>{tr("¿En qué formatos puedo descargar mi código QR?")}</summary>

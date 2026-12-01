@@ -16,7 +16,6 @@ const CREDIT_PACKAGES = [
 const PREMIUM_FEATURES = [
   "500 créditos diarios para crear QR dinámicos y enlaces cortos",
   "Hasta 5.000 créditos diarios acumulados",
-  "Personalización avanzada y opciones Premium",
   "QR dinámicos editables y enlaces cortos",
   "Créditos comprados separados y sin vencimiento",
   "Administración de tus creaciones desde tu cuenta"
@@ -165,6 +164,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
             <span className="fq-premium-pill"><Sparkles size={14}/> EXPERIENCIA PREMIUM</span>
             <h3>{tr("Todo lo que necesitás para llevar tus QR al siguiente nivel.", "Everything you need to take your QR codes to the next level.")}</h3>
             <FeatureList items={PREMIUM_FEATURES} language={language} />
+            <p className="fq-billing-free-note">{tr("El generador de QR principal es 100% gratis: colores, degradados, logos, plantillas, alta resolución y fondo transparente no requieren Premium.", "The main QR generator is 100% free: colors, gradients, logos, templates, high resolution and transparent backgrounds don't require Premium.")}</p>
           </div>
           <div className="fq-premium-plans">
             <article className="fq-plan-card">
