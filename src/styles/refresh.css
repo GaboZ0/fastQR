@@ -1008,3 +1008,29 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   margin: 0;
   transform-origin: 50% 50%;
 }
+
+/* ---------- Acciones de la vista previa: todo visible ---------- */
+/* Fila 1: Recargar · Copiar · Compartir. Fila 2: formatos de descarga. */
+:root[data-theme] .app .preview-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+:root[data-theme] .app .preview-actions > .preview-refresh-button { grid-row: 1; grid-column: auto; width: 100%; min-height: 42px; }
+:root[data-theme] .app .preview-actions > .qr-quick-actions { display: contents; }
+:root[data-theme] .app .preview-actions > .qr-quick-actions > .qr-quick-action {
+  grid-row: 1;
+  min-height: 42px;
+  border-style: solid;
+  border-color: var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+:root[data-theme] .app .preview-actions > .qr-export-actions { grid-row: 2; grid-column: 1 / -1; }
+
+/* El QR se adapta a la altura de la pantalla; si igual no entra, el panel se desplaza. */
+:root[data-theme] .app .qr-frame { max-width: clamp(220px, calc(100vh - 380px), 340px); }
+@media (min-width: 981px) {
+  :root[data-theme] .app .preview { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
