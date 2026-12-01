@@ -55,7 +55,6 @@ function badgeSvg(iconMarkup, accent, style) {
     .replace(/<svg[^>]*>/, "")
     .replace(/<\/svg>\s*$/, "");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">`
-    + `<rect width="256" height="256" rx="64" fill="#ffffff"/>`
     + `<circle cx="128" cy="128" r="110" fill="${bg}"/>${ring}`
     + `<g transform="translate(62 62) scale(5.5)" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`
     + `</svg>`;

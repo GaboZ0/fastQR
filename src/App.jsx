@@ -3100,7 +3100,8 @@ function App() {
                   if (!generatorUnlocked) return;
                   setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id);
                   setLogoFileName(logo.name); setLogoSize(22);
-                  setLogoWhiteBackground(true); setLogoRemoveWhiteBackground(false);
+                  // Los símbolos predefinidos ya tienen su propio fondo: se colocan sin base blanca.
+                  setLogoWhiteBackground(false); setLogoRemoveWhiteBackground(false);
                   setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
                 }}
                 isPremiumActive={generatorUnlocked}
