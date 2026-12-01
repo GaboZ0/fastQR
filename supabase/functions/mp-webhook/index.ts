@@ -480,7 +480,7 @@ async function processAuthorizedSubscriptionPayment(
   const { data: subscription, error: subscriptionError } =
     await ctx.supabaseAdmin
       .from("premium_subscriptions")
-      .select("id, user_id, provider_subscription_id, current_amount_ars")
+      .select("id, user_id, provider_subscription_id, current_amount_ars, promo_first_payment_pending, standard_amount_ars")
       .eq("provider", "mercadopago")
       .eq("provider_environment", providerEnvironment)
       .eq("provider_subscription_id", String(preapprovalId))
@@ -578,6 +578,37 @@ async function processAuthorizedSubscriptionPayment(
       success: false,
       error: "La renovación no pudo validarse en FastQR.",
     }, 409);
+  }
+
+  // La primera factura promocional ya fue cobrada: pasar la suscripción al
+  // precio estándar antes del próximo ciclo. La API permite modificar el monto
+  // de una preapproval existente sin crear una nueva autorización.
+  if (subscription.promo_first_payment_pending === true) {
+    const standardAmount = Number(subscription.standard_amount_ars);
+    if (!Number.isFinite(standardAmount) || standardAmount <= 0) {
+      return jsonResponse({ success: false, error: "No se pudo validar el precio estándar de la suscripción." }, 500);
+    }
+    const updateResponse = await fetch(
+      `${MP_API}/preapproval/${encodeURIComponent(String(preapprovalId))}`,
+      {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_recurring: { transaction_amount: standardAmount, currency_id: "ARS" } }),
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+    const updatedPreapproval = await updateResponse.json().catch(() => ({}));
+    if (!updateResponse.ok) {
+      console.error("No se pudo actualizar el precio recurrente promocional:", updateResponse.status, updatedPreapproval?.message);
+      return jsonResponse({ success: false, error: "El primer pago fue registrado, pero no se pudo actualizar el precio de la próxima renovación. Se requiere reintentar la actualización." }, 503);
+    }
+    const { error: promoUpdateError } = await ctx.supabaseAdmin.from("premium_subscriptions")
+      .update({ current_amount_ars: standardAmount, promo_first_payment_pending: false, updated_at: new Date().toISOString() })
+      .eq("id", subscription.id).eq("promo_first_payment_pending", true);
+    if (promoUpdateError) {
+      console.error("No se pudo guardar el precio estándar de la suscripción:", promoUpdateError);
+      return jsonResponse({ success: false, error: "No se pudo guardar el nuevo precio recurrente." }, 500);
+    }
   }
 
   return jsonResponse({
