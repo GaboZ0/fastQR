@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { tx, translateText } from "../i18n";
 import {
   ArrowLeft, Check, CheckCircle2, Coins, Crown, CreditCard,
@@ -49,6 +49,18 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState("");
   const [checkoutSelection, setCheckoutSelection] = useState(null);
+  const [promotion, setPromotion] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    supabase.functions.invoke("get-active-promotion", { body: {} }).then(({ data, error }) => {
+      if (active && !error && data?.success && data.active) setPromotion(data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const discountedPrice = (price, quantity = 1) => Number((price * quantity * (promotion?.active ? 1 - promotion.discountPercent / 100 : 1)).toFixed(2));
+  const formatUsd = (price) => `USD ${price.toFixed(2).replace(".", ",")}`;
 
   const choosePayment = (action) => {
     if (!user) {
@@ -138,6 +150,12 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
 
       {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>Cerrar</button></div>}
 
+      {promotion?.active && <div className="fq-promo-banner" role="status">
+        <span>🎉 {tr("Beneficio de lanzamiento activo", "Launch offer active")}</span>
+        <strong>{promotion.discountPercent}% OFF</strong>
+        <small>{tr("Válido hasta", "Valid until")} {new Date(promotion.expiresAt).toLocaleDateString(language === "en" ? "en-US" : "es-AR")}</small>
+      </div>}
+
       <section className="fq-billing-section" aria-labelledby="premium-title">
         <div className="fq-billing-section-heading">
           <div><span className="fq-billing-kicker"><Crown size={15}/> MÁS POSIBILIDADES</span><h2 id="premium-title">FastQR Premium</h2><p>{tr("Más capacidad todos los días y herramientas avanzadas para trabajar sin límites de creatividad.", "More daily capacity and advanced tools to bring your ideas to life.")}</p></div>
@@ -151,21 +169,21 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
           <div className="fq-premium-plans">
             <article className="fq-plan-card">
               <span className="fq-plan-period">{tr("MENSUAL", "MONTHLY")}</span><h3>{tr("Flexibilidad total", "Total flexibility")}</h3>
-              <div className="fq-plan-price"><strong>USD 3</strong><span>/ mes</span></div>
-              <p>{tr("Renovación automática cada mes. Podés cancelar la renovación cuando quieras.", "Automatically renews every month. You can cancel renewal at any time.")}</p>
+              <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(3.99)}</del>}<strong>{formatUsd(discountedPrice(3.99))}</strong><span>/ mes</span></div>
+              <p>{promotion?.active ? tr("El primer mes tiene el descuento aplicado. Desde el segundo mes se renueva al precio estándar de USD 3,99.", "The first month is discounted. From the second month onward, it renews at the standard USD 3.99 price.") : tr("Renovación automática cada mes. Podés cancelar la renovación cuando quieras.", "Automatically renews every month. You can cancel renewal at any time.")}</p>
               <FeatureList items={["500 créditos diarios", "Hasta 5.000 acumulados", "Renovación automática", "Cancelación de renovación disponible"]} language={language} />
               <button type="button" className="fq-plan-button" disabled={!!busy} onClick={subscribe}>Suscribirme al mensual <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
             <article className="fq-plan-card">
               <span className="fq-plan-period">{tr("6 MESES", "6 MONTHS")}</span><h3>{tr("Plan semestral", "6-month plan")}</h3>
-              <div className="fq-plan-price"><strong>USD 15</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
+              <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(19.99)}</del>}<strong>{formatUsd(discountedPrice(19.99))}</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
               <p>{tr("Seis meses de Premium. Sin renovación automática.", "Six months of Premium. No automatic renewal.")}</p>
               <FeatureList items={["Todas las ventajas Premium", "6 meses de acceso", "Pago único anticipado", "Sin cargos recurrentes"]} language={language} />
               <button type="button" className="fq-plan-button fq-plan-button-secondary" disabled={!!busy} onClick={() => buyPremium("premium_6m")}>Elegir semestre <ArrowLeft className="fq-arrow-right" size={16}/></button>
             </article>
             <article className="fq-plan-card fq-plan-card-featured">
               <span className="fq-plan-ribbon">{tr("MEJOR PARA TODO EL AÑO", "BEST VALUE FOR THE YEAR")}</span><span className="fq-plan-period">{tr("12 MESES", "12 MONTHS")}</span><h3>{tr("Plan anual", "Annual plan")}</h3>
-              <div className="fq-plan-price"><strong>USD 25</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
+              <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(34.99)}</del>}<strong>{formatUsd(discountedPrice(34.99))}</strong><span>{tr("/ pago único", "/ one-time payment")}</span></div>
               <p>{tr("Un año completo de Premium con un solo pago.", "A full year of Premium with a single payment.")}</p>
               <FeatureList items={["Todas las ventajas Premium", "12 meses de acceso", "Pago único anticipado", "Sin renovación automática"]} language={language} />
               <button type="button" className="fq-plan-button" disabled={!!busy} onClick={() => buyPremium("premium_12m")}>Elegir plan anual <ArrowLeft className="fq-arrow-right" size={16}/></button>
@@ -187,7 +205,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
               {pack.featured && <span className="fq-credit-ribbon">{tr("MÁS ELEGIDO", "MOST POPULAR")}</span>}
               <span className="fq-credit-icon"><Zap size={20}/></span><span className="fq-credit-detail">{pack.detail}</span>
               <strong className="fq-credit-amount">{(pack.credits * quantity).toLocaleString("es-AR")}</strong><span className="fq-credit-unit">{tr("créditos", "credits")}</span>
-              <div className="fq-credit-price">USD {(pack.price * quantity).toFixed(2).replace(".", ",")}</div>
+              <div className="fq-credit-price">{promotion?.active && <del>{formatUsd(pack.price * quantity)}</del>} {formatUsd(discountedPrice(pack.price, quantity))}</div>
               <small>{quantity} {quantity === 1 ? "paquete" : "paquetes"} · {pack.credits.toLocaleString("es-AR")} créditos cada uno</small>
               <button type="button" className="fq-credit-button" disabled={!!busy} onClick={() => buyCredits(pack.code)}>{tr("Comprar créditos", "Buy credits")}<ArrowLeft className="fq-arrow-right" size={15}/></button>
             </article>
