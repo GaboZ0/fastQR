@@ -6762,7 +6762,7 @@ button:disabled {
 
 /* Fix desktop overflow in the dynamic QR analytics workspace */
 html,body,#root,.app{max-width:100%;min-width:0}
-body{overflow-x:hidden}
+body{overflow-x:clip}
 @media (min-width:900px){
  .shortener-page:has(.dynamic-qr-cards){
   width:min(calc(100% - 40px),1600px)!important;
@@ -7297,4 +7297,15 @@ button,a,[role=button]{touch-action:manipulation}
     transition:none!important;
     filter:none!important;
   }
+}
+
+
+/* Navbar reliability fix: keep the document as the scroll container */
+html, body {
+  overflow-x: clip !important;
+}
+.header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1000 !important;
 }
