@@ -9,6 +9,7 @@ import DonationPage from "./components/DonationPage";
 import CreditsWalletPage from "./components/CreditsWalletPage";
 import BillingPage from "./components/BillingPage";
 import DashboardCredits from "./components/DashboardCredits";
+import QrPresetGallery from "./components/QrPresetGallery";
 import friendlyError from "./utils/friendlyError";
 import { getInitialLanguage, translate, translateText } from "./i18n";
 
@@ -2899,6 +2900,26 @@ function App() {
             )}
 
             <div className="design-section">
+
+              <QrPresetGallery
+                onApplyPreset={(preset) => {
+                  setColor(preset.color); setQrColorMode("solid");
+                  setBackgroundColor(preset.background); setBackgroundMode("solid");
+                  setTransparentBackground(false); setDotStyle(preset.dots);
+                  setCornerSquareStyle(preset.corners); setCornerDotStyle(preset.cornerDots);
+                  setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false);
+                  setCustomCornerDotColorEnabled(false); setQuietZone(16);
+                  setErrorCorrectionLevel("H"); setGenerated(false);
+                }}
+                onSelectLogo={(logo) => {
+                  if (!isPremiumActive) return;
+                  setLogoForQr(logo.data); setLogoData(logo.data);
+                  setLogoFileName(logo.name); setLogoSize(22);
+                  setLogoWhiteBackground(true); setLogoRemoveWhiteBackground(false);
+                  setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
+                }}
+                isPremiumActive={isPremiumActive}
+              />
 
               <h3>{tr("Diseño del código QR")}</h3>
 
