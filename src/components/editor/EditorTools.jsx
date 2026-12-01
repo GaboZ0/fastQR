@@ -155,7 +155,16 @@ export function EditorSectionNav({ language, scrollRootRef }) {
     const el = document.getElementById(id);
     if (!el) return;
     setActive(id);
-    el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const root = scrollRootRef?.current;
+    if (root && root.scrollHeight > root.clientHeight + 4) {
+      // Desplaza solo el panel del editor, sin mover la página.
+      const navHeight = root.querySelector(".editor-section-nav")?.offsetHeight || 0;
+      const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - navHeight - 8;
+      root.scrollTo({ top: Math.max(0, top), behavior });
+    } else {
+      el.scrollIntoView({ behavior, block: "start" });
+    }
   };
 
   return (

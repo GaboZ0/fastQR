@@ -281,6 +281,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   mask-image: linear-gradient(90deg, #000 92%, transparent);
 }
 .editor-section-nav::-webkit-scrollbar { display: none; }
+:root[data-theme] .app .editor-section-nav { scrollbar-width: none; }
+@media (max-width: 980px) { .editor-section-nav { position: static; background: none; } }
 .editor-section-nav button {
   display: inline-flex;
   align-items: center;
