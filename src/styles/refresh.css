@@ -815,3 +815,5 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   font-size: 13px;
   line-height: 1.45;
 }
+:root[data-theme] .app .section-heading:has(.free-generator-badge) { flex-wrap: wrap; }
+:root[data-theme] .app .section-heading .free-generator-badge { flex: 1 0 100%; width: 100%; }
