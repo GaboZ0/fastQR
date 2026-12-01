@@ -436,8 +436,11 @@ function App() {
     setNavigationOpen(true);
   };
 
+  const scrollIntentRef = useRef(0);
+
   useEffect(() => {
     lastScrollYRef.current = window.scrollY;
+    scrollIntentRef.current = 0;
     let ticking = false;
     const handleScroll = () => {
       if (ticking) return;
@@ -445,11 +448,23 @@ function App() {
       window.requestAnimationFrame(() => {
         const currentY = window.scrollY;
         const delta = currentY - lastScrollYRef.current;
-        // Hide only after deliberate downward movement; reveal with a small
-        // upward gesture so trackpad/touch jitter does not make the header flicker.
-        if (currentY <= 48) setHeaderVisible(true);
-        else if (currentY > 150 && delta > 14) setHeaderVisible(false);
-        else if (delta < -9) setHeaderVisible(true);
+
+        // Accumulate movement across frames: trackpads and touch screens often
+        // emit many small deltas that should still count as an intentional scroll.
+        if (delta > 0) scrollIntentRef.current = Math.max(0, scrollIntentRef.current) + delta;
+        else if (delta < 0) scrollIntentRef.current = Math.min(0, scrollIntentRef.current) + delta;
+
+        if (currentY <= 48) {
+          setHeaderVisible(true);
+          scrollIntentRef.current = 0;
+        } else if (currentY > 150 && scrollIntentRef.current >= 22) {
+          setHeaderVisible(false);
+          scrollIntentRef.current = 0;
+        } else if (scrollIntentRef.current <= -12) {
+          setHeaderVisible(true);
+          scrollIntentRef.current = 0;
+        }
+
         lastScrollYRef.current = currentY;
         ticking = false;
       });
