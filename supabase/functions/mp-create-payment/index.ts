@@ -21,6 +21,26 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
   status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 const fmt = (value: number) => Number(value.toFixed(2));
+async function getActiveCoupon(admin: any, userId: string) {
+  const now = new Date();
+  const { data: coupons, error } = await admin.from("user_promotion_coupons")
+    .select("id, campaign_id, expires_at")
+    .eq("user_id", userId).gt("expires_at", now.toISOString())
+    .order("activated_at", { ascending: false }).limit(5);
+  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
+  for (const coupon of coupons ?? []) {
+    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
+      .select("discount_percent, active, starts_at, ends_at")
+      .eq("id", coupon.campaign_id).maybeSingle();
+    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
+    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
+        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
+      return { id: coupon.id, percent: Number(campaign.discount_percent) };
+    }
+  }
+  return null;
+}
+
 
 async function authenticate(req: Request) {
   if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) throw new Error("SERVER_CONFIGURATION_ERROR");
@@ -109,42 +129,48 @@ Deno.serve(async (req: Request) => {
       const selected = packages[code];
       const quantity = Number(body.packageQuantity ?? 1);
       if (!selected || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) throw new Error("INVALID_REQUEST");
-      const amountUsd = fmt(selected.priceUsd * quantity);
+      const coupon = await getActiveCoupon(admin, user.id);
+      const discountFactor = coupon ? 1 - coupon.percent / 100 : 1;
+      const originalAmountUsd = fmt(selected.priceUsd * quantity);
+      const amountUsd = fmt(originalAmountUsd * discountFactor);
       amountArs = fmt(amountUsd * rateInfo.rate);
       const { data, error } = await admin.from("credit_orders").insert({
         user_id: user.id, product_code: code, credit_type: "dynamic_qr",
         package_quantity: quantity, credits_granted: selected.credits * quantity,
-        unit_price_usd: selected.priceUsd, amount_usd: amountUsd, currency: "ARS",
+        unit_price_usd: fmt(selected.priceUsd * discountFactor), amount_usd: amountUsd, currency: "ARS",
         amount_ars: amountArs, exchange_rate_ars: rateInfo.rate,
         exchange_rate_source: "DolarAPI · Dólar Bolsa · punta vendedora",
         exchange_rate_at: rateInfo.updated, provider: "mercadopago", status: "pending",
         provider_environment: "production",
-        metadata: { environment: "production", payment_currency: "ARS", wallet: "unified", package_code: code },
+        metadata: { environment: "production", payment_currency: "ARS", wallet: "unified", package_code: code, original_amount_usd: originalAmountUsd, promotion_coupon_id: coupon?.id ?? null, discount_percent: coupon?.percent ?? 0 },
       }).select("id").single();
       if (error || !data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId = data.id;
       description = `FastQR · ${selected.credits * quantity} créditos unificados`;
-      metadata = { productType: "credits", packageCode: code, packageQuantity: quantity, credits: selected.credits * quantity };
+      metadata = { productType: "credits", packageCode: code, packageQuantity: quantity, credits: selected.credits * quantity, discountPercent: coupon?.percent ?? 0 };
     } else if (productType === "premium") {
       const plans: Record<string, { usd: number; months: number; label: string }> = {
-        premium_6m: { usd: 15, months: 6, label: "FastQR Premium · 6 meses" },
-        premium_12m: { usd: 25, months: 12, label: "FastQR Premium · 12 meses" },
+        premium_6m: { usd: 19.99, months: 6, label: "FastQR Premium · 6 meses" },
+        premium_12m: { usd: 34.99, months: 12, label: "FastQR Premium · 12 meses" },
       };
       const code = typeof body.planCode === "string" ? body.planCode : "";
       const plan = plans[code];
       if (!plan) throw new Error("INVALID_REQUEST");
-      amountArs = fmt(plan.usd * rateInfo.rate);
+      const coupon = await getActiveCoupon(admin, user.id);
+      const discountFactor = coupon ? 1 - coupon.percent / 100 : 1;
+      const discountedUsd = fmt(plan.usd * discountFactor);
+      amountArs = fmt(discountedUsd * rateInfo.rate);
       const { data, error } = await admin.from("premium_payments").insert({
         user_id: user.id, provider: "mercadopago", payment_type: "one_time", status: "pending",
-        amount: amountArs, currency: "ARS", reference_amount_usd: plan.usd,
+        amount: amountArs, currency: "ARS", reference_amount_usd: discountedUsd,
         exchange_rate_ars: rateInfo.rate, exchange_rate_source: "DolarAPI · Dólar Bolsa · punta vendedora",
         exchange_rate_at: rateInfo.updated, plan_code: code, duration_months: plan.months,
-        metadata: { environment: "production", product: "premium", payment_currency: "ARS" },
+        metadata: { environment: "production", product: "premium", payment_currency: "ARS", original_amount_usd: plan.usd, promotion_coupon_id: coupon?.id ?? null, discount_percent: coupon?.percent ?? 0 },
       }).select("id").single();
       if (error || !data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId = data.id;
       description = plan.label;
-      metadata = { productType: "premium", planCode: code, durationMonths: plan.months };
+      metadata = { productType: "premium", planCode: code, durationMonths: plan.months, discountPercent: coupon?.percent ?? 0 };
     } else {
       throw new Error("INVALID_REQUEST");
     }
