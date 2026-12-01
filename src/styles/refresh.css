@@ -974,6 +974,17 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   font-weight: 700;
   color: var(--text);
 }
+/* Con «reducir movimiento» se mantienen el difuminado, el fundido y el
+   indicador de carga (no son desplazamientos); solo se quitan escalas. */
 @media (prefers-reduced-motion: reduce) {
-  :root[data-theme] .app .qr-output.is-loading { filter: none; transform: none; opacity: .4; }
+  :root[data-theme] .app .qr-output { transition: filter 360ms ease, opacity 360ms ease !important; }
+  :root[data-theme] .app .qr-output.is-loading { filter: blur(7px) saturate(.7); opacity: .5; transform: none; }
+  :root[data-theme] .app .qr-frame :is(.loading-preview, .qr-success-preview) { animation: none !important; }
+  :root[data-theme] .app .qr-frame .qr-progress-ring svg {
+    animation: fq-spin 1.1s linear infinite !important;
+    animation-duration: 1.1s !important;
+    animation-iteration-count: infinite !important;
+  }
+  :root[data-theme] .app .qr-frame .qr-progress-value { stroke-dasharray: 60 200 !important; }
 }
+@keyframes fq-spin { to { transform: rotate(360deg); } }
