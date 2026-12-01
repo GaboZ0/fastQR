@@ -22,6 +22,24 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
   status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
+async function getActiveCoupon(admin: any, userId: string) {
+  const now = new Date();
+  const { data: coupons, error } = await admin.from("user_promotion_coupons")
+    .select("id, campaign_id, expires_at").eq("user_id", userId)
+    .gt("expires_at", now.toISOString()).order("activated_at", { ascending: false }).limit(5);
+  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
+  for (const coupon of coupons ?? []) {
+    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
+      .select("discount_percent, active, starts_at, ends_at").eq("id", coupon.campaign_id).maybeSingle();
+    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
+    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
+        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
+      return { id: coupon.id, percent: Number(campaign.discount_percent) };
+    }
+  }
+  return null;
+}
+
 async function authenticate(req: Request) {
   if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) throw new Error("SERVER_CONFIGURATION_ERROR");
   const bearer = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1];
@@ -57,6 +75,7 @@ function fail(req: Request, error: unknown) {
     MP_PAYER_SITE_MISMATCH: [400, "Mercado Pago rechazó el correo del pagador para esta suscripción."],
     RATE_UNAVAILABLE: [503, "No pudimos obtener una cotización actualizada."],
     SUBSCRIPTION_RECORD_FAILED: [500, "No se pudo registrar la suscripción."],
+    PROMOTION_LOOKUP_FAILED: [500, "No se pudo validar el beneficio promocional."],
     MP_SUBSCRIPTION_FAILED: [502, "Mercado Pago no pudo crear la suscripción."],
   };
   const [status, message] = messages[code] ?? [500, "No se pudo iniciar la suscripción con Mercado Pago."];
@@ -111,12 +130,16 @@ Deno.serve(async (req: Request) => {
         Number.isNaN(Date.parse(updated)) || Date.now() - Date.parse(updated) > 96 * 3600000 ||
         Date.parse(updated) - Date.now() > 300000) throw new Error("RATE_UNAVAILABLE");
 
-    const amountArs = Math.round(3 * rate * 100) / 100;
+    const coupon = await getActiveCoupon(admin, user.id);
+    const standardAmountArs = Math.round(3.99 * rate * 100) / 100;
+    const amountArs = Math.round((coupon ? 3.99 * (1 - coupon.percent / 100) : 3.99) * rate * 100) / 100;
     const { data: row, error: insertError } = await admin.from("premium_subscriptions").insert({
       user_id: user.id, provider: "mercadopago", status: "pending", provider_environment: "production",
-      reference_amount_usd: 3, exchange_rate_ars: rate,
+      reference_amount_usd: 3.99, exchange_rate_ars: rate,
       exchange_rate_source: "DolarAPI · Dólar Bolsa · punta vendedora",
       exchange_rate_at: updated, current_amount_ars: amountArs,
+      standard_amount_ars: standardAmountArs, promotion_coupon_id: coupon?.id ?? null,
+      promo_first_payment_pending: Boolean(coupon),
       plan_code: "premium_monthly", billing_interval: "monthly",
     }).select("id").single();
     if (insertError || !row?.id) throw new Error("SUBSCRIPTION_RECORD_FAILED");
@@ -125,7 +148,7 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", "X-Idempotency-Key": row.id },
       body: JSON.stringify({
-        reason: "FastQR Premium mensual",
+        reason: coupon ? "FastQR Premium mensual · primer mes promocional" : "FastQR Premium mensual",
         external_reference: row.id,
         payer_email: payerEmail,
         back_url: `${origin}/pagos/mercadopago/suscripcion/resultado`,
@@ -147,7 +170,7 @@ Deno.serve(async (req: Request) => {
       .update({ provider_subscription_id: preapproval.id }).eq("id", row.id);
     if (updateError) throw new Error("SUBSCRIPTION_RECORD_FAILED");
 
-    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.init_point, amountArs, currency: "ARS" });
+    return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.init_point, amountArs, standardAmountArs, discountPercent: coupon?.percent ?? 0, currency: "ARS" });
   } catch (error) {
     return fail(req, error);
   }
