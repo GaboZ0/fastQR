@@ -6785,3 +6785,111 @@ body{overflow-x:hidden}
   margin-right:auto!important;
  }
 }
+
+
+/* Centered expanded analytics view, opened only when a QR's statistics are visible */
+body:has(.dynamic-qr-card.has-analytics){overflow:hidden}
+body:has(.dynamic-qr-card.has-analytics)::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:9990;
+ background:rgba(5,7,10,.78);
+ backdrop-filter:blur(7px);
+ -webkit-backdrop-filter:blur(7px);
+}
+.dynamic-qr-card.has-analytics{
+ position:fixed!important;
+ z-index:9991!important;
+ top:50%!important;
+ left:50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(1680px,calc(100vw - 64px))!important;
+ max-width:1680px!important;
+ max-height:calc(100vh - 48px)!important;
+ overflow-y:auto!important;
+ overflow-x:hidden!important;
+ overscroll-behavior:contain;
+ display:grid!important;
+ grid-template-columns:minmax(210px,250px) minmax(0,1fr)!important;
+ align-items:stretch!important;
+ gap:24px!important;
+ padding:24px!important;
+ margin:0!important;
+ border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border))!important;
+ border-radius:18px!important;
+ background:var(--surface,#17191c)!important;
+ box-shadow:0 28px 100px rgba(0,0,0,.55)!important;
+}
+.dynamic-qr-card.has-analytics .dynamic-qr-identity{
+ position:sticky;
+ top:0;
+ align-self:stretch;
+ min-height:100%;
+ justify-content:center;
+}
+.dynamic-qr-card.has-analytics .dynamic-qr-content{min-width:0;width:100%}
+.dynamic-qr-card.has-analytics .dynamic-analytics-panel{
+ width:100%;
+ margin:0;
+ padding:clamp(18px,2vw,32px);
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-heading h3{font-size:clamp(22px,2vw,30px)}
+.dynamic-qr-card.has-analytics .dynamic-analytics-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dynamic-qr-card.has-analytics .dynamic-analytics-chart{min-height:280px}
+.dynamic-qr-card.has-analytics .dynamic-analytics-bars{height:210px}
+.dynamic-qr-card.has-analytics .dynamic-analytics-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dynamic-qr-card.has-analytics .dynamic-analytics-breakdown{min-height:130px}
+.dynamic-qr-card.has-analytics .dynamic-analytics-recent{width:100%}
+@media(max-width:1000px){
+ .dynamic-qr-card.has-analytics{
+  width:calc(100vw - 28px)!important;
+  max-height:calc(100vh - 28px)!important;
+  grid-template-columns:180px minmax(0,1fr)!important;
+  gap:14px!important;
+  padding:14px!important;
+ }
+ .dynamic-qr-card.has-analytics .dynamic-analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ body:has(.dynamic-qr-card.has-analytics){overflow:hidden}
+ .dynamic-qr-card.has-analytics{
+  top:8px!important;
+  left:8px!important;
+  transform:none!important;
+  width:calc(100vw - 16px)!important;
+  max-height:calc(100dvh - 16px)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  gap:12px!important;
+  padding:12px!important;
+  border-radius:14px!important;
+ }
+ .dynamic-qr-card.has-analytics .dynamic-qr-identity{
+  position:relative;
+  display:grid;
+  grid-template-columns:84px minmax(0,1fr);
+  grid-template-rows:auto auto 1fr;
+  min-height:0;
+  padding:10px;
+ }
+ .dynamic-qr-card.has-analytics .dynamic-qr-preview-frame{
+  grid-column:1;
+  grid-row:2/5;
+  width:84px;
+  max-width:84px;
+  margin:0;
+ }
+ .dynamic-qr-card.has-analytics .dynamic-qr-preview-code,
+ .dynamic-qr-card.has-analytics .dynamic-qr-preview-code canvas,
+ .dynamic-qr-card.has-analytics .dynamic-qr-preview-code svg{max-width:76px;max-height:76px}
+ .dynamic-qr-card.has-analytics .dynamic-qr-card-title{grid-column:2}
+ .dynamic-qr-card.has-analytics .dynamic-qr-short-link{grid-column:2}
+ .dynamic-qr-card.has-analytics .dynamic-qr-identity-meta{grid-column:2;margin:0}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-panel{padding:12px}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-heading{gap:8px;flex-wrap:wrap}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-grid{grid-template-columns:1fr}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-chart{min-height:220px}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-bars{height:160px}
+}
