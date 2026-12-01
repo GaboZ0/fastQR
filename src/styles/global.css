@@ -6708,3 +6708,53 @@ button:disabled {
  .dynamic-qr-card.has-analytics .dynamic-qr-preview-frame{margin:0}
  .dynamic-qr-card.has-analytics .dynamic-qr-identity-meta{margin-top:0}
 }
+
+
+/* Give the dynamic QR analytics workspace more room on desktop */
+@media (min-width: 900px){
+ .shortener-page:has(.dynamic-qr-cards){
+  width:min(calc(100vw - 64px),1600px);
+  max-width:1600px;
+ }
+ .shortener-page:has(.dynamic-qr-cards) .shortener-intro{
+  max-width:1100px;
+ }
+ .shortener-page:has(.dynamic-qr-cards) .shortener-list-section{
+  width:100%;
+ }
+ .dynamic-qr-card{
+  grid-template-columns:250px minmax(0,1fr)!important;
+  gap:26px!important;
+  padding:26px!important;
+ }
+ .dynamic-qr-identity{padding:22px 18px}
+ .dynamic-qr-preview-frame{max-width:202px;margin-top:22px;margin-bottom:20px}
+ .dynamic-qr-preview-code,.dynamic-qr-preview-code canvas,.dynamic-qr-preview-code svg{max-width:188px;max-height:188px}
+ .dynamic-qr-content{gap:16px}
+ .dynamic-qr-content .dynamic-analytics-panel{
+  padding:24px;
+ }
+ .dynamic-qr-content .dynamic-analytics-heading{margin-bottom:22px}
+ .dynamic-qr-content .dynamic-analytics-heading h3{font-size:23px}
+ .dynamic-qr-content .dynamic-analytics-kpis{gap:14px;margin-bottom:22px}
+ .dynamic-qr-content .dynamic-analytics-kpis article{padding:18px;min-height:136px}
+ .dynamic-qr-content .dynamic-analytics-kpis span{font-size:12px}
+ .dynamic-qr-content .dynamic-analytics-kpis strong{font-size:32px}
+ .dynamic-qr-content .dynamic-analytics-kpis small{font-size:11px}
+ .dynamic-qr-content .dynamic-analytics-chart{padding:20px;min-height:300px}
+ .dynamic-qr-content .dynamic-analytics-bars{height:220px;min-height:220px;padding-top:20px}
+ .dynamic-qr-content .dynamic-analytics-bar-stack{height:170px;max-width:32px}
+ .dynamic-qr-content .dynamic-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .dynamic-qr-content .dynamic-analytics-breakdown{padding:20px;min-height:125px}
+ .dynamic-qr-content .dynamic-analytics-recent{padding:20px}
+}
+@media (min-width:1400px){
+ .dynamic-qr-card{grid-template-columns:270px minmax(0,1fr)!important}
+ .dynamic-qr-content .dynamic-analytics-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:899px){
+ .shortener-page:has(.dynamic-qr-cards){width:min(calc(100% - 32px),1100px);max-width:1100px}
+}
+@media (max-width:680px){
+ .shortener-page:has(.dynamic-qr-cards){width:calc(100% - 24px)}
+}
