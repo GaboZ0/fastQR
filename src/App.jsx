@@ -483,6 +483,7 @@ function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authUser, setAuthUser] = useState(null);
+  const [promoLandingVisible, setPromoLandingVisible] = useState(() => new URLSearchParams(window.location.search).get("promo")?.toUpperCase() === "LANZAMIENTO50");
   const [rememberedAccounts, setRememberedAccounts] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("fastqr-remembered-accounts") || "[]");
@@ -572,6 +573,8 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => { if (authUser) setPromoLandingVisible(false); }, [authUser]);
 
   useEffect(() => {
     if (!authUser) return;
@@ -2467,7 +2470,25 @@ function App() {
       </div>
 
       <Analytics />
-      
+
+      {promoLandingVisible && !authUser && <div className="fq-campaign-overlay" role="presentation">
+        <section className="fq-campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="fq-campaign-title">
+          <button type="button" className="fq-campaign-close" onClick={() => setPromoLandingVisible(false)} aria-label="Cerrar">×</button>
+          <span className="fq-campaign-eyebrow">FASTQR · LANZAMIENTO</span>
+          <div className="fq-campaign-discount">50% OFF</div>
+          <h1 id="fq-campaign-title">¡Probá FastQR Premium con un beneficio especial!</h1>
+          <p>Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento durante 15 días en planes Premium y paquetes de créditos.</p>
+          <ul>
+            <li>Un beneficio individual vinculado a tu cuenta</li>
+            <li>15 días desde el momento de la activación</li>
+            <li>Sin afectar el generador gratuito ni exigir registro para crear QR normales</li>
+          </ul>
+          <button type="button" className="fq-campaign-primary" onClick={() => { setPromoLandingVisible(false); openAuthModal("login"); }}>Iniciar sesión y activar mi beneficio</button>
+          <button type="button" className="fq-campaign-secondary" onClick={() => setPromoLandingVisible(false)}>Seguir usando FastQR gratis</button>
+          <small>El cupón se activa una sola vez por cuenta. El descuento mensual se aplica al primer mes; las renovaciones vuelven al precio estándar.</small>
+        </section>
+      </div>}
+
       <a className="skip-link" href="#main-content">Saltar al contenido</a>
 
         <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
