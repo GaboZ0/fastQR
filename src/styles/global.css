@@ -6998,3 +6998,176 @@ body:has(.dynamic-qr-card.has-analytics)::before{
  .dynamic-qr-card.has-analytics{animation:none}
  .dynamic-qr-card.has-analytics .dynamic-analytics-close{transition:none}
 }
+
+
+/* FastQR design system refinement — shared across generator, account and tools */
+:root{
+ --page:#111315;
+ --surface:#1b1e22;
+ --surface-soft:#15181b;
+ --surface-hover:#252a30;
+ --text:#f3f4f6;
+ --muted:#a1a1aa;
+ --border:#343a40;
+ --input-bg:#202429;
+ --primary:#f97316;
+ --primary-hover:#ea580c;
+ --focus-ring:rgba(249,115,22,.34);
+ --radius-card:18px;
+ --radius-control:11px;
+ --shadow-card:0 12px 34px rgba(0,0,0,.13);
+}
+:root:not([data-theme="dark"]){
+ --page:#f5f6f8;
+ --surface:#fff;
+ --surface-soft:#f8fafc;
+ --surface-hover:#f1f5f9;
+ --text:#17191c;
+ --muted:#667085;
+ --border:#e2e6eb;
+ --input-bg:#fff;
+ --shadow-card:0 12px 34px rgba(15,23,42,.055);
+}
+html{scroll-padding-top:90px}
+body{background:var(--page);color:var(--text);line-height:1.5}
+#root,.app{min-width:0;max-width:100%}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+ outline:3px solid var(--focus-ring)!important;outline-offset:3px!important
+}
+::selection{background:color-mix(in srgb,var(--primary) 28%,transparent);color:var(--text)}
+/* Navigation: consistent premium surfaces without changing its behavior */
+.header{
+ position:sticky;top:0;z-index:1000;
+ background:color-mix(in srgb,var(--surface) 91%,transparent);
+ -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ border-bottom:1px solid color-mix(in srgb,var(--border) 82%,transparent);
+}
+.primary-tool-link,.navigation-toggle,.language-switch{
+ transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease
+}
+.primary-tool-link.active{box-shadow:inset 0 -2px 0 var(--primary)}
+/* Home: stronger hierarchy and a more deliberate generator workspace */
+.main{width:min(1180px,100%);max-width:1180px;padding:clamp(38px,5vw,68px) 24px 76px}
+.intro{max-width:760px;margin:0 auto 34px}
+.intro h1{font-size:clamp(34px,5vw,52px);line-height:1.08;letter-spacing:-.055em}
+.intro p{max-width:650px;margin:14px auto 0;font-size:clamp(14px,1.5vw,16px);line-height:1.7}
+.workspace{
+ grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);
+ border:1px solid var(--border);border-radius:22px;
+ background:var(--surface);box-shadow:var(--shadow-card);
+}
+.editor{padding:clamp(22px,3vw,34px)}
+.preview{background:var(--surface-soft);border-left-color:var(--border)}
+.section-heading{margin-bottom:22px}
+.section-heading h1,.section-heading h2{font-size:clamp(19px,2vw,22px);letter-spacing:-.035em}
+.type-option,.style-card,.design-select,.editor input:not([type=color]),.editor textarea,.wifi-qr-fields select,.wifi-qr-fields textarea{
+ border-radius:var(--radius-control);transition:border-color .18s ease,background .18s ease,box-shadow .18s ease,transform .18s ease
+}
+.type-option{background:var(--surface);color:var(--text);border-color:var(--border)}
+.type-option:hover,.style-card:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--primary) 58%,var(--border))}
+.type-option.selected{background:color-mix(in srgb,var(--primary) 10%,var(--surface));color:var(--primary);border-color:var(--primary)}
+.editor input:not([type=color]),.editor textarea,.wifi-qr-fields select,.wifi-qr-fields textarea{
+ background:var(--input-bg);color:var(--text);border-color:var(--border)
+}
+.editor input::placeholder,.editor textarea::placeholder{color:var(--muted);opacity:.8}
+.qr-frame{border-color:var(--border);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+.preview{border-radius:0 0 0 0}
+.preview-label{color:var(--muted)}
+/* Landing-page information blocks */
+.seo-home-content{
+ margin-top:clamp(38px,5vw,64px);padding:clamp(22px,3vw,34px);
+ border:1px solid var(--border);border-radius:22px;background:var(--surface);
+ box-shadow:var(--shadow-card)
+}
+.seo-home-intro{max-width:760px;margin:0 auto 28px;text-align:center}
+.seo-home-intro h2{font-size:clamp(23px,3vw,31px);line-height:1.2;letter-spacing:-.04em;margin:10px 0}
+.seo-home-intro p,.seo-home-grid p{color:var(--muted);line-height:1.7}
+.seo-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.seo-home-grid article{
+ min-width:0;padding:20px;border:1px solid var(--border);border-radius:15px;
+ background:var(--surface-soft);transition:border-color .18s ease,transform .18s ease
+}
+.seo-home-grid article:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--border));transform:translateY(-2px)}
+.seo-home-grid h3{font-size:15px;letter-spacing:-.02em;margin-bottom:8px}
+.seo-tool-links a,.seo-home-related a{color:var(--primary);font-weight:650;text-underline-offset:3px}
+/* Account center: align all sections to the same visual language */
+.profile-page{width:min(1120px,calc(100% - 40px));padding:clamp(34px,5vw,60px) 0 76px}
+.profile-page-heading{margin-bottom:24px}
+.profile-page-heading h1{letter-spacing:-.055em;line-height:1.08}
+.account-section-nav{
+ display:flex;flex-wrap:wrap;gap:8px;padding:7px;margin:0 0 20px;
+ border:1px solid var(--border);border-radius:14px;background:var(--surface-soft)
+}
+.account-section-nav button{
+ min-height:42px;padding:9px 14px;border:1px solid transparent;border-radius:10px;
+ background:transparent;color:var(--muted);font-weight:650;
+ transition:background .18s ease,color .18s ease,border-color .18s ease
+}
+.account-section-nav button:hover{color:var(--text);background:var(--surface-hover)}
+.account-section-nav button.active{
+ color:var(--primary);border-color:color-mix(in srgb,var(--primary) 32%,var(--border));
+ background:color-mix(in srgb,var(--primary) 10%,var(--surface))
+}
+.profile-layout{gap:16px}
+.profile-panel{
+ border-radius:18px;background:var(--surface);border-color:var(--border);
+ box-shadow:var(--shadow-card);padding:clamp(18px,2.5vw,26px)
+}
+.profile-panel-heading h2{letter-spacing:-.025em}
+.profile-form input,.profile-form select,.profile-form textarea{
+ border-radius:var(--radius-control);background:var(--input-bg);color:var(--text);border-color:var(--border)
+}
+.profile-form input:focus,.profile-form select:focus,.profile-form textarea:focus{
+ outline:3px solid var(--focus-ring);outline-offset:1px;border-color:var(--primary)
+}
+/* Cards and tables used by history, short links and account tools */
+.history-card,.shortener-panel,.shortener-list-section,.legal-document,.donation-panel{
+ border-color:var(--border);border-radius:18px;box-shadow:var(--shadow-card)
+}
+.history-card,.shortener-panel,.shortener-list-section{background:var(--surface)}
+.history-card:hover{border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
+.admin-table-wrap,.dynamic-analytics-recent{max-width:100%;overflow-x:auto}
+table{max-width:100%}
+input,select,textarea{accent-color:var(--primary)}
+/* Footer and shared spacing */
+.footer-expanded{
+ border-top:1px solid var(--border);background:var(--surface);
+ padding:32px max(24px,calc((100% - 1120px)/2)) 18px
+}
+.footer-link-group button:hover,.footer-link-group a:hover{color:var(--primary)}
+/* Accessibility: clear keyboard states, motion preferences and readable targets */
+button,a,[role=button]{touch-action:manipulation}
+@media(max-width:900px){
+ .main{padding:38px 18px 60px}
+ .workspace{grid-template-columns:minmax(0,1fr) minmax(280px,.85fr)}
+ .profile-layout{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ .main{padding:30px 14px 52px}
+ .workspace{grid-template-columns:1fr;border-radius:17px}
+ .editor{padding:22px 17px}
+ .preview{border-left:0;border-top:1px solid var(--border);padding:24px 17px}
+ .seo-home-content{padding:20px 15px;border-radius:17px}
+ .seo-home-grid{grid-template-columns:1fr}
+ .seo-home-grid article{padding:17px}
+ .profile-page{width:calc(100% - 28px);padding:34px 0 54px}
+ .account-section-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .account-section-nav button{padding:8px 5px;font-size:12px}
+ .profile-panel{padding:18px}
+ .footer-expanded{padding:24px 18px 16px}
+}
+@media(max-width:420px){
+ .account-section-nav button{font-size:11px}
+ .intro h1{font-size:clamp(30px,9vw,38px)}
+ .editor{padding:19px 14px}
+ .seo-home-intro h2{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(forced-colors:active){
+ button,a,input,select,textarea{forced-color-adjust:auto}
+ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid Highlight!important}
+}
