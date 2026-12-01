@@ -1328,7 +1328,7 @@ function App() {
 
   const [qrType, setQrType] = useState(() => {
     const requestedType = new URLSearchParams(window.location.search).get("tipo");
-    return ["url", "whatsapp", "wifi", "instagram", "pdf", "text", "vcard"].includes(requestedType) ? requestedType : "url";
+    return ["url", "whatsapp", "wifi", "instagram", "pdf", "vcard"].includes(requestedType) ? requestedType : "url";
   });
   const [wifiName, setWifiName] = useState("");
   const [wifiPassword, setWifiPassword] = useState("");
@@ -1753,7 +1753,6 @@ function App() {
     { id: "wifi", name: "Wi-Fi", icon: Wifi },
     { id: "instagram", name: "Instagram", icon: Camera },
     { id: "pdf", name: "PDF / Archivo", icon: FileText },
-    { id: "text", name: "Texto", icon: Type },
     { id: "vcard", name: "Contacto", icon: Contact }
   ];
 
@@ -3725,15 +3724,14 @@ function App() {
             </article>
             <article>
               <h3>{tr("¿Para qué podés usar un código QR?")}</h3>
-              <p>{tr("Compartí páginas web, perfiles de Instagram, archivos PDF, mensajes de texto, contactos, redes Wi-Fi y conversaciones de WhatsApp. Elegí el tipo de QR que necesitás y descargalo para compartirlo.")}</p>
+              <p>{tr("Compartí páginas web, perfiles de Instagram, archivos PDF, contactos, redes Wi-Fi y conversaciones de WhatsApp. Elegí el tipo de QR que necesitás y descargalo para compartirlo.")}</p>
             </article>
             <article>
               <h3>{tr("Más tipos de códigos QR para cada necesidad")}</h3>
-              <p>{tr("Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.")}</p>
+              <p>{tr("Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF y tarjetas de contacto digitales.")}</p>
               <nav className="seo-tool-links" aria-label={tr("Más generadores QR")}>
                 <a href="/crear-qr-instagram/">{tr("QR para Instagram")}</a>
                 <a href="/crear-qr-pdf/">{tr("QR para PDF")}</a>
-                <a href="/crear-qr-texto/">{tr("QR de texto")}</a>
                 <a href="/crear-qr-contacto/">{tr("QR de contacto")}</a>
               </nav>
             </article>

@@ -412,7 +412,7 @@ const phraseTranslations = {
   "¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.": "QR downloaded! For security, Wi-Fi access details are not saved to your history.",
   "Elegí qué información querés compartir, completá el contenido y generá tu QR gratis desde el navegador, sin registrarte. Si querés guardar tus códigos y consultarlos después, podés iniciar sesión o crear una cuenta gratuita.": "Choose what you want to share, enter the content, and create your free QR code in your browser without signing up. To save your codes and access them later, sign in or create a free account.",
   "Más tipos de códigos QR para cada necesidad": "More QR code types for every need",
-  "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF, mensajes de texto y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links, text messages, and digital contact cards.",
+  "Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF y tarjetas de contacto digitales.": "Create QR codes for Instagram profiles, PDF document links and digital contact cards.",
   "Más generadores QR": "More QR generators",
   "QR para Instagram": "QR for Instagram",
   "QR para PDF": "QR for PDF",

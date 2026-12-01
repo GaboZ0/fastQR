@@ -4,7 +4,7 @@ Generador de códigos QR en [fastqr.com.ar](https://www.fastqr.com.ar): crea, pe
 
 ## Funcionalidades
 
-- **QR estáticos gratis** para enlaces, WhatsApp, Wi-Fi, Instagram, PDF, texto y contactos (vCard).
+- **QR estáticos gratis** para enlaces, WhatsApp, Wi-Fi, Instagram, PDF y contactos (vCard).
 - **Editor de diseño (FastQR Studio)**
   - **Todo el generador principal es gratis**: 12 plantillas, formas, colores sólidos y degradados, logos, 2048 px y fondo transparente.
   - El interruptor `generatorUnlocked` en `App.jsx` mantiene estas funciones abiertas para todos.
