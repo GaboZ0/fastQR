@@ -6948,3 +6948,53 @@ body:has(.dynamic-qr-card.has-analytics)::before{
  .dynamic-qr-card.has-analytics .dynamic-analytics-panel{padding:12px!important}
  .dynamic-qr-card.has-analytics .dynamic-analytics-grid{grid-template-columns:1fr!important}
 }
+
+
+/* Analytics modal finish: clear header actions, close affordance and subtle entrance */
+.dynamic-qr-card.has-analytics{
+ border-color:color-mix(in srgb,var(--primary) 28%,var(--border))!important;
+ animation:dynamicAnalyticsEnter .18s ease-out both;
+}
+@keyframes dynamicAnalyticsEnter{
+ from{opacity:0;transform:translate(-50%,-48%) scale(.985)}
+ to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-heading{
+ display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+ padding-bottom:16px;border-bottom:1px solid var(--border);
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-heading-actions{
+ display:flex;align-items:center;gap:9px;flex:0 0 auto;
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-close{
+ display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;
+ border:1px solid var(--border);border-radius:10px;
+ background:color-mix(in srgb,var(--surface,#17191c) 86%,white 14%);
+ color:var(--text);cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s;
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-close:hover{
+ color:var(--primary);border-color:var(--primary);
+ background:color-mix(in srgb,var(--primary) 12%,var(--surface,#17191c));
+ transform:rotate(90deg);
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-range{white-space:nowrap}
+.dynamic-qr-card.has-analytics .dynamic-analytics-kpis article,
+.dynamic-qr-card.has-analytics .dynamic-analytics-chart,
+.dynamic-qr-card.has-analytics .dynamic-analytics-breakdown,
+.dynamic-qr-card.has-analytics .dynamic-analytics-recent{
+ border-color:color-mix(in srgb,var(--border) 82%,white 18%);
+ transition:border-color .16s,background .16s;
+}
+.dynamic-qr-card.has-analytics .dynamic-analytics-kpis article:hover,
+.dynamic-qr-card.has-analytics .dynamic-analytics-breakdown:hover{
+ border-color:color-mix(in srgb,var(--primary) 42%,var(--border));
+}
+@media(max-width:640px){
+ .dynamic-qr-card.has-analytics .dynamic-analytics-heading{align-items:flex-start}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-heading-actions{gap:6px}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-close{width:34px;height:34px;flex-basis:34px}
+}
+@media(prefers-reduced-motion:reduce){
+ .dynamic-qr-card.has-analytics{animation:none}
+ .dynamic-qr-card.has-analytics .dynamic-analytics-close{transition:none}
+}
