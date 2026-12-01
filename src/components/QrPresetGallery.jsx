@@ -85,13 +85,10 @@ async function findOfficialLogo(id) {
   return null;
 }
 
-function TemplateArt({ preset }) {
-  const round = preset.dots === "dots" ? "50%" : preset.dots === "square" ? "1px" : "4px";
-  const cornerRound = preset.corners === "dot" ? "50%" : preset.corners === "square" ? "3px" : "9px";
+function TemplateArt({ preset, label }) {
   return (
-    <span className="qr-template-art" style={{ background: preset.background, "--tpl-fg": preset.color, "--tpl-round": round, "--tpl-corner": cornerRound }}>
-      <span className="tpl-eye tl" /><span className="tpl-eye tr" /><span className="tpl-eye bl" />
-      <span className="tpl-dots">{Array.from({ length: 16 }, (_, n) => <i key={n} className={[0, 3, 5, 6, 9, 10, 12, 15].includes(n) ? "on" : ""} />)}</span>
+    <span className="qr-template-art" style={{ background: preset.background }}>
+      <img src={`/templates/${preset.id}.webp`} alt={label} width="160" height="160" loading="lazy" decoding="async" draggable="false" />
     </span>
   );
 }
@@ -131,7 +128,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
           {presets.map((p) => (
             <button key={p.id} type="button" className={"qr-template-card " + (activePreset === p.id ? "selected" : "")}
               onClick={() => { setActivePreset(p.id); onApplyPreset(p); }} aria-pressed={activePreset === p.id}>
-              <TemplateArt preset={p} />
+              <TemplateArt preset={p} label={l(`Vista previa de la plantilla ${p.es}`, `${p.en} template preview`)} />
               <span className="qr-template-meta"><strong>{l(p.es, p.en)}</strong>{activePreset === p.id ? <Check size={14} /> : null}</span>
             </button>
           ))}

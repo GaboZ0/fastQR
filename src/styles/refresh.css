@@ -853,3 +853,13 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 /* Tipo de contenido: 6 opciones en una grilla prolija */
 :root[data-theme] .app .type-selector { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 520px) { :root[data-theme] .app .type-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Vistas previas reales de las plantillas */
+:root[data-theme] .app .qr-template-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  user-select: none;
+}
