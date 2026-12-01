@@ -7182,3 +7182,25 @@ button,a,[role=button]{touch-action:manipulation}
 }
 .skip-link:focus{transform:translateY(0)}
 #main-content:focus{outline:none}
+
+
+/* Navbar scroll motion: deliberate, fluid and less abrupt */
+.header{
+ transition:transform .42s cubic-bezier(.22,.72,.18,1),box-shadow .28s ease,
+ background-color .28s ease,border-color .28s ease!important;
+ will-change:transform;
+ backface-visibility:hidden;
+}
+.header.header-hidden{
+ transform:translate3d(0,-105%,0);
+ box-shadow:none;
+ pointer-events:none;
+}
+.header.header-visible{
+ transform:translate3d(0,0,0);
+ box-shadow:0 8px 28px rgba(15,23,42,.075);
+ pointer-events:auto;
+}
+@media(prefers-reduced-motion:reduce){
+ .header,.header.header-hidden,.header.header-visible{transition:none!important;transform:none!important}
+}
