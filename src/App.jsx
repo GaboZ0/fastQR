@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Analytics } from "@vercel/analytics/react";
 import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
@@ -11,6 +12,9 @@ import BillingPage from "./components/BillingPage";
 import DashboardCredits from "./components/DashboardCredits";
 import QrPresetGallery from "./components/QrPresetGallery";
 import friendlyError from "./utils/friendlyError";
+import { DesignToolbar, SavedStyles, QrInsights, SwatchRow, EditorSectionNav } from "./components/editor/EditorTools";
+import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSavedStyles, MAX_SAVED_STYLES } from "./components/editor/qrDesign";
+import useDesignHistory from "./components/editor/useDesignHistory";
 import { getInitialLanguage, translate, translateText } from "./i18n";
 
 import {
@@ -69,10 +73,13 @@ import {
   Info,
   ClipboardList,
   Wallet,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Copy,
+  Share2
 } from "lucide-react";
 
 import "./styles/global.css";
+import "./styles/refresh.css";
 
 const dotStyles = [
 
@@ -313,6 +320,7 @@ function ColorEditor({
             value={solidColor}
             onChange={onSolidColorChange}
           />
+          <SwatchRow value={solidColor} onChange={onSolidColorChange} language={language} />
         </div>
       ) : (
         <div className="gradient-controls">
@@ -1402,6 +1410,106 @@ function App() {
   const [logoBackgroundKeyColor, setLogoBackgroundKeyColor] = useState("#ffffff");
   const [logoWhiteTolerance, setLogoWhiteTolerance] = useState(45);
   const [logoError, setLogoError] = useState("");
+  const [logoPresetId, setLogoPresetId] = useState(null);
+  const editorScrollRef = useRef(null);
+
+  // ===== Estudio de diseño: deshacer/rehacer, estilos guardados y análisis =====
+  const designSnapshot = useMemo(() => ({
+    color, qrColorMode, qrGradientType, qrGradientColor1, qrGradientColor2, qrGradientRotation,
+    backgroundColor, backgroundMode, backgroundGradientType, backgroundGradientColor1,
+    backgroundGradientColor2, backgroundGradientRotation, dotStyle, cornerSquareStyle, cornerDotStyle,
+    customDotsColorEnabled, customDotsColor, customCornerSquareColorEnabled, customCornerSquareColor,
+    customCornerDotColorEnabled, customCornerDotColor, quietZone, errorCorrectionLevel
+  }), [
+    color, qrColorMode, qrGradientType, qrGradientColor1, qrGradientColor2, qrGradientRotation,
+    backgroundColor, backgroundMode, backgroundGradientType, backgroundGradientColor1,
+    backgroundGradientColor2, backgroundGradientRotation, dotStyle, cornerSquareStyle, cornerDotStyle,
+    customDotsColorEnabled, customDotsColor, customCornerSquareColorEnabled, customCornerSquareColor,
+    customCornerDotColorEnabled, customCornerDotColor, quietZone, errorCorrectionLevel
+  ]);
+
+  const applyDesign = useCallback((design) => {
+    if (!design || typeof design !== "object") return;
+    const setters = {
+      color: setColor, qrColorMode: setQrColorMode, qrGradientType: setQrGradientType,
+      qrGradientColor1: setQrGradientColor1, qrGradientColor2: setQrGradientColor2,
+      qrGradientRotation: setQrGradientRotation, backgroundColor: setBackgroundColor,
+      backgroundMode: setBackgroundMode, backgroundGradientType: setBackgroundGradientType,
+      backgroundGradientColor1: setBackgroundGradientColor1, backgroundGradientColor2: setBackgroundGradientColor2,
+      backgroundGradientRotation: setBackgroundGradientRotation, dotStyle: setDotStyle,
+      cornerSquareStyle: setCornerSquareStyle, cornerDotStyle: setCornerDotStyle,
+      customDotsColorEnabled: setCustomDotsColorEnabled, customDotsColor: setCustomDotsColor,
+      customCornerSquareColorEnabled: setCustomCornerSquareColorEnabled, customCornerSquareColor: setCustomCornerSquareColor,
+      customCornerDotColorEnabled: setCustomCornerDotColorEnabled, customCornerDotColor: setCustomCornerDotColor,
+      quietZone: setQuietZone, errorCorrectionLevel: setErrorCorrectionLevel
+    };
+    DESIGN_KEYS.forEach((key) => {
+      if (design[key] === undefined) return;
+      if ((key === "qrColorMode" || key === "backgroundMode") && design[key] === "gradient" && !isPremiumActive) {
+        setters[key]("solid");
+        return;
+      }
+      setters[key](design[key]);
+    });
+  }, [isPremiumActive]);
+
+  const designHistory = useDesignHistory(designSnapshot, applyDesign);
+  const [savedStyles, setSavedStyles] = useState(loadSavedStyles);
+
+  const goPremium = () => {
+    if (!authUser) {
+      notify(translateText(language, "Iniciá sesión para activar Premium y desbloquear esta función."), "info");
+      openAuthModal?.("login");
+      return;
+    }
+    navigateToPage("billing");
+  };
+
+  const shuffleDesign = () => {
+    applyDesign(randomDesign({ allowGradient: isPremiumActive }));
+  };
+
+  const swapDesignColors = () => {
+    if (qrColorMode === "gradient" || backgroundMode === "gradient") {
+      notify(translateText(language, "Para invertir, usá colores sólidos en el código y el fondo."), "info");
+      return;
+    }
+    setColor(backgroundColor);
+    setBackgroundColor(color);
+  };
+
+  const saveCurrentStyle = () => {
+    const name = window.prompt(translateText(language, "Nombre para este estilo"), `${translateText(language, "Estilo")} ${savedStyles.length + 1}`);
+    if (name === null) return;
+    const entry = { id: `${Date.now()}`, name: name.trim().slice(0, 28) || `${translateText(language, "Estilo")} ${savedStyles.length + 1}`, design: designSnapshot };
+    const next = [entry, ...savedStyles].slice(0, MAX_SAVED_STYLES);
+    setSavedStyles(next);
+    if (persistSavedStyles(next)) notify(translateText(language, "Estilo guardado en este navegador."), "success");
+  };
+
+  const deleteSavedStyle = (id) => {
+    const next = savedStyles.filter((item) => item.id !== id);
+    setSavedStyles(next);
+    persistSavedStyles(next);
+  };
+
+  const qrAnalysis = useMemo(() => analyzeDesign(designSnapshot, {
+    hasLogo: Boolean(logoForQr), logoSize, transparentBackground, language
+  }), [designSnapshot, logoForQr, logoSize, transparentBackground, language]);
+
+  useEffect(() => {
+    if (activePage !== "home") return undefined;
+    const onKeyDown = (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) { event.preventDefault(); designHistory.undo(); }
+      else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); designHistory.redo(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activePage, designHistory]);
 
   useEffect(() => {
     if (isPremiumActive) return;
@@ -2055,6 +2163,7 @@ function App() {
   };
 
   const handleLogoUpload = async (event) => {
+    setLogoPresetId(null);
     if (!isPremiumActive) {
       event.target.value = "";
       return;
@@ -2154,6 +2263,7 @@ function App() {
   };
 
   const removeLogo = () => {
+    setLogoPresetId(null);
     setLogoData("");
     setLogoForQr("");
     setLogoFileName("");
@@ -2213,7 +2323,7 @@ function App() {
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>{tr("FastQR - Guardar código QR en PDF")}</title>
+  <title>${tr("FastQR - Guardar código QR en PDF")}</title>
   <style>
     @page { size: A4; margin: 20mm; }
     html, body { margin: 0; min-height: 100%; background: #fff; }
@@ -2245,8 +2355,9 @@ function App() {
     }
   };
 
-  const downloadQR = async () => {
+  const downloadQR = async (extension = "png") => {
     if (!generated || !qrCodeRef.current) return;
+    const safeExtension = ["png", "jpeg", "webp"].includes(extension) ? extension : "png";
 
     // Defensa adicional en la interfaz: nunca permitir exportar una calidad bloqueada.
     const allowedResolution = isPremiumActive ? 2048 : 1024;
@@ -2264,9 +2375,54 @@ function App() {
 
     qrCodeRef.current.download({
       name: "FastQR",
-      extension: "png"
+      extension: safeExtension
     });
     await afterQrDownload();
+  };
+
+  // Prepara la imagen PNG exactamente como se descargaría.
+  const getExportPngBlob = async () => {
+    const allowedResolution = isPremiumActive ? 2048 : 1024;
+    const exportTransparent = isPremiumActive && transparentBackground;
+    const designOptions = getDesignOptions();
+    qrCodeRef.current.update({
+      width: Math.min(qrResolution, allowedResolution),
+      height: Math.min(qrResolution, allowedResolution),
+      ...designOptions,
+      backgroundOptions: exportTransparent ? { color: "rgba(0, 0, 0, 0)", gradient: undefined } : designOptions.backgroundOptions
+    });
+    const blob = await qrCodeRef.current.getRawData("png");
+    if (!(blob instanceof Blob) || !blob.size) throw new Error(tr("No se pudo preparar la imagen del código QR."));
+    return blob;
+  };
+
+  const canShareFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+  const canCopyImage = typeof window !== "undefined" && typeof window.ClipboardItem === "function" && Boolean(navigator.clipboard?.write);
+
+  const copyQrImage = async () => {
+    if (!generated || !qrCodeRef.current) return;
+    try {
+      // Safari exige pasar la promesa directamente al ClipboardItem.
+      await navigator.clipboard.write([new window.ClipboardItem({ "image/png": getExportPngBlob() })]);
+      notify(tr("QR copiado. Pegalo donde quieras con Ctrl+V."), "success");
+      await afterQrDownload();
+    } catch {
+      notify(tr("Tu navegador no permitió copiar la imagen. Probá descargarla."), "warning");
+    }
+  };
+
+  const shareQrImage = async () => {
+    if (!generated || !qrCodeRef.current) return;
+    try {
+      const blob = await getExportPngBlob();
+      const file = new File([blob], "FastQR.png", { type: "image/png" });
+      if (!navigator.canShare?.({ files: [file] })) throw new Error("unsupported");
+      await navigator.share({ files: [file], title: "FastQR" });
+      await afterQrDownload();
+    } catch (shareError) {
+      if (shareError?.name === "AbortError") return;
+      notify(tr("Este dispositivo no permite compartir archivos. Descargá el QR y compartilo desde tu galería."), "info");
+    }
   };
 
   const updateContent = (value) => {
@@ -2380,15 +2536,27 @@ function App() {
   };
 
   const navigateToPage = (page) => {
-    setActivePage(page);
-    closeNavigationMenu();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const commit = () => {
+      setActivePage(page);
+      closeNavigationMenu();
+    };
+    // Transición suave entre secciones en navegadores compatibles.
+    if (!reduceMotion && typeof document.startViewTransition === "function" && page !== activePage) {
+      document.startViewTransition(() => {
+        flushSync(commit);
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+    } else {
+      commit();
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    }
   };
 
   const handleContactSubmit = (event) => {
     event.preventDefault();
     const subject = `[FastQR] ${contactSubject}`;
-    const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\\n");
+    const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\n");
     window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
   useEffect(() => {
@@ -2834,9 +3002,11 @@ function App() {
 
             </div>
 
-            <div className="editor-scroll">
+            <div className="editor-scroll" ref={editorScrollRef}>
 
-            <label className="field-label">{tr("Tipo de contenido")}</label>
+            <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
+
+            <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
 
             <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
               {types.map((type) => {
@@ -2901,7 +3071,23 @@ function App() {
 
             <div className="design-section">
 
+              <div className="editor-anchor" id="editor-templates" />
+              <DesignToolbar
+                language={language}
+                onUndo={designHistory.undo}
+                onRedo={designHistory.redo}
+                canUndo={designHistory.canUndo}
+                canRedo={designHistory.canRedo}
+                onShuffle={shuffleDesign}
+                onSwap={swapDesignColors}
+                onSave={saveCurrentStyle}
+              />
+              <SavedStyles language={language} items={savedStyles} onApply={(item) => applyDesign(item.design)} onDelete={deleteSavedStyle} />
+
               <QrPresetGallery
+                language={language}
+                activeLogoId={logoForQr ? logoPresetId : null}
+                onPremiumClick={goPremium}
                 onApplyPreset={(preset) => {
                   setColor(preset.color); setQrColorMode("solid");
                   setBackgroundColor(preset.background); setBackgroundMode("solid");
@@ -2913,7 +3099,7 @@ function App() {
                 }}
                 onSelectLogo={(logo) => {
                   if (!isPremiumActive) return;
-                  setLogoForQr(logo.data); setLogoData(logo.data);
+                  setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id);
                   setLogoFileName(logo.name); setLogoSize(22);
                   setLogoWhiteBackground(true); setLogoRemoveWhiteBackground(false);
                   setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
@@ -2921,7 +3107,7 @@ function App() {
                 isPremiumActive={isPremiumActive}
               />
 
-              <h3>{tr("Diseño del código QR")}</h3>
+              <h3 className="editor-anchor" id="editor-shapes">{tr("Diseño del código QR")}</h3>
 
               <p>{tr("Elegí las formas que más te gusten.")}</p>
 
@@ -3026,6 +3212,7 @@ function App() {
 
             </div>
 
+            <div className="editor-anchor" id="editor-colors" />
             <ColorEditor
 
               language={language}
@@ -3059,7 +3246,7 @@ function App() {
               onRotationChange={setQrGradientRotation}
 
               isPremiumActive={isPremiumActive}
-              onPremiumClick={() => {}}
+              onPremiumClick={goPremium}
               onReset={() => {
 
                 setColor("#171717");
@@ -3111,7 +3298,7 @@ function App() {
               onRotationChange={setBackgroundGradientRotation}
 
               isPremiumActive={isPremiumActive}
-              onPremiumClick={() => {}}
+              onPremiumClick={goPremium}
               onReset={() => {
 
                 setBackgroundColor("#ffffff");
@@ -3130,61 +3317,7 @@ function App() {
 
             />
 
-            <section className="qr-quality-settings" aria-labelledby="qr-quality-title">
-              <div className="qr-quality-heading">
-                <div>
-                  <h3 id="qr-quality-title">{tr("Calidad de descarga")}</h3>
-                  <p>{tr("La previsualización se actualiza con la resolución elegida.")}</p>
-                </div>
-
-              </div>
-
-              <label className="qr-quality-field" htmlFor="qr-resolution">
-                Resolución del código QR
-                <select
-                  id="qr-resolution"
-                  value={qrResolution}
-                  onChange={(event) => {
-                    const nextResolution = Number(event.target.value);
-                    if (nextResolution === 2048 && !isPremiumActive) return;
-                    setQrResolution(nextResolution);
-                  }}
-                >
-                  <option value={1024}>{tr("1024 × 1024 px · Estándar")}</option>
-                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
-                </select>
-              </label>
-              {!isPremiumActive && (
-                <button type="button" className="premium-inline-unlock" onClick={() => {}}>
-                  <Heart size={13} /> {tr("Desbloquear 2048 px con Premium")}
-                </button>
-              )}
-
-              <label
-                className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}
-                onClick={(event) => {
-                  if (!isPremiumActive) {
-                    event.preventDefault();
-                    return;
-                  }
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={transparentBackground}
-                  disabled={!isPremiumActive}
-                  onChange={(event) => setTransparentBackground(event.target.checked)}
-                />
-                <span>
-                  <strong>{tr("PNG con fondo transparente")}</strong>
-                  <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
-                </span>
-                {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
-              </label>
-              <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
-            </section>
-
-            <section className="logo-settings" aria-labelledby="logo-settings-title">
+            <section className="logo-settings editor-anchor" id="editor-logo" aria-labelledby="logo-settings-title">
               <div className="logo-settings-heading">
                 <div>
                   <h3 id="logo-settings-title">{tr("Logo en el centro")}</h3>
@@ -3199,7 +3332,7 @@ function App() {
               </div>
 
               {!isPremiumActive ? (
-                <button type="button" className="premium-locked-card" onClick={() => {}}>
+                <button type="button" className="premium-locked-card" onClick={goPremium}>
                   <span className="premium-lock-icon"><Heart size={19} /></span>
                   <span className="premium-lock-copy">
                     <strong>{tr("Logotipo personalizado")}</strong>
@@ -3350,6 +3483,61 @@ function App() {
               )}
             </section>
 
+            <section className="qr-quality-settings editor-anchor" id="editor-export" aria-labelledby="qr-quality-title">
+              <div className="qr-quality-heading">
+                <div>
+                  <h3 id="qr-quality-title">{tr("Calidad de descarga")}</h3>
+                  <p>{tr("La previsualización se actualiza con la resolución elegida.")}</p>
+                </div>
+
+              </div>
+
+              <label className="qr-quality-field" htmlFor="qr-resolution">
+                Resolución del código QR
+                <select
+                  id="qr-resolution"
+                  value={qrResolution}
+                  onChange={(event) => {
+                    const nextResolution = Number(event.target.value);
+                    if (nextResolution === 2048 && !isPremiumActive) return;
+                    setQrResolution(nextResolution);
+                  }}
+                >
+                  <option value={1024}>{tr("1024 × 1024 px · Estándar")}</option>
+                  <option value={2048} disabled={!isPremiumActive}>2048 × 2048 px</option>
+                </select>
+              </label>
+              {!isPremiumActive && (
+                <button type="button" className="premium-inline-unlock" onClick={goPremium}>
+                  <Heart size={13} /> {tr("Desbloquear 2048 px con Premium")}
+                </button>
+              )}
+
+              <label
+                className={`qr-transparent-option ${!isPremiumActive ? "locked" : ""}`}
+                onClick={(event) => {
+                  if (!isPremiumActive) {
+                    event.preventDefault();
+                    return;
+                  }
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={transparentBackground}
+                  disabled={!isPremiumActive}
+                  onChange={(event) => setTransparentBackground(event.target.checked)}
+                />
+                <span>
+                  <strong>{tr("PNG con fondo transparente")}</strong>
+                  <small>{isPremiumActive ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
+                </span>
+                {!isPremiumActive && <span className="qr-locked-label">Premium</span>}
+              </label>
+              <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
+            </section>
+
+
 
 
             </div>
@@ -3417,6 +3605,8 @@ function App() {
 
             </div>
 
+            <QrInsights language={language} analysis={qrAnalysis} visible={generated && !loading} />
+
             <div className="preview-actions">
               <button
                 type="button"
@@ -3431,7 +3621,7 @@ function App() {
                 <button
                   type="button"
                   className="download-button preview-download-button"
-                  onClick={downloadQR}
+                  onClick={() => downloadQR("png")}
                   disabled={!generated || loading}
                 >
                   <Download size={17} /> PNG
@@ -3452,7 +3642,30 @@ function App() {
                 >
                   <Download size={17} /> PDF
                 </button>
+                <button
+                  type="button"
+                  className="preview-refresh-button"
+                  onClick={() => downloadQR("webp")}
+                  disabled={!generated || loading}
+                  title={tr("Formato liviano para web")}
+                >
+                  <Download size={17} /> WEBP
+                </button>
               </div>
+              {(canCopyImage || canShareFiles) && (
+                <div className="qr-quick-actions">
+                  {canCopyImage && (
+                    <button type="button" className="qr-quick-action" onClick={copyQrImage} disabled={!generated || loading}>
+                      <Copy size={16} /> {tr("Copiar imagen")}
+                    </button>
+                  )}
+                  {canShareFiles && (
+                    <button type="button" className="qr-quick-action" onClick={shareQrImage} disabled={!generated || loading}>
+                      <Share2 size={16} /> {tr("Compartir")}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <h3>

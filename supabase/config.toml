@@ -577,3 +577,41 @@ enabled = true
 verify_jwt = true
 import_map = "./functions/mp-test-cancel-subscription/deno.json"
 entrypoint = "./functions/mp-test-cancel-subscription/index.ts"
+
+# Funciones desplegadas que no estaban registradas en este archivo.
+# verify_jwt coincide con la configuración actual en producción.
+[functions.claim-promotion]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/claim-promotion/index.ts"
+
+[functions.get-active-promotion]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/get-active-promotion/index.ts"
+
+[functions.fastqr-assistant]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/fastqr-assistant/index.ts"
+
+[functions.mp-card-checkout]
+enabled = true
+verify_jwt = true
+import_map = "./functions/mp-card-checkout/deno.json"
+entrypoint = "./functions/mp-card-checkout/index.ts"
+
+[functions.donation-create-checkout]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/donation-create-checkout/index.ts"
+
+[functions.donation-capture-order]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/donation-capture-order/index.ts"
+
+[functions.delete-account]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/delete-account/index.ts"

@@ -1,44 +1,180 @@
-import { useMemo, useState } from "react";
-import { Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, FileText, Type, Link, Mail, Contact, Wifi } from "lucide-react";
+import { useState } from "react";
+import {
+  Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, Play, Music2, Globe, Mail, MapPin, Wifi,
+  Phone, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
+} from "lucide-react";
+import { tx } from "../i18n";
 
 const presets = [
- {id:"brand",name:"Marca moderna",color:"#171717",background:"#ffffff",dots:"rounded",corners:"extra-rounded",cornerDots:"dot"},
- {id:"sunset",name:"Atardecer",color:"#EA580C",background:"#FFF7ED",dots:"dots",corners:"extra-rounded",cornerDots:"dot"},
- {id:"ocean",name:"Azul océano",color:"#075985",background:"#F0F9FF",dots:"classy-rounded",corners:"extra-rounded",cornerDots:"dot"},
- {id:"forest",name:"Verde natural",color:"#166534",background:"#F0FDF4",dots:"rounded",corners:"square",cornerDots:"square"},
- {id:"violet",name:"Violeta creativo",color:"#6D28D9",background:"#FAF5FF",dots:"classy",corners:"extra-rounded",cornerDots:"dot"},
- {id:"rose",name:"Rosa elegante",color:"#BE185D",background:"#FFF1F2",dots:"dots",corners:"dot",cornerDots:"dot"},
- {id:"midnight",name:"Negro premium",color:"#111827",background:"#F9FAFB",dots:"extra-rounded",corners:"square",cornerDots:"square"},
- {id:"citrus",name:"Cítrico",color:"#365314",background:"#F7FEE7",dots:"classy-rounded",corners:"extra-rounded",cornerDots:"dot"}
+  { id: "brand", es: "Marca moderna", en: "Modern brand", color: "#171717", background: "#ffffff", dots: "rounded", corners: "extra-rounded", cornerDots: "dot" },
+  { id: "sunset", es: "Atardecer", en: "Sunset", color: "#c2410c", background: "#fff7ed", dots: "dots", corners: "extra-rounded", cornerDots: "dot" },
+  { id: "ocean", es: "Azul océano", en: "Ocean blue", color: "#075985", background: "#f0f9ff", dots: "classy-rounded", corners: "extra-rounded", cornerDots: "dot" },
+  { id: "forest", es: "Verde natural", en: "Forest", color: "#166534", background: "#f0fdf4", dots: "rounded", corners: "square", cornerDots: "square" },
+  { id: "violet", es: "Violeta creativo", en: "Creative violet", color: "#6d28d9", background: "#faf5ff", dots: "classy", corners: "extra-rounded", cornerDots: "dot" },
+  { id: "rose", es: "Rosa elegante", en: "Elegant rose", color: "#be185d", background: "#fff1f2", dots: "dots", corners: "dot", cornerDots: "dot" },
+  { id: "midnight", es: "Negro premium", en: "Premium black", color: "#111827", background: "#f9fafb", dots: "extra-rounded", corners: "square", cornerDots: "square" },
+  { id: "citrus", es: "Cítrico", en: "Citrus", color: "#365314", background: "#f7fee7", dots: "classy-rounded", corners: "extra-rounded", cornerDots: "dot" },
+  { id: "classic", es: "Clásico", en: "Classic", color: "#000000", background: "#ffffff", dots: "square", corners: "square", cornerDots: "square" },
+  { id: "kraft", es: "Papel kraft", en: "Kraft paper", color: "#422006", background: "#fef3c7", dots: "rounded", corners: "extra-rounded", cornerDots: "square" },
+  { id: "indigo", es: "Índigo", en: "Indigo", color: "#312e81", background: "#eef2ff", dots: "extra-rounded", corners: "dot", cornerDots: "dot" },
+  { id: "teal", es: "Turquesa", en: "Teal", color: "#115e59", background: "#f0fdfa", dots: "dots", corners: "extra-rounded", cornerDots: "extra-rounded" }
 ];
+
+// Símbolos listos para el centro del QR. Si colocás el logo oficial de una
+// marca en /public/brand-logos/<id>.svg (o .png), FastQR lo usa automáticamente.
 const logoItems = [
- {id:"instagram",name:"Instagram",Icon:Camera,color:"#C13584",mark:"◎"},
- {id:"whatsapp",name:"WhatsApp",Icon:MessageCircle,color:"#16A34A",mark:"WA"},
- {id:"facebook",name:"Facebook",Icon:Users,color:"#1877F2",mark:"f"},
- {id:"youtube",name:"YouTube",Icon:FileText,color:"#DC2626",mark:"▶"},
- {id:"tiktok",name:"TikTok",Icon:Type,color:"#111827",mark:"♪"},
- {id:"website",name:"Sitio web",Icon:Link,color:"#2563EB",mark:"www"},
- {id:"email",name:"Correo",Icon:Mail,color:"#64748B",mark:"@"},
- {id:"location",name:"Ubicación",Icon:Contact,color:"#EA580C",mark:"⌖"},
- {id:"wifi",name:"Wi-Fi",Icon:Wifi,color:"#0F766E",mark:"Wi"}
+  { id: "instagram", name: "Instagram", Icon: Camera, color: "#d6249f" },
+  { id: "whatsapp", name: "WhatsApp", Icon: MessageCircle, color: "#25d366" },
+  { id: "facebook", name: "Facebook", Icon: Users, color: "#1877f2" },
+  { id: "youtube", name: "YouTube", Icon: Play, color: "#ff0000" },
+  { id: "tiktok", name: "TikTok", Icon: Music2, color: "#111111" },
+  { id: "telegram", name: "Telegram", Icon: Send, color: "#229ed9" },
+  { id: "linkedin", name: "LinkedIn", Icon: Briefcase, color: "#0a66c2" },
+  { id: "website", es: "Sitio web", en: "Website", Icon: Globe, color: "#2563eb" },
+  { id: "email", es: "Correo", en: "Email", Icon: Mail, color: "#475569" },
+  { id: "phone", es: "Teléfono", en: "Phone", Icon: Phone, color: "#16a34a" },
+  { id: "location", es: "Ubicación", en: "Location", Icon: MapPin, color: "#ea580c" },
+  { id: "wifi", name: "Wi-Fi", Icon: Wifi, color: "#0f766e" },
+  { id: "shop", es: "Tienda", en: "Shop", Icon: ShoppingBag, color: "#9333ea" },
+  { id: "menu", es: "Menú", en: "Menu", Icon: Utensils, color: "#b45309" },
+  { id: "event", es: "Evento", en: "Event", Icon: CalendarDays, color: "#db2777" },
+  { id: "review", es: "Reseñas", en: "Reviews", Icon: Star, color: "#eab308" }
 ];
-function logoData(logo){
- const mark=logo.mark.replace(/&/g,"&amp;").replace(/</g,"&lt;");
- const size=mark.length>2?54:94;
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="58" fill="#fff"/><circle cx="128" cy="128" r="91" fill="'+logo.color+'"/><text x="128" y="151" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+size+'" font-weight="700" fill="#fff">'+mark+'</text></svg>';
- return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+
+const badgeStyles = [
+  { id: "color", es: "Color", en: "Color" },
+  { id: "light", es: "Claro", en: "Light" },
+  { id: "dark", es: "Oscuro", en: "Dark" }
+];
+
+function badgeSvg(iconMarkup, accent, style) {
+  const bg = style === "color" ? accent : style === "dark" ? "#111111" : "#ffffff";
+  const fg = style === "light" ? accent : "#ffffff";
+  const ring = style === "light" ? `<circle cx="128" cy="128" r="104" fill="none" stroke="${accent}" stroke-opacity=".18" stroke-width="6"/>` : "";
+  const inner = iconMarkup
+    .replace(/<svg[^>]*>/, "")
+    .replace(/<\/svg>\s*$/, "");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">`
+    + `<rect width="256" height="256" rx="64" fill="#ffffff"/>`
+    + `<circle cx="128" cy="128" r="110" fill="${bg}"/>${ring}`
+    + `<g transform="translate(62 62) scale(5.5)" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`
+    + `</svg>`;
 }
-export default function QrPresetGallery({onApplyPreset,onSelectLogo,isPremiumActive}){
- const [activePreset,setActivePreset]=useState(null);
- const [activeTab,setActiveTab]=useState("templates");
- const prepared=useMemo(()=>logoItems.map(item=>({...item,data:logoData(item)})),[]);
- return <section className="qr-studio-gallery" aria-label="Plantillas y logotipos para códigos QR">
-  <div className="qr-studio-heading"><div><span className="qr-studio-eyebrow"><Sparkles size={13}/> FASTQR STUDIO</span><h4>Empezá con un diseño</h4><p>Elegí una plantilla o agregá un símbolo al centro de tu QR.</p></div></div>
-  <div className="qr-studio-tabs" role="tablist" aria-label="Recursos de diseño">
-   <button type="button" role="tab" aria-selected={activeTab==="templates"} className={activeTab==="templates"?"active":""} onClick={()=>setActiveTab("templates")}><Palette size={15}/> Plantillas</button>
-   <button type="button" role="tab" aria-selected={activeTab==="logos"} className={activeTab==="logos"?"active":""} onClick={()=>setActiveTab("logos")}><Sparkles size={15}/> Logotipos</button>
-  </div>
-  {activeTab==="templates"?<div className="qr-template-grid">{presets.map(p=><button key={p.id} type="button" className={"qr-template-card "+(activePreset===p.id?"selected":"")} onClick={()=>{setActivePreset(p.id);onApplyPreset(p);}} aria-pressed={activePreset===p.id}><span className="qr-template-art" style={{background:p.background}}><span className="qr-template-code" style={{color:p.color}}>{[1,2,3,4,5,6,7,8,9].map(n=><i key={n}/>)}<b style={{borderColor:p.color}}/></span></span><span className="qr-template-meta"><strong>{p.name}</strong>{activePreset===p.id?<Check size={14}/>:null}</span></button>)}</div>
-  :<div className="qr-logo-gallery-wrap">{!isPremiumActive?<div className="qr-logo-premium-note"><span><Lock size={17}/></span><div><strong>Logotipos integrados</strong><small>Elegí entre símbolos listos para usar o subí tu propio logo con Premium.</small></div><span className="qr-logo-premium-label">Premium</span></div>:<div className="qr-logo-grid">{prepared.map(({id,name,Icon,color,data})=><button type="button" className="qr-logo-option" key={id} onClick={()=>onSelectLogo({id,name,data})} title={"Agregar "+name+" al centro del QR"}><span className="qr-logo-symbol" style={{"--logo-accent":color}}><Icon size={21}/></span><span>{name}</span></button>)}</div>}<p className="qr-logo-helper">Los símbolos se agregan al centro del código. Comprobá siempre que el QR pueda escanearse correctamente.</p></div>}
- </section>;
+
+const toDataUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+async function readBlobAsDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function findOfficialLogo(id) {
+  for (const ext of ["svg", "png"]) {
+    try {
+      const response = await fetch(`/brand-logos/${id}.${ext}`, { cache: "force-cache" });
+      const type = response.headers.get("content-type") || "";
+      if (response.ok && type.startsWith("image/")) return await readBlobAsDataUrl(await response.blob());
+    } catch {
+      // Sin logo oficial: se usa el símbolo generado.
+    }
+  }
+  return null;
+}
+
+function TemplateArt({ preset }) {
+  const round = preset.dots === "dots" ? "50%" : preset.dots === "square" ? "1px" : "4px";
+  const cornerRound = preset.corners === "dot" ? "50%" : preset.corners === "square" ? "3px" : "9px";
+  return (
+    <span className="qr-template-art" style={{ background: preset.background, "--tpl-fg": preset.color, "--tpl-round": round, "--tpl-corner": cornerRound }}>
+      <span className="tpl-eye tl" /><span className="tpl-eye tr" /><span className="tpl-eye bl" />
+      <span className="tpl-dots">{Array.from({ length: 16 }, (_, n) => <i key={n} className={[0, 3, 5, 6, 9, 10, 12, 15].includes(n) ? "on" : ""} />)}</span>
+    </span>
+  );
+}
+
+export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId }) {
+  const l = (es, en) => tx(language, es, en);
+  const [activePreset, setActivePreset] = useState(null);
+  const [activeTab, setActiveTab] = useState("templates");
+  const [badgeStyle, setBadgeStyle] = useState("color");
+  const [busyId, setBusyId] = useState(null);
+
+  const chooseLogo = async (item, event) => {
+    const iconMarkup = event.currentTarget.querySelector(".qr-logo-symbol svg")?.outerHTML || "";
+    const name = item.name || l(item.es, item.en);
+    setBusyId(item.id);
+    const official = await findOfficialLogo(item.id);
+    setBusyId(null);
+    onSelectLogo({ id: item.id, name, data: official || toDataUrl(badgeSvg(iconMarkup, item.color, badgeStyle)) });
+  };
+
+  return (
+    <section className="qr-studio-gallery" aria-label={l("Plantillas y logotipos para códigos QR", "QR templates and logos")}>
+      <div className="qr-studio-heading">
+        <div>
+          <span className="qr-studio-eyebrow"><Sparkles size={13} /> FASTQR STUDIO</span>
+          <h4>{l("Empezá con un diseño", "Start from a design")}</h4>
+          <p>{l("Elegí una plantilla o agregá un símbolo al centro de tu QR.", "Pick a template or add a symbol to the center of your QR.")}</p>
+        </div>
+      </div>
+      <div className="qr-studio-tabs" role="tablist" aria-label={l("Recursos de diseño", "Design resources")}>
+        <button type="button" role="tab" aria-selected={activeTab === "templates"} className={activeTab === "templates" ? "active" : ""} onClick={() => setActiveTab("templates")}><Palette size={15} /> {l("Plantillas", "Templates")}</button>
+        <button type="button" role="tab" aria-selected={activeTab === "logos"} className={activeTab === "logos" ? "active" : ""} onClick={() => setActiveTab("logos")}><Sparkles size={15} /> {l("Logotipos", "Logos")}</button>
+      </div>
+
+      {activeTab === "templates" ? (
+        <div className="qr-template-grid" role="tabpanel">
+          {presets.map((p) => (
+            <button key={p.id} type="button" className={"qr-template-card " + (activePreset === p.id ? "selected" : "")}
+              onClick={() => { setActivePreset(p.id); onApplyPreset(p); }} aria-pressed={activePreset === p.id}>
+              <TemplateArt preset={p} />
+              <span className="qr-template-meta"><strong>{l(p.es, p.en)}</strong>{activePreset === p.id ? <Check size={14} /> : null}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="qr-logo-gallery-wrap" role="tabpanel">
+          {!isPremiumActive ? (
+            <button type="button" className="qr-logo-premium-note" onClick={onPremiumClick}>
+              <span><Lock size={17} /></span>
+              <div>
+                <strong>{l("Logotipos integrados", "Built-in logos")}</strong>
+                <small>{l("Elegí entre símbolos listos para usar o subí tu propio logo con Premium.", "Choose ready-made symbols or upload your own logo with Premium.")}</small>
+              </div>
+              <span className="qr-logo-premium-label">Premium</span>
+            </button>
+          ) : (
+            <>
+              <div className="qr-logo-style-switch" role="radiogroup" aria-label={l("Estilo del símbolo", "Symbol style")}>
+                {badgeStyles.map((s) => (
+                  <button key={s.id} type="button" role="radio" aria-checked={badgeStyle === s.id} className={badgeStyle === s.id ? "active" : ""} onClick={() => setBadgeStyle(s.id)}>
+                    <span className={`badge-dot badge-${s.id}`} aria-hidden="true" />{l(s.es, s.en)}
+                  </button>
+                ))}
+              </div>
+              <div className={`qr-logo-grid badge-style-${badgeStyle}`}>
+                {logoItems.map((item) => {
+                  const { id, Icon, color } = item;
+                  const name = item.name || l(item.es, item.en);
+                  return (
+                    <button type="button" className={`qr-logo-option ${activeLogoId === id ? "selected" : ""}`} key={id}
+                      onClick={(event) => chooseLogo(item, event)} disabled={busyId === id}
+                      title={l("Agregar " + name + " al centro del QR", "Add " + name + " to the center of the QR")}>
+                      <span className="qr-logo-symbol" style={{ "--logo-accent": color }}><Icon size={22} strokeWidth={2} /></span>
+                      <span>{name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <p className="qr-logo-helper">{l("Los símbolos se agregan al centro del código con corrección de errores alta. Comprobá siempre que el QR se pueda escanear.", "Symbols are placed in the center with high error correction. Always check that the QR scans correctly.")}</p>
+        </div>
+      )}
+    </section>
+  );
 }

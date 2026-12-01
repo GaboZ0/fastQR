@@ -1,42 +1,72 @@
 # FastQR
 
-FastQR permite crear, personalizar y descargar códigos QR. Esta versión mantiene las funciones de generación, personalización, cuentas e historial, y deja las funciones Premium señaladas como **Próximamente**.
+Generador de códigos QR en [fastqr.com.ar](https://www.fastqr.com.ar): crea, personaliza y descarga QR estáticos gratis, y ofrece QR dinámicos, enlaces cortos, créditos, Premium y donaciones.
 
 ## Funcionalidades
 
-* Generación de códigos QR para enlaces y WhatsApp.
-* Personalización de colores, estilos y degradados.
-* Herramientas de edición y vista previa.
-* Descarga del código QR.
-* Cuentas, perfiles e historial conectado a Supabase.
-* Acortador de enlaces.
-* Premium informativo, sin botones de compra, checkout, pagos ni suscripciones.
+- **QR estáticos gratis** para enlaces, WhatsApp, Wi-Fi, Instagram, PDF, texto y contactos (vCard).
+- **Editor de diseño (FastQR Studio)**
+  - 12 plantillas, formas de módulos y esquinas, colores sólidos o degradados (Premium).
+  - Deshacer y rehacer (`Ctrl/⌘ + Z`, `Ctrl/⌘ + Shift + Z`).
+  - «Sorprendeme» (diseño aleatorio con buen contraste), invertir colores y paleta de colores sugeridos.
+  - «Mis estilos»: guarda hasta 8 diseños en el navegador para reutilizarlos.
+  - Indicador de legibilidad: contraste, QR invertido, tamaño del logo y nivel de corrección.
+  - Logos en el centro: símbolos listos (color, claro u oscuro) o imagen propia (Premium).
+  - Exportación en PNG, SVG, PDF y WEBP; copiar al portapapeles y compartir desde el móvil.
+- **QR dinámicos** con destino editable y estadísticas de escaneo.
+- **Acortador de enlaces**.
+- **Créditos, Premium y donaciones** con PayPal y Mercado Pago (Edge Functions de Supabase).
+- Cuentas, historial de los últimos 10 QR, panel de administración y modo claro/oscuro.
+
+## Estructura
+
+```
+src/
+  App.jsx                    Aplicación principal
+  components/                Páginas y bloques (billing, créditos, QR dinámicos, etc.)
+  components/editor/         Herramientas del editor (historial, legibilidad, estilos)
+  styles/global.css          Estilos base
+  styles/refresh.css         Capa visual 2026 (tokens, animaciones, componentes nuevos)
+public/
+  brand-logos/               Logos oficiales opcionales para la galería (ver README interno)
+api/                         Funciones de Vercel para redirecciones
+supabase/
+  migrations/                Migraciones, sincronizadas con la base de producción
+  functions/                 Edge Functions (pagos, créditos, administración, asistente)
+  sql/                       Scripts manuales y migraciones heredadas
+docs/                        Notas internas de implementación
+```
 
 ## Configuración local
 
-Creá un archivo `.env.local` en la raíz con las variables públicas del proyecto Supabase:
+Creá `.env.local` en la raíz con las variables **públicas** de Supabase:
 
 ```env
-VITE\_SUPABASE\_URL=https://TU-PROYECTO.supabase.co
-VITE\_SUPABASE\_ANON\_KEY=TU\_CLAVE\_PUBLICABLE
+VITE_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+VITE_SUPABASE_ANON_KEY=TU_CLAVE_PUBLICABLE
 ```
 
-No agregues claves `service\_role`, `sb\_secret\_`, tokens privados ni credenciales de proveedores al frontend o al repositorio.
+Nunca agregues claves `service_role`, `sb_secret_`, tokens de PayPal o Mercado Pago ni otras credenciales al frontend o al repositorio: van como secretos de las Edge Functions.
 
 ```bash
 npm install
-npm run dev
+npm run dev      # desarrollo
+npm run build    # compilación de producción
+npm run lint     # revisión de código
 ```
-
-Compilación: `npm run build`.
 
 ## Supabase
 
-La aplicación sigue utilizando Supabase para autenticación, perfiles e historial. Se conserva `admin-users` porque administra funciones de cuenta y no procesa cobros. Esta distribución ya no incluye Edge Functions de Mercado Pago ni scripts SQL de pagos.
+- Las migraciones de `supabase/migrations/` usan las mismas versiones que la base de producción, así que `supabase db push` no intenta reaplicarlas.
+- Todas las tablas tienen RLS. Las tablas de pagos y auditoría no tienen políticas para clientes: solo las Edge Functions (con `service_role`) pueden leerlas o escribirlas.
+- `supabase/config.toml` registra cada Edge Function con el mismo `verify_jwt` que tiene en producción.
 
-La limpieza de los servicios remotos de pagos se realiza por separado. Esta versión no elimina automáticamente tablas, registros, funciones ni secretos que ya estén desplegados.
+Despliegue de una función:
 
-## Estado de Premium
+```bash
+npx supabase functions deploy NOMBRE --project-ref iilapyilhqqlckwswrii
+```
 
-Premium se muestra como **Próximamente**. No hay compras ni cobros habilitados desde esta versión.
+## Despliegue
 
+Vercel compila y publica automáticamente cada push a `master`.
