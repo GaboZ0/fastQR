@@ -445,9 +445,11 @@ function App() {
       window.requestAnimationFrame(() => {
         const currentY = window.scrollY;
         const delta = currentY - lastScrollYRef.current;
-        if (currentY <= 24) setHeaderVisible(true);
-        else if (delta > 5) setHeaderVisible(false);
-        else if (delta < -5) setHeaderVisible(true);
+        // Hide only after deliberate downward movement; reveal with a small
+        // upward gesture so trackpad/touch jitter does not make the header flicker.
+        if (currentY <= 48) setHeaderVisible(true);
+        else if (currentY > 150 && delta > 14) setHeaderVisible(false);
+        else if (delta < -9) setHeaderVisible(true);
         lastScrollYRef.current = currentY;
         ticking = false;
       });
