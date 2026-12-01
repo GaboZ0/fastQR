@@ -1863,21 +1863,24 @@ function App() {
       return undefined;
     }
 
-    let data;
-    try {
-      data = getQRData();
-    } catch (validationError) {
-      setGenerated(false);
-      setLoading(false);
-      setError(validationError.message || "Revisá el contenido ingresado.");
-      return undefined;
-    }
-
+    // La validación espera a que la persona deje de escribir: un enlace a medio
+    // escribir no debe borrar el QR anterior ni mostrar errores antes de tiempo.
     setError("");
     setLoading(true);
     setGenerated(false);
 
     const timer = window.setTimeout(async () => {
+      let data;
+      try {
+        data = getQRData();
+      } catch (validationError) {
+        if (token !== qrGenerationTokenRef.current) return;
+        ready = true;
+        setLoading(false);
+        setHasRenderedQr(false);
+        setError(validationError.message || "Revisá el contenido ingresado.");
+        return;
+      }
       try {
         const qr = qrCodeRef.current;
         if (!qr || token !== qrGenerationTokenRef.current) return;
@@ -1919,7 +1922,7 @@ function App() {
         setQrSuccessVisible(false);
         setError(generationError.message || "No se pudo actualizar el código QR.");
       }
-    }, 300);
+    }, 450);
 
     return () => {
       window.clearTimeout(timer);
@@ -3618,7 +3621,7 @@ function App() {
 
             </div>
 
-            <QrInsights language={language} analysis={qrAnalysis} visible={generated && !loading} />
+            <QrInsights language={language} analysis={qrAnalysis} visible={generated || hasRenderedQr} />
 
             <div className="preview-actions">
               <button

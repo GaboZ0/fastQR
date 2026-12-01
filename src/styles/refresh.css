@@ -988,3 +988,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   :root[data-theme] .app .qr-frame .qr-progress-value { stroke-dasharray: 60 200 !important; }
 }
 @keyframes fq-spin { to { transform: rotate(360deg); } }
+
+/* Vista previa estable: el contenido no se recentra al cambiar de estado */
+:root[data-theme] .app .preview { justify-content: flex-start; }
