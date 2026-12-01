@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Sparkles, Lock, Palette, Instagram, MessageCircle, Facebook, Youtube, Music2, Globe, Mail, MapPin, Wifi } from "lucide-react";
+import { Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, FileText, Type, Link, Mail, Contact, Wifi } from "lucide-react";
 
 const presets = [
  {id:"brand",name:"Marca moderna",color:"#171717",background:"#ffffff",dots:"rounded",corners:"extra-rounded",cornerDots:"dot"},
@@ -12,14 +12,14 @@ const presets = [
  {id:"citrus",name:"Cítrico",color:"#365314",background:"#F7FEE7",dots:"classy-rounded",corners:"extra-rounded",cornerDots:"dot"}
 ];
 const logoItems = [
- {id:"instagram",name:"Instagram",Icon:Instagram,color:"#C13584",mark:"◎"},
+ {id:"instagram",name:"Instagram",Icon:Camera,color:"#C13584",mark:"◎"},
  {id:"whatsapp",name:"WhatsApp",Icon:MessageCircle,color:"#16A34A",mark:"WA"},
- {id:"facebook",name:"Facebook",Icon:Facebook,color:"#1877F2",mark:"f"},
- {id:"youtube",name:"YouTube",Icon:Youtube,color:"#DC2626",mark:"▶"},
- {id:"tiktok",name:"TikTok",Icon:Music2,color:"#111827",mark:"♪"},
- {id:"website",name:"Sitio web",Icon:Globe,color:"#2563EB",mark:"www"},
+ {id:"facebook",name:"Facebook",Icon:Users,color:"#1877F2",mark:"f"},
+ {id:"youtube",name:"YouTube",Icon:FileText,color:"#DC2626",mark:"▶"},
+ {id:"tiktok",name:"TikTok",Icon:Type,color:"#111827",mark:"♪"},
+ {id:"website",name:"Sitio web",Icon:Link,color:"#2563EB",mark:"www"},
  {id:"email",name:"Correo",Icon:Mail,color:"#64748B",mark:"@"},
- {id:"location",name:"Ubicación",Icon:MapPin,color:"#EA580C",mark:"⌖"},
+ {id:"location",name:"Ubicación",Icon:Contact,color:"#EA580C",mark:"⌖"},
  {id:"wifi",name:"Wi-Fi",Icon:Wifi,color:"#0F766E",mark:"Wi"}
 ];
 function logoData(logo){
@@ -29,7 +29,7 @@ function logoData(logo){
  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
 export default function QrPresetGallery({onApplyPreset,onSelectLogo,isPremiumActive}){
- const [activePreset,setActivePreset]=useState("brand");
+ const [activePreset,setActivePreset]=useState(null);
  const [activeTab,setActiveTab]=useState("templates");
  const prepared=useMemo(()=>logoItems.map(item=>({...item,data:logoData(item)})),[]);
  return <section className="qr-studio-gallery" aria-label="Plantillas y logotipos para códigos QR">
