@@ -480,7 +480,7 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/credits-resolve-dynamic-qr/index.ts"
 
-[functions.credits-resolve-short-link]
+[functions.credits-dynamic-qr-analytics]\nenabled = true\nverify_jwt = true\nentrypoint = "./functions/credits-dynamic-qr-analytics/index.ts"\n\n[functions.credits-resolve-short-link]
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/credits-resolve-short-link/index.ts"
