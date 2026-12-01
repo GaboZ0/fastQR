@@ -910,12 +910,70 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   justify-content: center;
   flex: 0 0 auto;
 }
-:root[data-theme] .app .qr-output { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+:root[data-theme] .app .qr-output { width: 100%; height: 100%; align-items: center; justify-content: center; }
+:root[data-theme] .app .qr-output.visible { display: flex; }
 :root[data-theme] .app .qr-output :is(canvas, svg, img) {
-  width: 100% !important;
+  width: 82% !important;
   height: auto !important;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 82%;
+  max-height: 82%;
+  margin: auto;
   aspect-ratio: 1 / 1;
   object-fit: contain;
+}
+
+/* ---------- Carga del QR: animación sobre el código difuminado ---------- */
+:root[data-theme] .app .qr-frame { position: relative; overflow: hidden; }
+:root[data-theme] .app .qr-output {
+  transition: filter 420ms var(--ease-out), opacity 420ms var(--ease-out), transform 520ms var(--ease-spring);
+}
+:root[data-theme] .app .qr-output.is-loading {
+  filter: blur(7px) saturate(.7);
+  opacity: .5;
+  transform: scale(.96);
+  animation: none;
+}
+:root[data-theme] .app .qr-output.is-settling { filter: none; opacity: 1; transform: none; }
+:root[data-theme] .app .qr-frame :is(.loading-preview, .qr-success-preview) {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  min-height: 0;
+  width: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  animation: fq-fade-up 260ms var(--ease-out) both;
+}
+:root[data-theme] .app .qr-frame .loading-preview p { margin: 0; font-weight: 700; color: var(--text); }
+:root[data-theme] .app .qr-frame .loading-preview span { color: var(--muted); font-size: 12.5px; }
+:root[data-theme] .app .qr-frame .qr-progress-ring {
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+:root[data-theme] .app .qr-frame .qr-success-preview svg {
+  width: 64px;
+  height: 64px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  animation: fq-pop 420ms var(--ease-spring) both;
+}
+:root[data-theme] .app .qr-frame .qr-success-preview p {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 700;
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] .app .qr-output.is-loading { filter: none; transform: none; opacity: .4; }
 }

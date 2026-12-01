@@ -1397,6 +1397,8 @@ function App() {
 
   const [loading, setLoading] = useState(false);
   const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
+  // Indica si ya se dibujó un QR: durante la carga se muestra difuminado debajo de la animación.
+  const [hasRenderedQr, setHasRenderedQr] = useState(false);
   const [manualRefreshKey, setManualRefreshKey] = useState(0);
 
   const [error, setError] = useState("");
@@ -1842,6 +1844,10 @@ function App() {
     const token = ++qrGenerationTokenRef.current;
     let ready = false;
     let successTimer = null;
+    let finishTimer = null;
+    // Duración mínima de la animación de carga, para que se perciba el proceso.
+    const MIN_LOADING_MS = 1000;
+    const startedAt = performance.now();
 
     setQrSuccessVisible(false);
 
@@ -1852,6 +1858,7 @@ function App() {
     if (!hasRequiredInput) {
       setGenerated(false);
       setLoading(false);
+      setHasRenderedQr(false);
       setError("");
       return undefined;
     }
@@ -1891,15 +1898,20 @@ function App() {
         if (token !== qrGenerationTokenRef.current) return;
 
         ready = true;
-        setLoading(false);
-        setError("");
-        // El check se muestra brevemente antes de revelar la previsualización.
-        setQrSuccessVisible(true);
-        successTimer = window.setTimeout(() => {
+        const remaining = Math.max(0, MIN_LOADING_MS - (performance.now() - startedAt));
+        finishTimer = window.setTimeout(() => {
           if (token !== qrGenerationTokenRef.current) return;
-          setQrSuccessVisible(false);
-          setGenerated(true);
-        }, 480);
+          setLoading(false);
+          setError("");
+          setHasRenderedQr(true);
+          // El check aparece sobre el QR mientras se enfoca.
+          setQrSuccessVisible(true);
+          successTimer = window.setTimeout(() => {
+            if (token !== qrGenerationTokenRef.current) return;
+            setQrSuccessVisible(false);
+            setGenerated(true);
+          }, 520);
+        }, remaining);
       } catch (generationError) {
         if (token !== qrGenerationTokenRef.current) return;
         setGenerated(false);
@@ -1911,6 +1923,7 @@ function App() {
 
     return () => {
       window.clearTimeout(timer);
+      if (finishTimer !== null) window.clearTimeout(finishTimer);
       if (successTimer !== null) window.clearTimeout(successTimer);
       if (!ready && token === qrGenerationTokenRef.current) {
         qrGenerationTokenRef.current += 1;
@@ -3599,7 +3612,7 @@ function App() {
 
                 ref={qrContainerRef}
 
-                className={`qr-output ${generated && !loading ? "visible" : ""}`}
+                className={`qr-output ${(generated && !loading) || (hasRenderedQr && (loading || qrSuccessVisible)) ? "visible" : ""} ${loading ? "is-loading" : ""} ${qrSuccessVisible ? "is-settling" : ""}`}
 
               />
 
