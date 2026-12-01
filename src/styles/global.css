@@ -6693,3 +6693,18 @@ button:disabled {
  .dynamic-qr-content .dynamic-analytics-kpis article{padding:10px}
  .dynamic-qr-content .dynamic-analytics-kpis strong{font-size:21px}
 }
+
+
+/* Dynamic QR action hierarchy and balanced preview when analytics are expanded */
+.dynamic-qr-card.has-analytics .dynamic-qr-identity{justify-content:center}
+.dynamic-qr-card.has-analytics .dynamic-qr-preview-frame{margin-top:20px;margin-bottom:17px}
+.dynamic-qr-card.has-analytics .dynamic-qr-identity-meta{margin-top:14px}
+.dynamic-qr-actions .dynamic-qr-change-button{border:1px solid color-mix(in srgb,var(--primary) 52%,var(--border))!important;background:color-mix(in srgb,var(--primary) 14%,var(--surface,#fff))!important;color:var(--primary)!important;font-weight:750!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 9%,transparent)}
+.dynamic-qr-actions .dynamic-qr-change-button:hover{background:color-mix(in srgb,var(--primary) 22%,var(--surface,#fff))!important;border-color:var(--primary)!important}
+.dynamic-qr-actions button:not(.dynamic-qr-change-button):not(.danger){border:1px solid var(--border)}
+.dynamic-qr-actions button.active{border-color:color-mix(in srgb,var(--primary) 55%,var(--border));background:color-mix(in srgb,var(--primary) 12%,var(--surface,#fff))}
+@media(max-width:680px){
+ .dynamic-qr-card.has-analytics .dynamic-qr-identity{justify-content:initial}
+ .dynamic-qr-card.has-analytics .dynamic-qr-preview-frame{margin:0}
+ .dynamic-qr-card.has-analytics .dynamic-qr-identity-meta{margin-top:0}
+}
