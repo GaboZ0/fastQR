@@ -6758,3 +6758,30 @@ button:disabled {
 @media (max-width:680px){
  .shortener-page:has(.dynamic-qr-cards){width:calc(100% - 24px)}
 }
+
+
+/* Fix desktop overflow in the dynamic QR analytics workspace */
+html,body,#root,.app{max-width:100%;min-width:0}
+body{overflow-x:hidden}
+@media (min-width:900px){
+ .shortener-page:has(.dynamic-qr-cards){
+  width:min(calc(100% - 40px),1600px)!important;
+  max-width:1600px!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+ }
+ .shortener-page:has(.dynamic-qr-cards) .shortener-list-section,
+ .shortener-page:has(.dynamic-qr-cards) .dynamic-qr-cards,
+ .shortener-page:has(.dynamic-qr-cards) .dynamic-qr-card{
+  min-width:0;
+  max-width:100%;
+ }
+}
+@media (max-width:899px){
+ .shortener-page:has(.dynamic-qr-cards){
+  width:calc(100% - 32px)!important;
+  max-width:100%!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+ }
+}
