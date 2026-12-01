@@ -7182,3 +7182,20 @@ button,a,[role=button]{touch-action:manipulation}
 }
 .skip-link:focus{transform:translateY(0)}
 #main-content:focus{outline:none}
+
+
+/* Campaign pricing */
+.fq-promo-banner{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
+ margin:0 auto 24px;padding:14px 18px;max-width:920px;
+ border:1px solid color-mix(in srgb,var(--primary) 38%,var(--border));
+ border-radius:15px;background:var(--surface);color:var(--text);text-align:center
+}
+.fq-promo-banner strong{
+ padding:5px 10px;border-radius:999px;background:var(--primary);color:#fff;
+ font-size:13px;letter-spacing:.04em
+}
+.fq-promo-banner small{color:var(--muted)}
+.fq-plan-price del,.fq-credit-price del{
+ margin-right:7px;color:var(--muted);font-size:.82em;font-weight:500
+}
