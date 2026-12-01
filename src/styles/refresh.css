@@ -863,3 +863,10 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   border-radius: inherit;
   user-select: none;
 }
+
+/* ---------- Marca: sello fq ---------- */
+:root[data-theme] .app .header .brand-logo-image { width: auto; height: 38px; max-height: none; }
+@media (max-width: 700px) { :root[data-theme] .app .header .brand-logo-image { height: 32px; } }
+:root[data-theme] .app :is(.footer-brand, .auth-modal-brand) :is(.brand-mark-default, .brand-mark-reversed) { width: 32px; height: 32px; }
+:root[data-theme] .app .brand-wordmark { font-weight: 700; letter-spacing: -0.035em; text-transform: lowercase; }
+:root[data-theme] .app .brand-wordmark span { color: inherit; }

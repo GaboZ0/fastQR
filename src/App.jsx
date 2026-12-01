@@ -2656,7 +2656,7 @@ function App() {
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
-          <img src={activeTheme === "dark" ? "/branding/fastqr-logo-horizontal-reversed.svg" : "/branding/fastqr-logo-horizontal.svg"} alt="FastQR" className="brand-logo-image" />
+          <img src={activeTheme === "dark" ? "/branding/fastqr-logo-horizontal-reversed.svg" : "/branding/fastqr-logo-horizontal.svg"} alt="FastQR" className="brand-logo-image" width="143" height="48" />
 
         </a>
 
@@ -2883,7 +2883,7 @@ function App() {
               <X size={19} />
             </button>
 
-            <div className="auth-modal-brand"><img src="/branding/fastqr-logo-icon.svg" alt="" className="brand-mark-default" /><img src="/branding/fastqr-logo-icon-reversed.svg" alt="" className="brand-mark-reversed" /><span>Fast<span>QR</span></span></div>
+            <div className="auth-modal-brand"><img src="/branding/fastqr-logo-icon.svg" alt="" className="brand-mark-default" /><img src="/branding/fastqr-logo-icon-reversed.svg" alt="" className="brand-mark-reversed" /><span className="brand-wordmark">fast<span>qr</span></span></div>
 
             {authMode === "account" ? (
               <>
@@ -4306,7 +4306,7 @@ function App() {
             <a href="#top" className="footer-brand" aria-label="FastQR, volver al inicio" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
               <img src="/branding/fastqr-logo-icon.svg" alt="" className="brand-mark-default" />
               <img src="/branding/fastqr-logo-icon-reversed.svg" alt="" className="brand-mark-reversed" />
-              <span>Fast<span>QR</span></span>
+              <span className="brand-wordmark">fast<span>qr</span></span>
             </a>
             <p>{tr("Creá, personalizá y compartí tus códigos QR de manera rápida y sencilla.")}</p>
             <span className="footer-tagline">{tr("Simple. Rápido. A tu manera.")}</span>
