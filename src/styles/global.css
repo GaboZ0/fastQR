@@ -7199,3 +7199,35 @@ button,a,[role=button]{touch-action:manipulation}
 .fq-plan-price del,.fq-credit-price del{
  margin-right:7px;color:var(--muted);font-size:.82em;font-weight:500
 }
+
+
+/* Dedicated launch campaign entry */
+.fq-campaign-overlay{
+ position:fixed;inset:0;z-index:5000;display:grid;place-items:center;
+ padding:20px;background:rgba(8,12,22,.72);backdrop-filter:blur(8px)
+}
+.fq-campaign-dialog{
+ position:relative;width:min(100%,560px);max-height:min(92vh,820px);overflow:auto;
+ padding:34px;border:1px solid var(--border);border-radius:24px;
+ background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.3)
+}
+.fq-campaign-close{
+ position:absolute;right:16px;top:12px;width:36px;height:36px;border:0;
+ border-radius:50%;background:var(--surface-2);color:var(--text);font-size:25px;cursor:pointer
+}
+.fq-campaign-eyebrow{display:block;color:var(--primary);font-size:12px;font-weight:800;letter-spacing:.14em}
+.fq-campaign-discount{
+ display:inline-flex;margin:18px 0 10px;padding:8px 15px;border-radius:999px;
+ background:var(--primary);color:#fff;font-size:19px;font-weight:900;letter-spacing:.04em
+}
+.fq-campaign-dialog h1{margin:0 0 12px;font-size:clamp(25px,5vw,36px);line-height:1.12}
+.fq-campaign-dialog p{margin:0 0 14px;color:var(--muted);line-height:1.6}
+.fq-campaign-dialog ul{margin:14px 0 22px;padding-left:20px;line-height:1.7}
+.fq-campaign-primary,.fq-campaign-secondary{
+ display:block;width:100%;min-height:48px;border-radius:12px;padding:12px 16px;
+ font-weight:800;cursor:pointer
+}
+.fq-campaign-primary{border:0;background:var(--primary);color:#fff}
+.fq-campaign-secondary{margin-top:8px;border:1px solid var(--border);background:transparent;color:var(--text)}
+.fq-campaign-dialog small{display:block;margin-top:16px;color:var(--muted);line-height:1.5}
+@media(max-width:560px){.fq-campaign-dialog{padding:27px 21px;border-radius:19px}}
