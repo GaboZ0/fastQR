@@ -1,4 +1,5 @@
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
+import QRCodeStyling from "qr-code-styling";
 import {tx,translateText} from "../i18n";
 import {BarChart3,CalendarDays,Copy,ExternalLink,Globe2,LoaderCircle,Monitor,RefreshCw,Smartphone,Tablet,Bot,Trash2,WandSparkles} from "lucide-react";
 import {supabase} from "../lib/supabase";
@@ -12,6 +13,17 @@ function normalizeUrl(value){
  if(!["http:","https:"].includes(parsed.protocol)||!parsed.hostname||parsed.username||parsed.password)throw new Error("Ingresá una URL HTTP o HTTPS válida.");
  if(["localhost","127.0.0.1","0.0.0.0","::1"].includes(parsed.hostname.toLowerCase()))throw new Error("No se permiten direcciones locales.");
  return parsed.toString();
+}
+function DynamicQrPreview({value}){
+ const mountRef=useRef(null);
+ useEffect(()=>{
+  if(!mountRef.current||!value)return;
+  const qr=new QRCodeStyling({width:184,height:184,type:"svg",data:value,margin:8,qrOptions:{errorCorrectionLevel:"M"},dotsOptions:{color:"#17191c",type:"rounded"},backgroundOptions:{color:"#ffffff"},cornersSquareOptions:{color:"#17191c",type:"extra-rounded"},cornersDotOptions:{color:"#17191c",type:"dot"}});
+  mountRef.current.replaceChildren();
+  qr.append(mountRef.current);
+  return ()=>{if(mountRef.current)mountRef.current.replaceChildren();};
+ },[value]);
+ return <div className="dynamic-qr-preview-frame"><div ref={mountRef} className="dynamic-qr-preview-code" aria-label="Vista previa del código QR"/></div>;
 }
 function Breakdown({title,items,empty="Todavía no hay datos para este período."}){
  const max=Math.max(1,...(items||[]).map(x=>Number(x.value||0)));
@@ -91,10 +103,13 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
   </section>
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>{tr("Mis QR dinámicos","My dynamic QR codes")}</h2><p>{user?`${items.length} QR dinámico${items.length===1?"":"s"} `:"Tus QR aparecerán acá cuando inicies sesión."}</p></div>{user&&<button type="button" className="shortener-refresh" onClick={loadData}><RefreshCw size={14}/> Actualizar</button>}</div>
    {!user?<div className="shortener-empty"><BarChart3 size={34}/><p>{tr("Iniciá sesión para consultar tus QR dinámicos.","Sign in to view your dynamic QR codes.")}</p></div>:loading?<div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28}/><p>{tr("Cargando tus QR...","Loading your QR codes...")}</p></div>:items.length===0?<div className="shortener-empty"><BarChart3 size={36}/><h3>{tr("Todavía no creaste QR dinámicos","You haven't created any dynamic QR codes yet")}</h3><p>{tr("Cuando crees tu primer QR, aparecerá acá.","Your first QR code will appear here once you create it.")}</p></div>:
-   <div className="shortener-links">{items.map(item=>{const url=`${BASE}/d/${item.slug}`;return <article className="shortener-link-card" key={item.id}><div className="shortener-link-main"><strong>{item.title||"QR dinámico"}</strong><a href={url} target="_blank" rel="noreferrer">{url} <ExternalLink size={13}/></a><p title={item.destination_url}>{item.destination_url}</p><div className="shortener-link-meta"><span>{number(item.click_count)} escaneos acumulados</span><span>{new Date(item.created_at).toLocaleDateString("es-AR")}</span></div></div>
-    {editingId===item.id?<div className="shortener-form"><label htmlFor={`edit-${item.id}`}>{tr("Nuevo destino","New destination")}</label><input id={`edit-${item.id}`} value={editingDestination} onChange={e=>setEditingDestination(e.target.value)} maxLength={2048}/><div className="shortener-link-actions"><button type="button" onClick={()=>updateDestination(item)} disabled={busyId===item.id}>{tr("Guardar destino","Save destination")}</button><button type="button" onClick={()=>{setEditingId("");setEditingDestination("");}}>{tr("Cancelar","Cancel")}</button></div></div>:
-    <div className="shortener-link-actions"><button type="button" onClick={()=>copyUrl(item.slug)}><Copy size={15}/> Copiar</button><button type="button" onClick={()=>onCreateQr?.(url)}><BarChart3 size={15}/> {tr("Diseñar y descargar QR","Design and download QR")}</button><button type="button" onClick={()=>{setEditingId(item.id);setEditingDestination(item.destination_url);}}>{tr("Cambiar destino","Change destination")}</button><button type="button" className={analyticsId===item.id?"active":""} onClick={()=>analyticsId===item.id?setAnalyticsId(""):loadAnalytics(item.id)}><BarChart3 size={15}/> Estadísticas</button><button type="button" className="danger" onClick={()=>deleteQr(item)} disabled={busyId===item.id}>{busyId===item.id?<LoaderCircle className="loading-spinner" size={15}/>:<Trash2 size={15}/>} Eliminar</button></div>}
-    {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading}/>}
+   <div className="shortener-links dynamic-qr-cards">{items.map(item=>{const url=`${BASE}/d/${item.slug}`;return <article className="shortener-link-card dynamic-qr-card" key={item.id}>
+    <aside className="dynamic-qr-identity"><div className="dynamic-qr-identity-heading"><span className="dynamic-qr-status-dot"/><span>QR DINÁMICO</span></div><DynamicQrPreview value={url}/><strong className="dynamic-qr-card-title">{item.title||"QR dinámico"}</strong><div className="dynamic-qr-short-link"><a href={url} target="_blank" rel="noreferrer" title={url}>{url}</a><button type="button" onClick={()=>copyUrl(item.slug)} aria-label="Copiar enlace"><Copy size={15}/></button></div><div className="dynamic-qr-identity-meta"><span>{number(item.click_count)} escaneos acumulados</span><span>Creado el {new Date(item.created_at).toLocaleDateString("es-AR")}</span></div></aside>
+    <div className="dynamic-qr-content">{editingId===item.id?<div className="shortener-form dynamic-qr-edit"><label htmlFor={`edit-${item.id}`}>{tr("Nuevo destino","New destination")}</label><input id={`edit-${item.id}`} value={editingDestination} onChange={e=>setEditingDestination(e.target.value)} maxLength={2048}/><div className="shortener-link-actions"><button type="button" onClick={()=>updateDestination(item)} disabled={busyId===item.id}>{tr("Guardar destino","Save destination")}</button><button type="button" onClick={()=>{setEditingId("");setEditingDestination("");}}>{tr("Cancelar","Cancel")}</button></div></div>:<>
+     <div className="dynamic-qr-destination"><span>DESTINO ACTUAL</span><a href={item.destination_url} target="_blank" rel="noreferrer" title={item.destination_url}>{item.destination_url}<ExternalLink size={13}/></a></div>
+     <div className="shortener-link-actions dynamic-qr-actions"><button type="button" onClick={()=>onCreateQr?.(url)}><BarChart3 size={15}/> {tr("Descargar QR","Download QR")}</button><button type="button" onClick={()=>{setEditingId(item.id);setEditingDestination(item.destination_url);}}>{tr("Cambiar destino","Change destination")}</button><button type="button" className={analyticsId===item.id?"active":""} onClick={()=>analyticsId===item.id?setAnalyticsId(""):loadAnalytics(item.id)}><BarChart3 size={15}/> {analyticsId===item.id?"Ocultar estadísticas":"Estadísticas"}</button><button type="button" className="danger" onClick={()=>deleteQr(item)} disabled={busyId===item.id}>{busyId===item.id?<LoaderCircle className="loading-spinner" size={15}/>:<Trash2 size={15}/>} Eliminar</button></div>
+    </>}
+    {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading}/>}</div>
    </article>;})}</div>}
   </section><p className="shortener-disclaimer">{tr("Los QR dinámicos continúan funcionando aunque se agoten o venzan tus créditos. El crédito se consume únicamente al crearlos.","Dynamic QR codes keep working even if your credits run out or expire. Credits are only used when you create them.")}</p>
  </main>;
