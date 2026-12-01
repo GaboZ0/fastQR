@@ -540,6 +540,13 @@ function App() {
 
 
   useEffect(() => {
+    const promoCode = new URLSearchParams(window.location.search).get("promo");
+    if (promoCode && /^[a-z0-9_-]{3,40}$/i.test(promoCode)) {
+      try { sessionStorage.setItem("fastqr_pending_promo", promoCode.toUpperCase()); } catch { /* Storage may be unavailable; the free generator remains usable. */ }
+    }
+  }, []);
+
+  useEffect(() => {
     let mounted = true;
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted) return;
@@ -565,6 +572,36 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!authUser) return;
+    let promoCode = "";
+    try { promoCode = sessionStorage.getItem("fastqr_pending_promo") || ""; } catch { return; }
+    if (!promoCode) return;
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase.functions.invoke("claim-promotion", { body: { code: promoCode } });
+      if (!active) return;
+      if (error || !data?.success) {
+        const detail = data?.error || error?.message || "No pudimos activar el beneficio promocional.";
+        notify(detail, "warning");
+        return;
+      }
+      try { sessionStorage.removeItem("fastqr_pending_promo"); } catch { /* Ignore unavailable session storage. */ }
+      const expiry = data.expiresAt ? new Date(data.expiresAt).toLocaleDateString(language === "en" ? "en-US" : "es-AR") : "";
+      notify(
+        data.alreadyClaimed
+          ? `Tu cuenta ya tiene el beneficio del ${data.discountPercent}% activo hasta el ${expiry}.`
+          : `¡Beneficio activado! Tenés ${data.discountPercent}% de descuento hasta el ${expiry}.`,
+        "success",
+        7000
+      );
+      setActivePage("billing");
+    })().catch(() => {
+      if (active) notify("No pudimos activar el beneficio promocional. Volvé a intentarlo.", "warning");
+    });
+    return () => { active = false; };
+  }, [authUser, language, notify]);
 
   useEffect(() => {
     if (!authUser) {
