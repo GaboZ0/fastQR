@@ -2431,7 +2431,9 @@ function App() {
 
       <Analytics />
       
-      <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
+      <a className="skip-link" href="#main-content">Saltar al contenido</a>
+
+        <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
@@ -2760,7 +2762,7 @@ function App() {
       )}
 
       {activePage === "home" ? (
-      <main className="main">
+      <main className="main" id="main-content" tabIndex="-1">
 
         <section className="workspace">
 
