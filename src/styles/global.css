@@ -6789,24 +6789,17 @@ body{overflow-x:hidden}
 
 /* Centered expanded analytics view, opened only when a QR's statistics are visible */
 body:has(.dynamic-qr-card.has-analytics){overflow:hidden}
-body:has(.dynamic-qr-card.has-analytics)::before{
- content:"";
- position:fixed;
- inset:0;
- z-index:9990;
- background:rgba(5,7,10,.78);
- backdrop-filter:blur(7px);
- -webkit-backdrop-filter:blur(7px);
-}
+body:has(.dynamic-qr-card.has-analytics)::before{content:none!important;display:none!important}
 .dynamic-qr-card.has-analytics{
  position:fixed!important;
  z-index:9991!important;
- top:50%!important;
+ top:16px!important;
  left:50%!important;
- transform:translate(-50%,-50%)!important;
+ transform:translateX(-50%)!important;
  width:min(1680px,calc(100vw - 64px))!important;
  max-width:1680px!important;
- max-height:calc(100vh - 48px)!important;
+ height:calc(100dvh - 32px)!important;
+ max-height:calc(100dvh - 32px)!important;
  overflow-y:auto!important;
  overflow-x:hidden!important;
  overscroll-behavior:contain;
@@ -6819,13 +6812,13 @@ body:has(.dynamic-qr-card.has-analytics)::before{
  border:1px solid color-mix(in srgb,var(--primary) 35%,var(--border))!important;
  border-radius:18px!important;
  background:var(--surface,#17191c)!important;
- box-shadow:0 28px 100px rgba(0,0,0,.55)!important;
+ box-shadow:0 0 0 100vmax rgba(5,7,10,.78),0 28px 100px rgba(0,0,0,.55)!important;
 }
 .dynamic-qr-card.has-analytics .dynamic-qr-identity{
- position:sticky;
- top:0;
+ position:relative;
+ top:auto;
  align-self:stretch;
- min-height:100%;
+ min-height:0;
  justify-content:center;
 }
 .dynamic-qr-card.has-analytics .dynamic-qr-content{min-width:0;width:100%}
@@ -6859,6 +6852,7 @@ body:has(.dynamic-qr-card.has-analytics)::before{
   left:8px!important;
   transform:none!important;
   width:calc(100vw - 16px)!important;
+  height:calc(100dvh - 16px)!important;
   max-height:calc(100dvh - 16px)!important;
   display:flex!important;
   flex-direction:column!important;
