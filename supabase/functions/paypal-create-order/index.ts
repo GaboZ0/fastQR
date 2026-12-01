@@ -18,7 +18,7 @@ async function requireActiveUser(req:Request){
 async function readJson(req:Request){const v=await req.json().catch(()=>null);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("INVALID_JSON");return v as Record<string,unknown>;}
 function errorResponse(req:Request,error:unknown){
  const code=error instanceof Error?error.message:"INTERNAL_ERROR";
- const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED:[503,"PayPal no está configurado para el entorno seleccionado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],TOO_MANY_PENDING_ORDERS:[429,"Tenés demasiadas compras pendientes. Esperá unos minutos antes de crear otra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
+ const map:Record<string,[number,string]>={UNAUTHORIZED:[401,"Iniciá sesión para continuar."],ACCOUNT_SUSPENDED:[403,"La cuenta está suspendida."],INVALID_JSON:[400,"La solicitud no tiene un formato válido."],INVALID_REQUEST:[400,"Faltan datos obligatorios."],SERVER_CONFIGURATION_ERROR:[500,"El servicio todavía no está configurado."],PROFILE_LOOKUP_FAILED:[500,"No se pudo validar la cuenta."],EXCHANGE_RATE_UNAVAILABLE:[503,"No pudimos obtener la cotización MEP. Intentá más tarde."],PAYPAL_NOT_CONFIGURED:[503,"PayPal no está configurado para el entorno seleccionado."],PAYPAL_AUTH_FAILED:[502,"No se pudo autenticar con PayPal."],ORDER_RECORD_FAILED:[500,"No se pudo registrar la compra."],PROMOTION_LOOKUP_FAILED:[500,"No se pudo validar el beneficio promocional."],TOO_MANY_PENDING_ORDERS:[429,"Tenés demasiadas compras pendientes. Esperá unos minutos antes de crear otra."],PAYPAL_ORDER_CREATE_FAILED:[502,"PayPal no pudo crear la orden."],PAYPAL_APPROVAL_LINK_MISSING:[502,"PayPal no devolvió un enlace de aprobación válido."],ORDER_RECORD_UPDATE_FAILED:[500,"No se pudo actualizar la orden."],ORDER_NOT_FOUND:[404,"No encontramos esa orden."],ORDER_NOT_PAYABLE:[409,"La orden ya no se puede pagar."],PAYPAL_CAPTURE_NOT_COMPLETED:[409,"PayPal todavía no confirmó el pago."],PAYPAL_CAPTURE_MISMATCH:[409,"No se pudo validar el importe del pago."],PAYMENT_FULFILLMENT_FAILED:[500,"El pago se confirmó, pero no se pudo acreditar. Se requiere revisión."]};
  const [status,message]=map[code]??[500,"No se pudo completar la operación. Intentá nuevamente."];
  if(status>=500)console.error("PayPal backend error:",code,error);
  return json(req,{success:false,error:message,code},status);
@@ -30,6 +30,26 @@ const base = PAYPAL_IS_LIVE ? "https://api-m.paypal.com" : "https://api-m.sandbo
 const providerEnvironment = PAYPAL_IS_LIVE ? "production" : "test";
 const metadataEnvironment = PAYPAL_IS_LIVE ? "live" : "sandbox";
 const fmt = (n: number) => n.toFixed(2);
+async function getActiveCoupon(admin: any, userId: string) {
+  const now = new Date();
+  const { data: coupons, error } = await admin.from("user_promotion_coupons")
+    .select("id, campaign_id, expires_at")
+    .eq("user_id", userId).gt("expires_at", now.toISOString())
+    .order("activated_at", { ascending: false }).limit(5);
+  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
+  for (const coupon of coupons ?? []) {
+    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
+      .select("discount_percent, active, starts_at, ends_at")
+      .eq("id", coupon.campaign_id).maybeSingle();
+    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
+    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
+        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
+      return { id: coupon.id, percent: Number(campaign.discount_percent) };
+    }
+  }
+  return null;
+}
+
 async function getToken() {
   const id = Deno.env.get("PAYPAL_CLIENT_ID"), secret = Deno.env.get("PAYPAL_CLIENT_SECRET");
   if (!id || !secret || !["live","sandbox"].includes(PAYPAL_ENV)) throw new Error("PAYPAL_NOT_CONFIGURED");
@@ -65,33 +85,38 @@ Deno.serve(async (req:Request) => {
       if(!qr.ok) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
       const q=await qr.json(),rate=Number(q?.venta),updated=q?.fechaActualizacion;
       if(!Number.isFinite(rate)||rate<=0||typeof updated!=="string"||Number.isNaN(Date.parse(updated))||Date.now()-Date.parse(updated)>96*3600000||Date.parse(updated)-Date.now()>300000) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
-      amount=Number((selected.price*quantity).toFixed(2));
+      const coupon=await getActiveCoupon(admin,user.id);
+      const discountFactor=coupon?1-coupon.percent/100:1;
+      amount=Number((selected.price*quantity*discountFactor).toFixed(2));
+      const discountedUnitPrice=Number((selected.price*discountFactor).toFixed(4));
       const amountArs=Math.round(amount*rate*100)/100;
       const {data,error}=await admin.from("credit_orders").insert({
         user_id:user.id,product_code:packageCode,credit_type:"dynamic_qr",
         package_quantity:quantity,credits_granted:selected.credits*quantity,
-        unit_price_usd:selected.price,amount_usd:amount,currency:"ARS",
+        unit_price_usd:discountedUnitPrice,amount_usd:amount,currency:"ARS",
         amount_ars:amountArs,exchange_rate_ars:rate,
         exchange_rate_source:"DolarAPI · Dólar Bolsa · punta vendedora",exchange_rate_at:updated,
         provider:"paypal",status:"pending",provider_environment:providerEnvironment,
-        metadata:{environment:metadataEnvironment,payment_currency:"USD",wallet:"unified",package_code:packageCode}
+        metadata:{environment:metadataEnvironment,payment_currency:"USD",wallet:"unified",package_code:packageCode,original_amount_usd:Number((selected.price*quantity).toFixed(2)),promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId=data.id;description="FastQR · "+String(selected.credits*quantity)+" créditos unificados";
-      extra={packageCode,packageQuantity:quantity,credits:selected.credits*quantity,amountArs,exchangeRateArs:rate};
+      extra={packageCode,packageQuantity:quantity,credits:selected.credits*quantity,amountArs,exchangeRateArs:rate,discountPercent:coupon?.percent??0};
     } else if(productType==="premium") {
-      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:15,months:6,label:"FastQR Premium · 6 meses"},premium_12m:{amount:25,months:12,label:"FastQR Premium · 12 meses"}};
+      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"FastQR Premium · 6 meses"},premium_12m:{amount:34.99,months:12,label:"FastQR Premium · 12 meses"}};
       const plan=typeof body.planCode==="string"?plans[body.planCode]:undefined;
       if(!plan) throw new Error("INVALID_REQUEST");
-      amount=plan.amount; description=plan.label; kind="premium";
+      const coupon=await getActiveCoupon(admin,user.id);
+      const discountFactor=coupon?1-coupon.percent/100:1;
+      amount=Number((plan.amount*discountFactor).toFixed(2)); description=plan.label; kind="premium";
       const {data,error}=await admin.from("premium_payments").insert({
         user_id:user.id,provider:"paypal",payment_type:"one_time",status:"pending",
         amount:amount,currency:"USD",reference_amount_usd:amount,
         plan_code:body.planCode,duration_months:plan.months,
-        metadata:{environment:metadataEnvironment,product:"premium"}
+        metadata:{environment:metadataEnvironment,product:"premium",original_amount_usd:plan.amount,promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
-      recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months};
+      recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months,discountPercent:coupon?.percent??0};
     } else throw new Error("INVALID_REQUEST");
 
     const origin=siteOrigin(req);
