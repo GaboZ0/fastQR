@@ -173,7 +173,8 @@ function StyleSample({ category, value }) {
 
 }
 
-function StyleSelector({ title, description, category, options, value, onChange }) {
+function StyleSelector({ title, description, category, options, value, onChange, language = "es" }) {
+  const tr = (value) => translateText(language, value);
 
   return (
 
@@ -215,7 +216,7 @@ function StyleSelector({ title, description, category, options, value, onChange 
 
               </span>
 
-              <span className="style-card-name">{option.name}</span>
+              <span className="style-card-name">{tr(option.name)}</span>
 
               {selected && <span className="style-card-check">✓</span>}
 
@@ -305,7 +306,7 @@ function ColorEditor({
           className={`${mode === "gradient" ? "active" : ""} ${!isPremiumActive ? "premium-feature-locked" : ""}`}
           onClick={() => isPremiumActive ? onModeChange("gradient") : onPremiumClick?.()}
           aria-pressed={mode === "gradient"}
-          aria-label={isPremiumActive ? "Usar degradado" : "Degradado, función Premium"}
+          aria-label={isPremiumActive ? tr("Usar degradado") : tr("Degradado, función Premium")}
         >
           Degradado
           {!isPremiumActive && <Heart size={13} aria-hidden="true" />}
@@ -615,7 +616,7 @@ function App() {
       );
       setActivePage("billing");
     })().catch(() => {
-      if (active) notify("No pudimos activar el beneficio promocional. Volvé a intentarlo.", "warning");
+      if (active) notify(tr("No pudimos activar el beneficio promocional. Volvé a intentarlo."), "warning");
     });
     return () => { active = false; };
   }, [authUser, language, notify]);
@@ -720,7 +721,7 @@ function App() {
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "No se pudo cancelar la renovación.");
       setPremiumSubscription((current) => current ? { ...current, status: "cancelled", cancel_at_period_end: true } : current);
-      notify("La renovación automática fue cancelada. Tu acceso se conserva hasta el final del período pagado.", "success");
+      notify(tr("La renovación automática fue cancelada. Tu acceso se conserva hasta el final del período pagado."), "success");
       await refreshAuthProfile();
     } catch (error) {
       console.error("Error al cancelar Premium:", error);
@@ -730,7 +731,7 @@ function App() {
 
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
-      setAdminError("No tenés permisos para acceder al panel administrativo.");
+      setAdminError(tr("No tenés permisos para acceder al panel administrativo."));
       setAdminUsers([]);
       setAdminStats(null);
       return;
@@ -775,7 +776,7 @@ function App() {
     if (!authUser || authProfile?.role !== "ceo") {
       setAuditLogs([]);
       setAuditTotal(0);
-      setAuditError("El registro de auditoría está disponible únicamente para el CEO.");
+      setAuditError(tr("El registro de auditoría está disponible únicamente para el CEO."));
       return;
     }
 
@@ -806,11 +807,11 @@ function App() {
     if (rawDays === null) return;
     const days = Number(rawDays.trim());
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      setAdminError("Ingresá una cantidad entera de días entre 1 y 3650.");
+      setAdminError(tr("Ingresá una cantidad entera de días entre 1 y 3650."));
       return;
     }
     if (action === "remove_premium_days" && (!targetUser.premium_until || new Date(targetUser.premium_until).getTime() <= Date.now())) {
-      setAdminError("Esta cuenta no tiene Premium vigente para descontar.");
+      setAdminError(tr("Esta cuenta no tiene Premium vigente para descontar."));
       return;
     }
     if (!window.confirm(`Confirmá: ${verb} ${days} día(s) de Premium a ${targetUser.email}. Esta acción modifica el vencimiento de su plan.`)) return;
@@ -845,7 +846,7 @@ function App() {
   const changeUserRole = async (targetUser) => {
     if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo") return;
     if (targetUser.id === authUser?.id) {
-      setAdminError("No podés modificar tu propio rol.");
+      setAdminError(tr("No podés modificar tu propio rol."));
       return;
     }
 
@@ -892,7 +893,7 @@ function App() {
   const setUserSuspension = async (targetUser) => {
     if (authProfile?.role !== "ceo" || !targetUser?.id || targetUser.role === "ceo") return;
     if (targetUser.id === authUser?.id) {
-      setAdminError("No podés suspender tu propia cuenta.");
+      setAdminError(tr("No podés suspender tu propia cuenta."));
       return;
     }
 
@@ -969,9 +970,9 @@ function App() {
         });
         if (signUpError) throw signUpError;
         if (!data.session) {
-          setAuthMessage("Te enviamos un correo para verificar tu cuenta. Revisá tu bandeja de entrada y spam.");
+          setAuthMessage(tr("Te enviamos un correo para verificar tu cuenta. Revisá tu bandeja de entrada y spam."));
         } else {
-          setAuthMessage("¡Tu cuenta fue creada correctamente!");
+          setAuthMessage(tr("¡Tu cuenta fue creada correctamente!"));
           setAuthMode("account");
         }
       } else if (authMode === "login") {
@@ -982,23 +983,23 @@ function App() {
         if (signInError) {
           const message = `${signInError.message || ""} ${signInError.code || ""}`.toLowerCase();
           if (message.includes("banned") || message.includes("user_banned")) {
-            throw new Error("Esta cuenta está suspendida. Contactá al equipo de fastqr para solicitar ayuda.");
+            throw new Error(tr("Esta cuenta está suspendida. Contactá al equipo de fastqr para solicitar ayuda."));
           }
           throw signInError;
         }
-        setAuthMessage("¡Iniciaste sesión correctamente!");
+        setAuthMessage(tr("¡Iniciaste sesión correctamente!"));
         setAuthMode("account");
       } else if (authMode === "update-password") {
         const { error: updateError } = await supabase.auth.updateUser({ password: authPassword });
         if (updateError) throw updateError;
-        setAuthMessage("Tu contraseña se actualizó correctamente.");
+        setAuthMessage(tr("Tu contraseña se actualizó correctamente."));
         setAuthMode("account");
       } else {
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(authEmail.trim(), {
           redirectTo: window.location.origin
         });
         if (resetError) throw resetError;
-        setAuthMessage("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.");
+        setAuthMessage(tr("Si el correo está registrado, recibirás un enlace para restablecer tu contraseña."));
       }
     } catch (submitError) {
       setAuthError(submitError.message || "No se pudo completar la operación. Intentá nuevamente.");
@@ -1011,12 +1012,12 @@ function App() {
     event.preventDefault();
     const cleanName = profileName.trim();
     if (!cleanName) {
-      setProfileError("Ingresá un nombre para continuar.");
+      setProfileError(tr("Ingresá un nombre para continuar."));
       setProfileNotice("");
       return;
     }
     if (cleanName.length > 100) {
-      setProfileError("El nombre no puede superar los 100 caracteres.");
+      setProfileError(tr("El nombre no puede superar los 100 caracteres."));
       setProfileNotice("");
       return;
     }
@@ -1057,17 +1058,17 @@ function App() {
     setPasswordError("");
     setPasswordNotice("");
     if (newPassword.length < 8) {
-      setPasswordError("La contraseña debe tener al menos 8 caracteres.");
+      setPasswordError(tr("La contraseña debe tener al menos 8 caracteres."));
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setPasswordError("Las contraseñas no coinciden.");
+      setPasswordError(tr("Las contraseñas no coinciden."));
       return;
     }
 
     const hasPasswordProvider = (authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email"));
     if (hasPasswordProvider && !currentPassword) {
-      setPasswordError("Ingresá tu contraseña actual para continuar.");
+      setPasswordError(tr("Ingresá tu contraseña actual para continuar."));
       return;
     }
 
@@ -1078,9 +1079,9 @@ function App() {
           email: authUser?.email || "",
           password: currentPassword,
         });
-        if (reauthError) throw new Error("La contraseña actual no es correcta.");
+        if (reauthError) throw new Error(tr("La contraseña actual no es correcta."));
       } else {
-        throw new Error("Tu cuenta utiliza Google u otro proveedor. Solicitá un enlace de recuperación desde el acceso de fastqr para establecer una contraseña.");
+        throw new Error(tr("Tu cuenta utiliza Google u otro proveedor. Solicitá un enlace de recuperación desde el acceso de fastqr para establecer una contraseña."));
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
@@ -1099,21 +1100,21 @@ function App() {
     event.preventDefault();
     setDeleteAccountError("");
     if (deleteConfirmationText !== "DELETE") {
-      setDeleteAccountError("Escribí DELETE exactamente para confirmar.");
+      setDeleteAccountError(tr("Escribí DELETE exactamente para confirmar."));
       return;
     }
     const hasEmailPasswordProvider = authUser?.app_metadata?.providers?.includes("email")
       || authUser?.identities?.some((identity) => identity.provider === "email");
     if (!hasEmailPasswordProvider && authUser?.last_sign_in_at
       && Date.now() - new Date(authUser.last_sign_in_at).getTime() > 10 * 60 * 1000) {
-      setDeleteAccountError("Por seguridad, cerrá sesión e ingresá nuevamente con tu proveedor (por ejemplo, Google) antes de eliminar la cuenta.");
+      setDeleteAccountError(tr("Por seguridad, cerrá sesión e ingresá nuevamente con tu proveedor (por ejemplo, Google) antes de eliminar la cuenta."));
       return;
     }
     if ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword) {
-      setDeleteAccountError("Ingresá tu contraseña actual para verificar tu identidad.");
+      setDeleteAccountError(tr("Ingresá tu contraseña actual para verificar tu identidad."));
       return;
     }
-    if (!window.confirm("Esta acción es irreversible. Se eliminarán tus datos personales y contenidos, y se conservarán únicamente registros económicos anonimizados. ¿Continuar?")) return;
+    if (!window.confirm(tr("Esta acción es irreversible. Se eliminarán tus datos personales y contenidos, y se conservarán únicamente registros económicos anonimizados. ¿Continuar?"))) return;
     setDeleteAccountBusy(true);
     try {
       if ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email"))) {
@@ -1121,7 +1122,7 @@ function App() {
           email: authUser.email || "",
           password: deleteCurrentPassword,
         });
-        if (reauthError) throw new Error("La contraseña actual no es correcta.");
+        if (reauthError) throw new Error(tr("La contraseña actual no es correcta."));
       }
       const { data, error } = await supabase.functions.invoke("delete-account", {
         body: { confirmation: "DELETE" }
@@ -1135,7 +1136,7 @@ function App() {
       setDeleteCurrentPassword("");
       setDeleteAccountError("");
       setActivePage("home");
-      notify("Tu cuenta fue eliminada correctamente.", "success");
+      notify(tr("Tu cuenta fue eliminada correctamente."), "success");
     } catch (error) {
       console.error("Error al eliminar la cuenta:", error);
       setDeleteAccountError(error?.message || "No se pudo eliminar la cuenta. Iniciá sesión nuevamente e intentá otra vez.");
@@ -1204,7 +1205,7 @@ function App() {
     setAuthPassword("");
     setAuthMode("login");
     setAuthError("");
-    setAuthMessage("Ingresá con la cuenta que querés utilizar.");
+    setAuthMessage(tr("Ingresá con la cuenta que querés utilizar."));
     setAuthModalOpen(true);
   };
 
@@ -1223,7 +1224,7 @@ function App() {
     setQrResolution(1024);
     setTransparentBackground(false);
     setAuthMode("login");
-    setAuthMessage("Cerraste sesión correctamente.");
+    setAuthMessage(tr("Cerraste sesión correctamente."));
   };
 
   const qrContainerRef = useRef(null);
@@ -1770,31 +1771,31 @@ function App() {
     if (qrType === "whatsapp") {
       const phone = content.replace(/\D/g, "");
       if (phone.length < 8 || phone.length > 15) {
-        throw new Error("Ingresá un número de WhatsApp válido con código de país.");
+        throw new Error(tr("Ingresá un número de WhatsApp válido con código de país."));
       }
       return `https://wa.me/${phone}`;
     }
 
     if (qrType === "wifi") {
       const ssid = wifiName.trim();
-      if (!ssid) throw new Error("Ingresá el nombre de la red Wi-Fi.");
-      if (ssid.length > 32) throw new Error("El nombre de la red Wi-Fi no puede superar 32 caracteres.");
-      if (wifiSecurity !== "nopass" && !wifiPassword) throw new Error("Ingresá la contraseña de la red Wi-Fi.");
-      if (wifiPassword.length > 63) throw new Error("La contraseña Wi-Fi no puede superar 63 caracteres.");
+      if (!ssid) throw new Error(tr("Ingresá el nombre de la red Wi-Fi."));
+      if (ssid.length > 32) throw new Error(tr("El nombre de la red Wi-Fi no puede superar 32 caracteres."));
+      if (wifiSecurity !== "nopass" && !wifiPassword) throw new Error(tr("Ingresá la contraseña de la red Wi-Fi."));
+      if (wifiPassword.length > 63) throw new Error(tr("La contraseña Wi-Fi no puede superar 63 caracteres."));
       const passwordPart = wifiSecurity === "nopass" ? "" : `P:${escapeWifiValue(wifiPassword)};`;
       return `WIFI:T:${wifiSecurity};S:${escapeWifiValue(ssid)};${passwordPart}H:${wifiHidden ? "true" : "false"};;`;
     }
     if (qrType === "text") {
       const value = content.trim();
-      if (!value) throw new Error("Escribí el texto que querés incluir en el QR.");
-      if (value.length > 2000) throw new Error("El texto no puede superar los 2000 caracteres.");
+      if (!value) throw new Error(tr("Escribí el texto que querés incluir en el QR."));
+      if (value.length > 2000) throw new Error(tr("El texto no puede superar los 2000 caracteres."));
       return value;
     }
     if (qrType === "vcard") {
       if (!vcardName.trim() && content.trim().startsWith("BEGIN:VCARD")) return content.trim();
       const name = vcardName.trim();
-      if (!name) throw new Error("Ingresá el nombre del contacto.");
-      if (!vcardPhone.trim() && !vcardEmail.trim()) throw new Error("Ingresá al menos un teléfono o correo.");
+      if (!name) throw new Error(tr("Ingresá el nombre del contacto."));
+      if (!vcardPhone.trim() && !vcardEmail.trim()) throw new Error(tr("Ingresá al menos un teléfono o correo."));
       const esc = (value) => String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
       return ["BEGIN:VCARD","VERSION:3.0",`FN:${esc(name)}`,vcardOrganization.trim() ? `ORG:${esc(vcardOrganization)}` : "",vcardPhone.trim() ? `TEL;TYPE=CELL:${esc(vcardPhone)}` : "",vcardEmail.trim() ? `EMAIL:${esc(vcardEmail)}` : "","END:VCARD"].filter(Boolean).join("\r\n");
     }
@@ -1807,11 +1808,11 @@ function App() {
           if (!/(^|\.)instagram\.com$/i.test(parsed.hostname)) throw new Error();
           username = parsed.pathname.split("/").filter(Boolean)[0] || "";
         } catch {
-          throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+          throw new Error(tr("Ingresá un usuario o enlace válido de Instagram."));
         }
       }
       if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) {
-        throw new Error("Ingresá un usuario o enlace válido de Instagram.");
+        throw new Error(tr("Ingresá un usuario o enlace válido de Instagram."));
       }
       return `https://www.instagram.com/${username}/`;
     }
@@ -1838,7 +1839,7 @@ function App() {
 
     } catch {
 
-      throw new Error("Ingresá una dirección web válida, comenzando con https://");
+      throw new Error(tr("Ingresá una dirección web válida, comenzando con https://"));
 
     }
 
@@ -1901,7 +1902,7 @@ function App() {
         // Confirmamos que qr-code-styling produjo una imagen válida.
         const renderedBlob = await qr.getRawData("png");
         if (!(renderedBlob instanceof Blob) || renderedBlob.size === 0) {
-          throw new Error("No se pudo preparar la imagen del código QR.");
+          throw new Error(tr("No se pudo preparar la imagen del código QR."));
         }
         if (token !== qrGenerationTokenRef.current) return;
 
@@ -2045,16 +2046,16 @@ function App() {
 
   const afterQrDownload = async () => {
     if (!authUser) {
-      notify("¡Tu QR está listo! Para guardar tus códigos en fastqr y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.", "success", 6500);
+      notify(tr("¡Tu QR está listo! Para guardar tus códigos en fastqr y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita."), "success", 6500);
       return;
     }
     if (qrType === "wifi") {
-      notify("¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial.", "success", 6000);
+      notify(tr("¡QR descargado! Por seguridad, los datos de acceso Wi-Fi no se guardan en tu historial."), "success", 6000);
       return;
     }
     try {
       await saveQrToHistory();
-      notify("¡QR descargado y guardado en Mis QR!", "success");
+      notify(tr("¡QR descargado y guardado en Mis QR!"), "success");
     } catch (historySaveError) {
       const message = "El QR se descargó, pero no pudimos guardarlo en tu historial: " + (historySaveError.message || "error desconocido");
       setError(message);
@@ -2073,7 +2074,7 @@ function App() {
         const context = canvas.getContext("2d");
 
         if (!context) {
-          reject(new Error("No se pudo procesar la imagen."));
+          reject(new Error(tr("No se pudo procesar la imagen.")));
           return;
         }
 
@@ -2170,7 +2171,7 @@ function App() {
         resolve(canvas.toDataURL("image/png"));
       };
 
-      image.onerror = () => reject(new Error("No se pudo leer esa imagen."));
+      image.onerror = () => reject(new Error(tr("No se pudo leer esa imagen.")));
       image.src = source;
     });
   };
@@ -2186,13 +2187,13 @@ function App() {
 
     const allowedTypes = ["image/png", "image/jpeg", "image/svg+xml"];
     if (!allowedTypes.includes(file.type)) {
-      setLogoError("Usá una imagen PNG, JPG o SVG.");
+      setLogoError(tr("Usá una imagen PNG, JPG o SVG."));
       event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setLogoError("La imagen no puede superar los 5 MB.");
+      setLogoError(tr("La imagen no puede superar los 5 MB."));
       event.target.value = "";
       return;
     }
@@ -2202,7 +2203,7 @@ function App() {
       const source = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error("No se pudo cargar el archivo."));
+        reader.onerror = () => reject(new Error(tr("No se pudo cargar el archivo.")));
         reader.readAsDataURL(file);
       });
 
@@ -2223,7 +2224,7 @@ function App() {
       const preparedImage = await prepareLogoImage(logoData, checked, logoRemoveWhiteBackground, logoWhiteTolerance, logoRemoveAllWhites, logoBackgroundKeyColor);
       setLogoForQr(preparedImage);
     } catch {
-      setLogoError("No se pudo actualizar el fondo del logo.");
+      setLogoError(tr("No se pudo actualizar el fondo del logo."));
     }
   };
 
@@ -2235,7 +2236,7 @@ function App() {
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
-      setLogoError("No se pudo quitar el fondo blanco del logo.");
+      setLogoError(tr("No se pudo quitar el fondo blanco del logo."));
     }
   };
 
@@ -2247,7 +2248,7 @@ function App() {
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
-      setLogoError("No se pudieron procesar los blancos del logo.");
+      setLogoError(tr("No se pudieron procesar los blancos del logo."));
     }
   };
 
@@ -2259,7 +2260,7 @@ function App() {
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
-      setLogoError("No se pudo actualizar el color de fondo del logo.");
+      setLogoError(tr("No se pudo actualizar el color de fondo del logo."));
     }
   };
 
@@ -2271,7 +2272,7 @@ function App() {
       setLogoForQr(preparedImage);
       setLogoError("");
     } catch {
-      setLogoError("No se pudo ajustar la eliminación del fondo.");
+      setLogoError(tr("No se pudo ajustar la eliminación del fondo."));
     }
   };
 
@@ -2295,7 +2296,7 @@ function App() {
       if (format === "pdf") {
         printWindow = window.open("", "_blank");
         if (!printWindow) {
-          throw new Error("Permití las ventanas emergentes para guardar el PDF.");
+          throw new Error(tr("Permití las ventanas emergentes para guardar el PDF."));
         }
         printWindow.opener = null;
         printWindow.document.write(`<!doctype html><html lang="${language === "en" ? "en" : "es"}"><head><meta charset="utf-8"><title>${tr("fastqr - Guardar código QR en PDF")}</title></head><body>${tr("Preparando el código QR...")}</body></html>`);
@@ -2318,7 +2319,7 @@ function App() {
       });
 
       const blob = await qrCodeRef.current.getRawData(format === "svg" ? "svg" : "png");
-      if (!blob) throw new Error("No se pudo preparar el archivo.");
+      if (!blob) throw new Error(tr("No se pudo preparar el archivo."));
 
       if (format === "svg") {
         const downloadUrl = URL.createObjectURL(blob);
@@ -2355,10 +2356,10 @@ function App() {
         printWindow.document.close();
         window.setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
       } else {
-        throw new Error("Formato de descarga no compatible.");
+        throw new Error(tr("Formato de descarga no compatible."));
       }
 
-      if (format === "pdf") notify("Se abrió la impresión: elegí «Guardar como PDF».", "success");
+      if (format === "pdf") notify(tr("Se abrió la impresión: elegí «Guardar como PDF»."), "success");
       else notify("Archivo SVG preparado correctamente.", "success");
       await afterQrDownload();
     } catch (exportError) {
@@ -2485,13 +2486,13 @@ function App() {
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
         setHistoryItems(updated);
       } catch {
-        setHistoryError("No se pudo actualizar el historial de este navegador.");
+        setHistoryError(tr("No se pudo actualizar el historial de este navegador."));
       }
     }
   };
 
   const clearHistory = async () => {
-    if (!window.confirm("¿Querés eliminar todos los QR de tu historial? Esta acción no se puede deshacer.")) return;
+    if (!window.confirm(tr("¿Querés eliminar todos los QR de tu historial? Esta acción no se puede deshacer."))) return;
     setHistoryError("");
     if (authUser) {
       const { error: deleteError } = await supabase.from("qr_history").delete().eq("user_id", authUser.id);
@@ -2501,7 +2502,7 @@ function App() {
       }
     } else {
       try { localStorage.removeItem(HISTORY_STORAGE_KEY); }
-      catch { setHistoryError("No se pudo vaciar el historial del navegador."); return; }
+      catch { setHistoryError(tr("No se pudo vaciar el historial del navegador.")); return; }
     }
     setHistoryItems([]);
   };
@@ -2579,7 +2580,7 @@ function App() {
     if (path === "/pagos/cancelado" || path === "/pagos/suscripcion/cancelada") {
       sessionStorage.removeItem("fastqr_pending_order");
       sessionStorage.removeItem("fastqr_pending_subscription");
-      notify("El proceso de pago fue cancelado. No se realizó ningún cobro.", "info");
+      notify(tr("El proceso de pago fue cancelado. No se realizó ningún cobro."), "info");
       setActivePage("billing");
       clearPaymentUrl();
       return;
@@ -2591,11 +2592,11 @@ function App() {
       const isFailure = path.endsWith("/fallido");
       const isPending = path.endsWith("/pendiente");
       if (isFailure) {
-        notify("Mercado Pago no aprobó la operación. No se acreditaron créditos ni Premium.", "warning");
+        notify(tr("Mercado Pago no aprobó la operación. No se acreditaron créditos ni Premium."), "warning");
       } else if (isPending) {
-        notify("Mercado Pago dejó el pago pendiente. fastqr actualizará el estado cuando llegue la confirmación.", "info");
+        notify(tr("Mercado Pago dejó el pago pendiente. fastqr actualizará el estado cuando llegue la confirmación."), "info");
       } else {
-        notify("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos.", "info");
+        notify(tr("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos."), "info");
         refreshAuthProfile().catch(() => {});
       }
       setActivePage(pendingSubscription ? "profile" : "credits");
@@ -2606,13 +2607,13 @@ function App() {
       const token = new URLSearchParams(window.location.search).get("token");
       let pending = null;
       try { pending = JSON.parse(sessionStorage.getItem("fastqr_pending_order") || "null"); } catch { pending = null; }
-      if (!token || !pending?.recordId) { notify("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo.", "warning"); setActivePage("credits"); clearPaymentUrl(); return; }
+      if (!token || !pending?.recordId) { notify(tr("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo."), "warning"); setActivePage("credits"); clearPaymentUrl(); return; }
       sessionStorage.removeItem("fastqr_pending_order");
       supabase.functions.invoke("paypal-capture-order", { body: { recordId: pending.recordId, paypalOrderId: token } })
         .then(async ({ data, error }) => {
           if (error || !data?.success) throw new Error(data?.error || error?.message || "No se pudo confirmar el pago.");
           await refreshAuthProfile();
-          notify("¡Pago confirmado! La acreditación fue procesada correctamente.", "success");
+          notify(tr("¡Pago confirmado! La acreditación fue procesada correctamente."), "success");
           setActivePage(data.productType === "premium" ? "profile" : "credits");
         })
         .catch((paymentError) => { notify(paymentError.message || "El pago todavía no pudo confirmarse. Actualizá la sección de compras.", "error"); setActivePage("credits"); })
@@ -2621,7 +2622,7 @@ function App() {
     }
     if (path === "/pagos/suscripcion/resultado") {
       sessionStorage.removeItem("fastqr_pending_subscription");
-      notify("PayPal recibió tu aprobación. Estamos esperando la confirmación de la suscripción para activar Premium.", "info");
+      notify(tr("PayPal recibió tu aprobación. Estamos esperando la confirmación de la suscripción para activar Premium."), "info");
       setActivePage("profile");
       clearPaymentUrl();
     }
@@ -2671,7 +2672,7 @@ function App() {
             <div className={`app-notification notification-${item.type} ${item.exiting ? "is-exiting" : ""}`} key={item.id} role={item.type === "error" ? "alert" : "status"}>
               <Icon size={20} className="notification-icon" />
               <p>{item.message}</p>
-              <button type="button" className="notification-dismiss" onClick={() => dismissNotification(item.id)} aria-label="Cerrar notificación"><X size={16} /></button>
+              <button type="button" className="notification-dismiss" onClick={() => dismissNotification(item.id)} aria-label={tr("Cerrar notificación")}><X size={16} /></button>
             </div>
           );
         })}
@@ -2684,20 +2685,20 @@ function App() {
           <button type="button" className="fq-campaign-close" onClick={() => setPromoLandingVisible(false)} aria-label="Cerrar">×</button>
           <span className="fq-campaign-eyebrow">fastqr · LANZAMIENTO</span>
           <div className="fq-campaign-discount">50% OFF</div>
-          <h1 id="fq-campaign-title">¡Probá fastqr Premium con un beneficio especial!</h1>
-          <p>Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento durante 15 días en planes Premium y paquetes de créditos.</p>
+          <h1 id="fq-campaign-title">{tr("¡Probá fastqr Premium con un beneficio especial!")}</h1>
+          <p>{tr("Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento durante 15 días en planes Premium y paquetes de créditos.")}</p>
           <ul>
-            <li>Un beneficio individual vinculado a tu cuenta</li>
-            <li>15 días desde el momento de la activación</li>
-            <li>Sin afectar el generador gratuito ni exigir registro para crear QR normales</li>
+            <li>{tr("Un beneficio individual vinculado a tu cuenta")}</li>
+            <li>{tr("15 días desde el momento de la activación")}</li>
+            <li>{tr("Sin afectar el generador gratuito ni exigir registro para crear QR normales")}</li>
           </ul>
-          <button type="button" className="fq-campaign-primary" onClick={() => { setPromoLandingVisible(false); openAuthModal("login"); }}>Iniciar sesión y activar mi beneficio</button>
-          <button type="button" className="fq-campaign-secondary" onClick={() => setPromoLandingVisible(false)}>Seguir usando fastqr gratis</button>
-          <small>El cupón se activa una sola vez por cuenta. El descuento mensual se aplica al primer mes; las renovaciones vuelven al precio estándar.</small>
+          <button type="button" className="fq-campaign-primary" onClick={() => { setPromoLandingVisible(false); openAuthModal("login"); }}>{tr("Iniciar sesión y activar mi beneficio")}</button>
+          <button type="button" className="fq-campaign-secondary" onClick={() => setPromoLandingVisible(false)}>{tr("Seguir usando fastqr gratis")}</button>
+          <small>{tr("El cupón se activa una sola vez por cuenta. El descuento mensual se aplica al primer mes; las renovaciones vuelven al precio estándar.")}</small>
         </section>
       </div>}
 
-      <a className="skip-link" href="#main-content">Saltar al contenido</a>
+      <a className="skip-link" href="#main-content">{tr("Saltar al contenido")}</a>
 
         <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
 
@@ -2743,7 +2744,7 @@ function App() {
 
               aria-controls="navigation-panel"
 
-              aria-label={navigationOpen ? "Cerrar menú de usuario" : "Abrir menú de usuario"}
+              aria-label={navigationOpen ? tr("Cerrar menú de usuario") : tr("Abrir menú de usuario")}
 
             >
               {authUser ? (
@@ -2751,7 +2752,7 @@ function App() {
                   <span className="user-avatar">
                     {(profileName || authUser.email || "U").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
                   </span>
-                  <span className="user-menu-name">{profileName || authUser.email?.split("@")[0] || "Mi cuenta"}</span>
+                  <span className="user-menu-name">{profileName || authUser.email?.split("@")[0] || tr("Mi cuenta")}</span>
                   <ChevronUp className={`navigation-chevron ${navigationOpen ? "is-open" : ""}`} size={16} aria-hidden="true" />
                 </>
               ) : (
@@ -2781,7 +2782,7 @@ function App() {
                   }}
                 >
                   <UserRound size={17} />
-                  <span>{authUser ? "Mi cuenta" : "Ingresar"}</span>
+                  <span>{authUser ? tr("Mi cuenta") : "Ingresar"}</span>
                 </button>
 
                 {authUser && (
@@ -2916,7 +2917,7 @@ function App() {
             <div className="fq-confirm-actions">
               <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>{tr("No, permanecer")}</button>
               <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
-                <LogOut size={16} /> {authBusy ? "Cerrando sesión..." : "Sí, cerrar sesión"}
+                <LogOut size={16} /> {authBusy ? tr("Cerrando sesión...") : tr("Sí, cerrar sesión")}
               </button>
             </div>
           </section>
@@ -2926,7 +2927,7 @@ function App() {
       {authModalOpen && (
         <div className="auth-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAuthModal(); }}>
           <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-            <button type="button" className="auth-modal-close" onClick={closeAuthModal} aria-label="Cerrar ventana">
+            <button type="button" className="auth-modal-close" onClick={closeAuthModal} aria-label={tr("Cerrar ventana")}>
               <X size={19} />
             </button>
 
@@ -2947,7 +2948,7 @@ function App() {
                         : authProfile?.role === "admin"
                           ? "ADMIN · "
                           : ""}
-                      Cuenta gratuita
+                      {tr("Cuenta gratuita")}
                     </small>
                   </div>
                 </div>
@@ -2961,16 +2962,16 @@ function App() {
                 {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                 {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
                 <button type="button" className="auth-submit-button auth-signout-button" onClick={requestSignOut} disabled={authBusy}>
-                  <LogOut size={17} /> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}
+                  <LogOut size={17} /> {authBusy ? tr("Cerrando sesión...") : tr("Cerrar sesión")}
                 </button>
               </>
             ) : (
               <>
                 <h2 id="auth-modal-title">
-                  {authMode === "register" ? "Crear tu cuenta" : authMode === "forgot" ? "Recuperar contraseña" : authMode === "update-password" ? "Elegir nueva contraseña" : "Iniciar sesión"}
+                  {authMode === "register" ? tr("Crear tu cuenta") : authMode === "forgot" ? tr("Recuperar contraseña") : authMode === "update-password" ? tr("Elegir nueva contraseña") : tr("Iniciar sesión")}
                 </h2>
                 <p className="auth-modal-description">
-                  {authMode === "register" ? "Registrate gratis y empezá a disfrutar de fastqr." : authMode === "forgot" ? "Te enviaremos un enlace para restablecer tu contraseña." : authMode === "update-password" ? "Ingresá una contraseña nueva para tu cuenta." : "Ingresá a tu cuenta para continuar con fastqr."}
+                  {authMode === "register" ? tr("Registrate gratis y empezá a disfrutar de fastqr.") : authMode === "forgot" ? tr("Te enviaremos un enlace para restablecer tu contraseña.") : authMode === "update-password" ? tr("Ingresá una contraseña nueva para tu cuenta.") : tr("Ingresá a tu cuenta para continuar con fastqr.")}
                 </p>
 
                 {(authMode === "login" || authMode === "register") && (
@@ -2987,7 +2988,7 @@ function App() {
                         <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z" transform="translate(0 4)"/>
                         <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.94c-2.12 1.42-4.83 2.26-8.25 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
                       </svg>
-                      {authBusy ? "Conectando..." : "Continuar con Google"}
+                      {authBusy ? "Conectando..." : tr("Continuar con Google")}
                     </button>
                     <div className="auth-divider"><span>{tr("o continuar con correo")}</span></div>
                   </>
@@ -2997,7 +2998,7 @@ function App() {
                   {authMode === "register" && (
                     <label className="auth-field">
                       <span>{tr("Nombre")}</span>
-                      <div className="auth-input-wrap"><User size={17} /><input type="text" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder="Tu nombre" autoComplete="name" required minLength={2} /></div>
+                      <div className="auth-input-wrap"><User size={17} /><input type="text" value={authName} onChange={(event) => setAuthName(event.target.value)} placeholder={tr("Tu nombre")} autoComplete="name" required minLength={2} /></div>
                     </label>
                   )}
                   <label className="auth-field">
@@ -3007,14 +3008,14 @@ function App() {
                   {authMode !== "forgot" && (
                     <label className="auth-field">
                       <span>{tr("Contraseña")}</span>
-                      <div className="auth-input-wrap"><Lock size={17} /><input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder="Mínimo 8 caracteres" autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={8} /></div>
+                      <div className="auth-input-wrap"><Lock size={17} /><input type="password" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} placeholder={tr("Mínimo 8 caracteres")} autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={8} /></div>
                     </label>
                   )}
                   {authMode === "login" && <button type="button" className="auth-text-button forgot-link" onClick={() => { setAuthMode("forgot"); setAuthError(""); setAuthMessage(""); }}>{tr("¿Olvidaste tu contraseña?")}</button>}
                   {authError && <p className="auth-feedback error" role="alert">{authError}</p>}
                   {authMessage && <p className="auth-feedback success" role="status">{authMessage}</p>}
                   <button type="submit" className="auth-submit-button" disabled={authBusy}>
-                    {authBusy ? "Un momento..." : authMode === "register" ? "Crear cuenta" : authMode === "forgot" ? "Enviar enlace" : authMode === "update-password" ? "Guardar nueva contraseña" : "Iniciar sesión"}
+                    {authBusy ? tr("Un momento...") : authMode === "register" ? tr("Crear cuenta") : authMode === "forgot" ? tr("Enviar enlace") : authMode === "update-password" ? tr("Guardar nueva contraseña") : tr("Iniciar sesión")}
                   </button>
                 </form>
 
@@ -3159,10 +3160,11 @@ function App() {
               <p>{tr("Elegí las formas que más te gusten.")}</p>
 
               <StyleSelector
+                language={language}
 
-                title="Forma de los puntos"
+                title={tr("Forma de los puntos")}
 
-                description="Personalizá los módulos del QR."
+                description={tr("Personalizá los módulos del QR.")}
 
                 category="dots"
 
@@ -3175,10 +3177,11 @@ function App() {
               />
 
               <StyleSelector
+                language={language}
 
-                title="Esquinas exteriores"
+                title={tr("Esquinas exteriores")}
 
-                description="Elegí la forma de los tres marcadores."
+                description={tr("Elegí la forma de los tres marcadores.")}
 
                 category="corner-square"
 
@@ -3191,10 +3194,11 @@ function App() {
               />
 
               <StyleSelector
+                language={language}
 
-                title="Puntos interiores"
+                title={tr("Puntos interiores")}
 
-                description="Personalizá el centro de las esquinas."
+                description={tr("Personalizá el centro de las esquinas.")}
 
                 category="corner-dot"
 
@@ -3240,19 +3244,19 @@ function App() {
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customDotsColorEnabled} onChange={(event) => setCustomDotsColorEnabled(event.target.checked)} />
                     <span>{tr("Color independiente de los módulos")}</span>
-                    <input aria-label="Color de los módulos del QR" type="color" value={customDotsColor} onChange={(event) => setCustomDotsColor(event.target.value)} disabled={!customDotsColorEnabled} />
+                    <input aria-label={tr("Color de los módulos del QR")} type="color" value={customDotsColor} onChange={(event) => setCustomDotsColor(event.target.value)} disabled={!customDotsColorEnabled} />
                   </label>
 
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customCornerSquareColorEnabled} onChange={(event) => setCustomCornerSquareColorEnabled(event.target.checked)} />
                     <span>{tr("Color independiente de esquinas exteriores")}</span>
-                    <input aria-label="Color de esquinas exteriores" type="color" value={customCornerSquareColor} onChange={(event) => setCustomCornerSquareColor(event.target.value)} disabled={!customCornerSquareColorEnabled} />
+                    <input aria-label={tr("Color de esquinas exteriores")} type="color" value={customCornerSquareColor} onChange={(event) => setCustomCornerSquareColor(event.target.value)} disabled={!customCornerSquareColorEnabled} />
                   </label>
 
                   <label className="qr-advanced-color">
                     <input type="checkbox" checked={customCornerDotColorEnabled} onChange={(event) => setCustomCornerDotColorEnabled(event.target.checked)} />
                     <span>{tr("Color independiente de puntos interiores")}</span>
-                    <input aria-label="Color de puntos interiores" type="color" value={customCornerDotColor} onChange={(event) => setCustomCornerDotColor(event.target.value)} disabled={!customCornerDotColorEnabled} />
+                    <input aria-label={tr("Color de puntos interiores")} type="color" value={customCornerDotColor} onChange={(event) => setCustomCornerDotColor(event.target.value)} disabled={!customCornerDotColorEnabled} />
                   </label>
                 </div>
               </section>
@@ -3266,7 +3270,7 @@ function App() {
 
               id="qr-color"
 
-              title="Color del código QR"
+              title={tr("Color del código QR")}
 
               mode={qrColorMode}
 
@@ -3318,7 +3322,7 @@ function App() {
 
               id="background-color"
 
-              title="Color de fondo"
+              title={tr("Color de fondo")}
 
               mode={backgroundMode}
 
@@ -3371,7 +3375,7 @@ function App() {
                   <p>{tr("Agregá tu marca o imagen al código QR.")}</p>
                 </div>
                 {logoForQr && (
-                  <button className="logo-remove-button" type="button" onClick={removeLogo} aria-label="Quitar logo">
+                  <button className="logo-remove-button" type="button" onClick={removeLogo} aria-label={tr("Quitar logo")}>
                     <X size={15} />
                     Quitar
                   </button>
@@ -3399,12 +3403,12 @@ function App() {
 
               {logoForQr ? (
                 <div className="logo-uploaded">
-                  <img src={logoForQr} alt="Vista previa del logo" />
+                  <img src={logoForQr} alt={tr("Vista previa del logo")} />
                   <div className="logo-uploaded-info">
                     <strong>{tr("Logo cargado")}</strong>
                     <span>{logoFileName}</span>
                     <button type="button" onClick={() => logoInputRef.current?.click()}>
-                      Cambiar imagen
+                      {tr("Cambiar imagen")}
                     </button>
                   </div>
                 </div>
@@ -3426,7 +3430,7 @@ function App() {
                 <>
                   <div className="logo-size-control">
                     <label htmlFor="logo-size">
-                      Tamaño del logo
+                      {tr("Tamaño del logo")}
                       <strong>{logoSize}%</strong>
                     </label>
                     <input
@@ -3450,7 +3454,7 @@ function App() {
                         className="logo-switch-input"
                         type="checkbox"
                         role="switch"
-                        aria-label="Agregar fondo blanco al logo"
+                        aria-label={tr("Agregar fondo blanco al logo")}
                         checked={logoWhiteBackground}
                         onChange={(event) => toggleLogoWhiteBackground(event.target.checked)}
                       />
@@ -3465,7 +3469,7 @@ function App() {
                         className="logo-switch-input"
                         type="checkbox"
                         role="switch"
-                        aria-label="Eliminar fondo blanco automáticamente"
+                        aria-label={tr("Eliminar fondo blanco automáticamente")}
                         checked={logoRemoveWhiteBackground}
                         onChange={(event) => toggleLogoWhiteRemoval(event.target.checked)}
                         disabled={logoWhiteBackground}
@@ -3483,7 +3487,7 @@ function App() {
                         <select
                           value={logoRemoveAllWhites ? "monochrome" : "color"}
                           onChange={(event) => toggleLogoRemoveAllWhites(event.target.value === "monochrome")}
-                          aria-label="Tratamiento de color del logo"
+                          aria-label={tr("Tratamiento de color del logo")}
                         >
                           <option value="color">{tr("Conservar colores originales")}</option>
                           <option value="monochrome">{tr("Conservar solo el negro")}</option>
@@ -3497,7 +3501,7 @@ function App() {
                           </div>
                           <input
                             type="color"
-                            aria-label="Color de fondo que se eliminará"
+                            aria-label={tr("Color de fondo que se eliminará")}
                             value={logoBackgroundKeyColor}
                             onChange={(event) => updateLogoBackgroundKeyColor(event.target.value)}
                           />
@@ -3506,7 +3510,7 @@ function App() {
                       )}
                       <div className="logo-background-option logo-white-tolerance">
                       <label htmlFor="logo-white-tolerance">
-                        Intensidad de eliminación
+                        {tr("Intensidad de eliminación")}
                         <strong>{logoWhiteTolerance}</strong>
                       </label>
                       <input
@@ -3540,7 +3544,7 @@ function App() {
               </div>
 
               <label className="qr-quality-field" htmlFor="qr-resolution">
-                Resolución del código QR
+                {tr("Resolución del código QR")}
                 <select
                   id="qr-resolution"
                   value={qrResolution}
@@ -3577,11 +3581,11 @@ function App() {
                 />
                 <span>
                   <strong>{tr("PNG con fondo transparente")}</strong>
-                  <small>{generatorUnlocked ? "Exporta el QR sin fondo." : "Disponible con Premium."}</small>
+                  <small>{generatorUnlocked ? tr("Exporta el QR sin fondo.") : tr("Disponible con Premium.")}</small>
                 </span>
                 {!generatorUnlocked && <span className="qr-locked-label">Premium</span>}
               </label>
-              <p className="qr-quality-note">Tamaño seleccionado: {qrResolution} × {qrResolution} píxeles.</p>
+              <p className="qr-quality-note">{tr("Tamaño seleccionado:")} {qrResolution} × {qrResolution} {tr("píxeles.")}</p>
             </section>
 
 
@@ -3620,7 +3624,7 @@ function App() {
 
               {qrSuccessVisible && !loading && (
 
-                <div className="qr-success-preview" role="status" aria-label="Código QR generado correctamente">
+                <div className="qr-success-preview" role="status" aria-label={tr("Código QR generado correctamente")}>
                   <svg viewBox="0 0 56 56" aria-hidden="true">
                     <circle className="qr-success-circle" cx="28" cy="28" r="23" />
                     <path className="qr-success-check" d="M17 29 L24 36 L40 20" />
@@ -3662,9 +3666,9 @@ function App() {
                 disabled={(qrType === "wifi" ? !wifiName.trim() : qrType === "vcard" ? !vcardName.trim() : !content.trim()) || loading}
               >
                 <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
-                Recargar QR
+                {tr("Recargar QR")}
               </button>
-              <div className="qr-export-actions" aria-label="Formatos de descarga">
+              <div className="qr-export-actions" aria-label={tr("Formatos de descarga")}>
                 <button
                   type="button"
                   className="download-button preview-download-button"
@@ -3717,7 +3721,7 @@ function App() {
 
             <h3>
 
-              {loading ? "Un momento..." : generated ? "¡Tu QR está listo!" : "Listo para crear"}
+              {loading ? tr("Un momento...") : generated ? tr("¡Tu QR está listo!") : tr("Listo para crear")}
 
             </h3>
 
@@ -3725,13 +3729,13 @@ function App() {
 
               {loading
 
-                ? "Estamos generando tu código."
+                ? tr("Estamos generando tu código.")
 
                 : !authUser
-                  ? "Iniciá sesión o registrate gratis para generar y descargar códigos QR."
+                  ? tr("Iniciá sesión o registrate gratis para generar y descargar códigos QR.")
                   : generated
-                    ? "Ya podés personalizarlo o descargarlo."
-                    : "Ingresá o modificá el contenido para crear tu QR automáticamente."}
+                    ? tr("Ya podés personalizarlo o descargarlo.")
+                    : tr("Ingresá o modificá el contenido para crear tu QR automáticamente.")}
 
             </p>
 
@@ -4133,10 +4137,10 @@ function App() {
               <section className="profile-page">
                 <div className="profile-page-heading">
                   <span className="eyebrow">{tr("TU CUENTA fastqr")}</span>
-                  <h1>{activePage === "profile" ? "Mi cuenta" : activePage === "security" ? "Seguridad" : "Configuración"}</h1>
-                  <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve fastqr en tus dispositivos."}</p>
+                  <h1>{activePage === "profile" ? tr("Mi cuenta") : activePage === "security" ? "Seguridad" : tr("Configuración")}</h1>
+                  <p>{activePage === "profile" ? tr("Consultá tus datos personales, tu plan y tu sesión.") : activePage === "security" ? tr("Administrá tu contraseña y la protección de tu cuenta.") : tr("Personalizá cómo se ve fastqr en tus dispositivos.")}</p>
                 </div>
-                <nav className="account-section-nav" aria-label="Secciones de cuenta">
+                <nav className="account-section-nav" aria-label={tr("Secciones de cuenta")}>
                   <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> {tr("Mi cuenta")}</button>
                   <button type="button" className={activePage === "security" ? "active" : ""} onClick={() => navigateToPage("security")}><ShieldCheck size={16}/> {tr("Seguridad")}</button>
                   <button type="button" className={activePage === "settings" ? "active" : ""} onClick={() => navigateToPage("settings")}><SlidersHorizontal size={16}/> {tr("Configuración")}</button>
@@ -4147,24 +4151,24 @@ function App() {
                     <section className="profile-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>{tr("Información personal")}</h2><p>{tr("Estos datos identifican tu cuenta en fastqr.")}</p></div></div>
                       <form className="profile-form" onSubmit={handleProfileSave}>
-                        <label>{tr("Nombre visible")}<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre"/></label>
+                        <label>{tr("Nombre visible")}<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder={tr("Tu nombre")}/></label>
                         <label>{tr("Correo electrónico")}<input value={authUser.email || ""} readOnly disabled/><small>{tr("El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.")}</small></label>
                         {profileError && <p className="profile-feedback error" role="alert">{profileError}</p>}
                         {profileNotice && <p className="profile-feedback success" role="status">{profileNotice}</p>}
-                        <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>{profileSaving ? "Guardando..." : "Guardar cambios"}</button>
+                        <button className="generate-button profile-save-button" type="submit" disabled={profileSaving}>{profileSaving ? "Guardando..." : tr("Guardar cambios")}</button>
                       </form>
                     </section>
                     <section className="profile-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>{tr("Mi plan")}</h2><p>{tr("Estado actual de tu cuenta.")}</p></div></div>
                       <div className={`profile-plan-card ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
-                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "fastqr PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de fastqr"}</span></div>
-                        <span className="profile-plan-pill">{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
+                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "fastqr PREMIUM" : tr("CUENTA GRATUITA")}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : tr("Funciones esenciales de fastqr")}</span></div>
+                        <span className="profile-plan-pill">{isPremiumActive ? tr("Premium activo") : tr("Plan gratuito")}</span>
                       </div>
                       {isPremiumActive ? (
                         <div className="profile-subscription-management">
                           {premiumSubscriptionLoading ? <p className="profile-subscription-status">{tr("Consultando tu suscripción…")}</p> : premiumSubscription ? <>
-                            <div className="profile-subscription-meta"><span>{tr("Proveedor")}</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago"}</strong><span>{tr("Estado")}</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? "Renovación cancelada" : "Activa"}</strong></div>
-                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">{tr("La renovación automática está cancelada.")}</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? "Cancelando renovación…" : "Cancelar renovación automática"}</button>}
+                            <div className="profile-subscription-meta"><span>{tr("Proveedor")}</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : tr("Mercado Pago")}</strong><span>{tr("Estado")}</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? tr("Renovación cancelada") : "Activa"}</strong></div>
+                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">{tr("La renovación automática está cancelada.")}</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? tr("Cancelando renovación…") : tr("Cancelar renovación automática")}</button>}
                           </> : <p className="profile-subscription-status">{tr("No encontramos una suscripción recurrente vinculada.")}</p>}
                           <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>{tr("Ver planes y pagos")}</button>
                         </div>
@@ -4173,7 +4177,7 @@ function App() {
                     <section className="profile-panel profile-session-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><ShieldCheck size={20}/></div><div><h2>{tr("Sesión")}</h2><p>{tr("Controlá el acceso a tu cuenta en este dispositivo.")}</p></div></div>
                       <div className="profile-detail-row"><span>{tr("Cuenta")}</span><strong>{authUser.email}</strong></div>
-                      <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}><LogOut size={16}/> {authBusy ? "Cerrando sesión..." : "Cerrar sesión"}</button>
+                      <button type="button" className="profile-danger-button" onClick={handleSignOut} disabled={authBusy}><LogOut size={16}/> {authBusy ? tr("Cerrando sesión...") : tr("Cerrar sesión")}</button>
                     </section>
                   </div>
                 )}
@@ -4184,19 +4188,19 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Lock size={20}/></div><div><h2>{tr("Cambiar contraseña")}</h2><p>{tr("Confirmá tu identidad antes de actualizarla.")}</p></div></div>
                       {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? (
                         <form className="profile-form" onSubmit={handleProfilePasswordChange}>
-                          <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder="Ingresá tu contraseña actual"/></label>
-                          <label>{tr("Nueva contraseña")}<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder="Mínimo 8 caracteres"/></label>
-                          <label>{tr("Confirmar nueva contraseña")}<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder="Repetí la contraseña"/></label>
+                          <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required placeholder={tr("Ingresá tu contraseña actual")}/></label>
+                          <label>{tr("Nueva contraseña")}<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} minLength={8} required placeholder={tr("Mínimo 8 caracteres")}/></label>
+                          <label>{tr("Confirmar nueva contraseña")}<input type="password" autoComplete="new-password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} minLength={8} required placeholder={tr("Repetí la contraseña")}/></label>
                           {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
                           {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
-                          <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : "Cambiar contraseña"}</button>
+                          <button className="profile-secondary-button" type="submit" disabled={passwordSaving}>{passwordSaving ? "Actualizando..." : tr("Cambiar contraseña")}</button>
                         </form>
                       ) : (
                         <div className="profile-form">
                           <p className="profile-muted-note">{tr("Tu cuenta utiliza un proveedor externo. Podés establecer una contraseña mediante un enlace seguro enviado a tu correo.")}</p>
                           {passwordError && <p className="profile-feedback error" role="alert">{passwordError}</p>}
                           {passwordNotice && <p className="profile-feedback success" role="status">{passwordNotice}</p>}
-                          <button type="button" className="profile-secondary-button" onClick={handlePasswordRecoveryForOAuth} disabled={passwordSaving}>{passwordSaving ? "Enviando…" : "Enviar enlace para establecer contraseña"}</button>
+                          <button type="button" className="profile-secondary-button" onClick={handlePasswordRecoveryForOAuth} disabled={passwordSaving}>{passwordSaving ? "Enviando…" : tr("Enviar enlace para establecer contraseña")}</button>
                         </div>
                       )}
                     </section>
@@ -4204,10 +4208,10 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><AlertTriangle size={20}/></div><div><h2>{tr("Eliminar cuenta")}</h2><p>{tr("Acción permanente e irreversible.")}</p></div></div>
                       <p>{tr("Se eliminarán tus datos personales, historial y contenidos vinculados. Los registros de compras, pagos y movimientos necesarios para fines contables se conservarán anonimizados. Las renovaciones activas se cancelarán antes de continuar.")}</p>
                       <form className="profile-form" onSubmit={handleAccountDelete}>
-                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder="Confirmá tu contraseña"/></label> : <p className="profile-muted-note">{tr("Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.")}</p>}
+                        {(authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) ? <label>{tr("Contraseña actual")}<input type="password" autoComplete="current-password" value={deleteCurrentPassword} onChange={(event) => setDeleteCurrentPassword(event.target.value)} required placeholder={tr("Confirmá tu contraseña")}/></label> : <p className="profile-muted-note">{tr("Por seguridad, tu inicio de sesión con el proveedor externo debe haberse realizado durante los últimos 10 minutos. Si no, cerrá sesión y volvé a ingresar antes de continuar.")}</p>}
                         <label>{tr("Escribí DELETE para confirmar")}<input value={deleteConfirmationText} onChange={(event) => setDeleteConfirmationText(event.target.value)} autoComplete="off" spellCheck={false} required placeholder="DELETE"/></label>
                         {deleteAccountError && <p className="profile-feedback error" role="alert">{deleteAccountError}</p>}
-                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword)}>{deleteAccountBusy ? "Eliminando cuenta…" : "Eliminar definitivamente mi cuenta"}</button>
+                        <button type="submit" className="profile-danger-button" disabled={deleteAccountBusy || deleteConfirmationText !== "DELETE" || ((authUser?.app_metadata?.providers?.includes("email") || authUser?.identities?.some((identity) => identity.provider === "email")) && !deleteCurrentPassword)}>{deleteAccountBusy ? tr("Eliminando cuenta…") : tr("Eliminar definitivamente mi cuenta")}</button>
                       </form>
                     </section>
                   </div>
@@ -4219,9 +4223,9 @@ function App() {
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>{tr("Apariencia")}</h2><p>{tr("Elegí cómo querés visualizar fastqr.")}</p></div></div>
                       <div className="profile-preference-block"><div className="profile-preference-copy"><strong>{tr("Tema visual")}</strong><span>{tr("Automático según tu dispositivo, claro u oscuro.")}</span></div>
                         <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
-                          <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo"><Monitor size={17}/><span>{tr("Auto")}</span></button>
-                          <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label="Activar modo claro" aria-pressed={themePreference === "light"} title="Modo claro"><Sun size={17}/><span>{tr("Claro")}</span></button>
-                          <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label="Activar modo oscuro" aria-pressed={themePreference === "dark"} title="Modo oscuro"><Moon size={17}/><span>{tr("Oscuro")}</span></button>
+                          <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label={tr("Usar tema del sistema")} aria-pressed={themePreference === "system"} title={tr("Automático según tu dispositivo")}><Monitor size={17}/><span>{tr("Auto")}</span></button>
+                          <button type="button" className={themePreference === "light" ? "active" : ""} onClick={() => setThemePreference("light")} aria-label={tr("Activar modo claro")} aria-pressed={themePreference === "light"} title="Modo claro"><Sun size={17}/><span>{tr("Claro")}</span></button>
+                          <button type="button" className={themePreference === "dark" ? "active" : ""} onClick={() => setThemePreference("dark")} aria-label={tr("Activar modo oscuro")} aria-pressed={themePreference === "dark"} title="Modo oscuro"><Moon size={17}/><span>{tr("Oscuro")}</span></button>
                         </div>
                       </div>
                       <p className="profile-muted-note">{tr("Tu elección se guarda en este navegador y se aplica automáticamente la próxima vez que ingreses.")}</p>
@@ -4244,7 +4248,7 @@ function App() {
                 </div>
                 {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> {tr("Vaciar historial")}</button>}
               </div>
-              <div className="history-account-note">{authUser ? "Historial sincronizado con tu cuenta." : "Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos."}</div>
+              <div className="history-account-note">{authUser ? tr("Historial sincronizado con tu cuenta.") : tr("Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos.")}</div>
               {historyItems.length > 0 && (
                 <div className="history-tools">
                   <label className="history-search">
@@ -4253,11 +4257,11 @@ function App() {
                       type="search"
                       value={historySearch}
                       onChange={(event) => setHistorySearch(event.target.value)}
-                      placeholder="Buscar por nombre o contenido..."
-                      aria-label="Buscar códigos QR"
+                      placeholder={tr("Buscar por nombre o contenido...")}
+                      aria-label={tr("Buscar códigos QR")}
                     />
                   </label>
-                  <div className="history-filter-group" role="group" aria-label="Filtrar códigos QR">
+                  <div className="history-filter-group" role="group" aria-label={tr("Filtrar códigos QR")}>
                     <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>{tr("Todos")}</button>
                     <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>{tr("Enlaces")}</button>
                     <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>{tr("WhatsApp")}</button>
@@ -4278,12 +4282,12 @@ function App() {
                         <article className="history-card" key={item.id}>
                           <div className="history-card-icon"><QrCode size={34} /></div>
                           <div className="history-card-content">
-                            <h2>{item.name || (item.qr_type === "whatsapp" ? "Código de WhatsApp" : "Página web")}</h2>
+                            <h2>{item.name || (item.qr_type === "whatsapp" ? tr("Código de WhatsApp") : tr("Página web"))}</h2>
                             <p title={item.content}>{item.content}</p>
                             <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
                             <div className="history-card-actions">
                               <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> {tr("Recuperar diseño")}</button>
-                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || "código QR"}`}><Trash2 size={15} /> {tr("Eliminar")}</button>
+                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || tr("código QR")}`}><Trash2 size={15} /> {tr("Eliminar")}</button>
                             </div>
                           </div>
                         </article>
@@ -4296,12 +4300,12 @@ function App() {
           )}
           {activePage === "privacy" && (
             <article className="legal-document">
-              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Política de privacidad")}</h1>
+              <span className="eyebrow">{tr("INFORMACIÓN LEGAL")}</span><h1>{tr("Política de privacidad")}</h1>
               <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
               <p>{tr("En fastqr nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.")}</p>
-              <h2>1. Responsable y contacto</h2><p>fastqr es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <h2>{tr("1. Responsable y contacto")}</h2><p>{tr("fastqr es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <h2>{tr("2. Información que podemos tratar")}</h2>
-              <ul><li><strong>{tr("Datos de cuenta:")}</strong> {tr("correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.")}</li><li><strong>{tr("Contenido para generar QR:")}</strong> {tr("el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.")}</li><li><strong>{tr("Mensajes de contacto:")}</strong> nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.</li><li><strong>{tr("Analíticas de QR dinámicos:")}</strong> {tr("cuando se escanea un QR dinámico, registramos la fecha y hora, una categoría estimada de dispositivo, navegador y sistema operativo, el código de país cuando lo proporciona la infraestructura, el dominio de referencia (sin ruta ni parámetros) y si el agente parece ser un bot. No almacenamos la dirección IP ni la URL completa de referencia. Estos datos se utilizan para mostrar estadísticas al propietario del QR.","When a dynamic QR code is scanned, we record the date and time, an estimated device category, browser and operating system, the country code when provided by the infrastructure, the referring domain (without path or parameters), and whether the user agent appears to be a bot. We do not store the IP address or the full referrer URL. This data is used to show analytics to the QR code owner.")}</li>
+              <ul><li><strong>{tr("Datos de cuenta:")}</strong> {tr("correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.")}</li><li><strong>{tr("Contenido para generar QR:")}</strong> {tr("el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.")}</li><li><strong>{tr("Mensajes de contacto:")}</strong> {tr("nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.")}</li><li><strong>{tr("Analíticas de QR dinámicos:")}</strong> {tr("cuando se escanea un QR dinámico, registramos la fecha y hora, una categoría estimada de dispositivo, navegador y sistema operativo, el código de país cuando lo proporciona la infraestructura, el dominio de referencia (sin ruta ni parámetros) y si el agente parece ser un bot. No almacenamos la dirección IP ni la URL completa de referencia. Estos datos se utilizan para mostrar estadísticas al propietario del QR.","When a dynamic QR code is scanned, we record the date and time, an estimated device category, browser and operating system, the country code when provided by the infrastructure, the referring domain (without path or parameters), and whether the user agent appears to be a bot. We do not store the IP address or the full referrer URL. This data is used to show analytics to the QR code owner.")}</li>
     <li><strong>{tr("Datos técnicos:")}</strong> {tr("los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.")}</li></ul>
               <h2>{tr("3. Finalidades")}</h2><p>{tr("La información se utiliza para proporcionar y mantener fastqr, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.")}</p>
               <h2>{tr("4. Almacenamiento y proveedores")}</h2><p>{tr("La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.")}</p>
@@ -4314,7 +4318,7 @@ function App() {
           )}
           {activePage === "terms" && (
             <article className="legal-document">
-              <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Términos y condiciones")}</h1>
+              <span className="eyebrow">{tr("INFORMACIÓN LEGAL")}</span><h1>{tr("Términos y condiciones")}</h1>
               <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
               <p>{tr("Estos términos regulan el acceso y uso de fastqr. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.")}</p>
               <h2>{tr("1. Sobre fastqr")}</h2><p>{tr("fastqr es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.")}</p>
@@ -4325,33 +4329,33 @@ function App() {
               <h2>{tr("6. Disponibilidad y cambios")}</h2><p>{tr("Buscamos mantener fastqr disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.")}</p>
               <h2>{tr("7. Propiedad intelectual")}</h2><p>{tr("La marca, el diseño y los componentes propios de fastqr pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.")}</p>
               <h2>{tr("8. Responsabilidad")}</h2><p>{tr("Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.")}</p>
-              <h2>{tr("9. Privacidad")}</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
-              <h2>10. Ley aplicable y contacto</h2><p>{tr("Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <h2>{tr("9. Privacidad")}</h2><p>{tr("El tratamiento de datos personales se describe en nuestra")} <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
+              <h2>{tr("10. Ley aplicable y contacto")}</h2><p>{tr("Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <p className="legal-note">{tr("Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.")}</p>
             </article>
           )}
           {activePage === "contact" && (
             <article className="legal-document contact-document">
-              <span className="eyebrow">ESTAMOS PARA AYUDARTE</span><h1>Contactate con fastqr</h1>
+              <span className="eyebrow">{tr("ESTAMOS PARA AYUDARTE")}</span><h1>{tr("Contactate con fastqr")}</h1>
               <p className="legal-lead">{tr("¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.")}</p>
-              <div className="contact-email-card"><Mail size={22} /><div><span>Correo de soporte</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
+              <div className="contact-email-card"><Mail size={22} /><div><span>{tr("Correo de soporte")}</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
               <h2>{tr("Enviá tu consulta")}</h2><p>{tr("Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.")}</p>
               <form className="contact-form" onSubmit={handleContactSubmit}>
-                <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder="Tu nombre" /></label>
+                <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder={tr("Tu nombre")} /></label>
                 <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
-                <label>Motivo de contacto<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>Cuenta y acceso</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>Privacidad y datos personales</option><option>Sugerencia</option></select></label>
-                <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder="Contanos cómo podemos ayudarte..." /></label>
-                <button type="submit" className="contact-submit"><Mail size={17} /> Preparar correo</button>
+                <label>{tr("Motivo de contacto")}<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>{tr("Cuenta y acceso")}</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>{tr("Privacidad y datos personales")}</option><option>Sugerencia</option></select></label>
+                <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder={tr("Contanos cómo podemos ayudarte...")} /></label>
+                <button type="submit" className="contact-submit"><Mail size={17} /> {tr("Preparar correo")}</button>
               </form>
             </article>
           )}
         </main>
       )}
 
-      <footer className="footer footer-expanded" aria-label="Pie de página">
+      <footer className="footer footer-expanded" aria-label={tr("Pie de página")}>
         <div className="footer-main">
           <div className="footer-brand-block">
-            <a href="#top" className="footer-brand" aria-label="fastqr, volver al inicio" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
+            <a href="#top" className="footer-brand" aria-label={tr("fastqr, volver al inicio")} onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
               <img src="/branding/fastqr-logo-icon.svg" alt="" className="brand-mark-default" />
               <img src="/branding/fastqr-logo-icon-reversed.svg" alt="" className="brand-mark-reversed" />
               <span className="brand-wordmark">fast<span>qr</span></span>
@@ -4365,11 +4369,11 @@ function App() {
               <h3>Explorar</h3>
               <button type="button" onClick={() => navigateToPage("home")}>{tr("Generador QR")}</button>
               <button type="button" onClick={() => navigateToPage("history")}>{tr("Mis QR")}</button>
-              <button type="button" onClick={() => navigateToPage("shortener")}>Enlaces cortos</button>
+              <button type="button" onClick={() => navigateToPage("shortener")}>{tr("Enlaces cortos")}</button>
               <button type="button" onClick={() => navigateToPage("dynamic-qr")}>{tr("QR dinámicos")}</button>
               <button type="button" onClick={() => navigateToPage("donate")}>{tr("Apoyar fastqr")}</button>
               <button type="button" onClick={() => authUser ? navigateToPage("profile") : openAuthModal("login")}>
-                {authUser ? "Mi cuenta" : "Ingresar"}
+                {authUser ? tr("Mi cuenta") : "Ingresar"}
               </button>
             </div>
             <div className="footer-link-group">
@@ -4382,8 +4386,8 @@ function App() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} fastqr. Todos los derechos reservados.</span>
-          <span className="footer-made">Creado por Gabriel Arrieta · Hecho para crear, compartir y conectar.</span>
+          <span>© {new Date().getFullYear()} {tr("fastqr. Todos los derechos reservados.")}</span>
+          <span className="footer-made">{tr("Creado por Gabriel Arrieta · Hecho para crear, compartir y conectar.")}</span>
         </div>
       </footer>
 

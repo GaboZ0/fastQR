@@ -3,7 +3,7 @@ import {
   Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, Play, Music2, Globe, Mail, MapPin, Wifi,
   Phone, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
 } from "lucide-react";
-import { tx } from "../i18n";
+import { tx, translateText } from "../i18n";
 
 const presets = [
   { id: "brand", es: "Marca moderna", en: "Modern brand", color: "#171717", background: "#ffffff", dots: "rounded", corners: "extra-rounded", cornerDots: "dot" },
@@ -94,6 +94,7 @@ function TemplateArt({ preset, label }) {
 
 export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId }) {
   const l = (es, en) => tx(language, es, en);
+  const T = (value) => translateText(language, value);
   const [activePreset, setActivePreset] = useState(null);
   const [activeTab, setActiveTab] = useState("templates");
   const [badgeStyle, setBadgeStyle] = useState("color");
