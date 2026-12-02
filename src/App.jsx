@@ -79,6 +79,9 @@ import {
   Share2
 } from "lucide-react";
 
+// Estilos del acortador, compartidos por QR dinámicos, billetera, donaciones y admin: van en la hoja inicial
+// (antes de global/refresh para conservar el orden de la cascada) porque ShortenerPage se carga diferido.
+import "./styles/shortener.css";
 import "./styles/global.css";
 import "./styles/refresh.css";
 

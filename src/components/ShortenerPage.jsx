@@ -4,7 +4,6 @@ import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles }
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
 import { fetchPlanUsage, functionErrorMessage, notifyUsageChanged } from "../lib/planUsage";
-import "../styles/shortener.css";
 
 const PUBLIC_BASE_URL = "https://www.fastqr.com.ar";
 function normalizeUrl(value) {
