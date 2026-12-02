@@ -22,6 +22,25 @@ for (const { ruta, h1, tipo } of LANDINGS) {
   })
 }
 
+// Las landings siguen el tema guardado por la app (claves de localStorage `fastqr-theme`) y muestran un solo logo.
+for (const tema of ['light', 'dark']) {
+  test(`la landing respeta el tema ${tema} y muestra un solo logo`, async ({ page, pageErrors }) => {
+    await page.addInitScript((valor) => window.localStorage.setItem('fastqr-theme', valor), tema)
+    await page.goto('/crear-qr-wifi/index.html')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', tema)
+    await expect(page.locator('.brand img:visible')).toHaveCount(1)
+    const fondo = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
+    expect(fondo).toBe(tema === 'dark' ? 'rgb(20, 20, 19)' : 'rgb(247, 246, 243)')
+    expect(pageErrors).toEqual([])
+  })
+}
+
+test('el selector ES | EN lleva a la misma página en el otro idioma', async ({ page }) => {
+  await page.goto('/crear-qr-wifi/index.html')
+  await expect(page.locator('.lang a[aria-current="true"]')).toHaveText('ES')
+  await expect(page.locator('.lang a', { hasText: 'EN' })).toHaveAttribute('href', 'https://www.fastqr.com.ar/en/create-wifi-qr/')
+})
+
 test('el sitemap se sirve como XML y lista las landings nuevas', async ({ request }) => {
   const respuesta = await request.get('/sitemap.xml')
   expect(respuesta.status()).toBe(200)
