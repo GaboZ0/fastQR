@@ -4,7 +4,7 @@ import {
   Phone, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
 } from "lucide-react";
 import { tx, translateText } from "../i18n";
-import { brandLogoAllowed, isOfficialBrandId } from "./editor/brandLogos";
+import { BRAND_LOGO_FILES, brandLogoAllowed, isOfficialBrandId } from "./editor/brandLogos";
 
 const presets = [
   { id: "brand", es: "Marca moderna", en: "Modern brand", color: "#171717", background: "#ffffff", dots: "rounded", corners: "extra-rounded", cornerDots: "dot" },
@@ -161,13 +161,16 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
                   // Las marcas solo autorizan su logo para promocionar su propia plataforma.
                   const brandLocked = isOfficialBrandId(id) && !brandLogoAllowed(id, qrType, content);
                   return (
-                    <button type="button" className={`qr-logo-option ${activeLogoId === id ? "selected" : ""}`} key={id}
+                    <button type="button" className={`qr-logo-option ${activeLogoId === id ? "selected" : ""} ${brandLocked ? "brand-locked" : ""}`} key={id}
                       onClick={(event) => chooseLogo(item, event)} disabled={busyId === id || brandLocked}
                       title={brandLocked
                         ? l(`El logo de ${name} solo se puede usar en un QR que apunte a ${name}.`, `The ${name} logo can only be used on a QR that points to ${name}.`)
                         : l("Agregar " + name + " al centro del QR", "Add " + name + " to the center of the QR")}>
-                      <span className="qr-logo-symbol" style={{ "--logo-accent": color }}><Icon size={22} strokeWidth={2} /></span>
+                      {BRAND_LOGO_FILES[id]
+                        ? <span className="qr-logo-symbol qr-logo-symbol-brand"><img src={BRAND_LOGO_FILES[id]} alt="" width="30" height="30" draggable="false" /></span>
+                        : <span className="qr-logo-symbol" style={{ "--logo-accent": color }}><Icon size={22} strokeWidth={2} /></span>}
                       <span>{name}</span>
+                      {brandLocked && <small className="qr-logo-lock"><Lock size={10} aria-hidden="true" /> {l(`Solo en QR de ${name}`, `Only on ${name} QRs`)}</small>}
                     </button>
                   );
                 })}

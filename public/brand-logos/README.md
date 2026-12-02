@@ -36,7 +36,7 @@ Archivos tomados de los paquetes oficiales de cada marca, sin modificar:
 | `instagram.svg` | Meta · Instagram Brand Asset Pack 2023, glifo negro | Meta permite cambiar el color a uno sólido y recomienda negro o blanco. El degradado oficial en SVG pesa 10,9 MB (raster incrustado), por eso no se usa. |
 | `whatsapp.svg` | Meta · WhatsApp Brand Resource Center, glifo verde digital RGB 2026 | No se puede cambiar su color ni combinarlo con otras marcas. |
 | `facebook.png` | Meta · Facebook Brand Asset Pack, logo primario | El pack solo trae PNG para este logo. |
-| `youtube.png` | YouTube Brand Resources, icono rojo digital | No recolorear, estirar ni rotar. Cada uso puede requerir el formulario de solicitud de marca de YouTube. |
+| `youtube.png` | YouTube Brand Resources, icono rojo digital (recortado el margen transparente del PNG; el dibujo no se tocó) | No recolorear, estirar ni rotar. Cada uso puede requerir el formulario de solicitud de marca de YouTube. |
 | `linkedin.png` | LinkedIn, «In-Bug» (incluye el ®) | Solo el «In-Bug»; el logo completo exige licencia y no está colocado. |
 | `telegram.svg` | Telegram, logo vigente (`Logo.svg`) | No se usó `Logo_old`. |
 

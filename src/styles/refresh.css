@@ -1369,3 +1369,10 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   :root[data-theme] .app .plan-usage-card { grid-template-columns: 1fr; grid-template-areas: "main" "meters" "actions"; }
 }
 :root[data-theme] .app .fq-tier-limits .fq-tier-unit { font-size: 11px; color: var(--muted); padding-top: 6px; border-top: 1px dashed var(--border); }
+
+/* Botones de marcas con logo oficial: el logo real sobre un cuadro blanco, sin tinte de la plantilla. */
+:root[data-theme] .app .qr-logo-grid .qr-logo-symbol.qr-logo-symbol-brand { background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); padding: 6px; }
+:root[data-theme] .app .qr-logo-symbol-brand img { display: block; width: 100%; height: 100%; object-fit: contain; }
+:root[data-theme] .app .qr-logo-option.brand-locked { opacity: .72; cursor: not-allowed; }
+:root[data-theme] .app .qr-logo-option.brand-locked:hover { transform: none; box-shadow: none; }
+:root[data-theme] .app .qr-logo-lock { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.2; text-align: center; }
