@@ -1,27 +1,181 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.fastqr.com.ar/</loc>
+    <lastmod>2026-12-01</lastmod>
   </url>
   <url>
-    <loc>https://www.fastqr.com.ar/crear-qr-whatsapp/</loc>
+    <loc>https://www.fastqr.com.ar/crear-qr-contacto/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-contacto/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-contact-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-contacto/"/>
   </url>
   <url>
     <loc>https://www.fastqr.com.ar/crear-qr-enlace/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-enlace/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-link-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-enlace/"/>
   </url>
-  <url><loc>https://www.fastqr.com.ar/en/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/en/create-link-qr/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/en/create-whatsapp-qr/</loc></url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-facebook/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-facebook/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-facebook-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-facebook/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-google-maps/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-google-maps/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-google-maps-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-google-maps/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-instagram/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-instagram/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-instagram-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-instagram/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-linkedin/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-linkedin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-linkedin-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-linkedin/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-menu-restaurante/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-menu-restaurante/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-restaurant-menu-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-menu-restaurante/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-pdf/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-pdf-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-pdf/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-tiktok/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-tiktok/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-tiktok-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-tiktok/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-whatsapp/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-whatsapp-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-whatsapp/"/>
+  </url>
   <url>
     <loc>https://www.fastqr.com.ar/crear-qr-wifi/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-wifi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-wifi-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-wifi/"/>
   </url>
-  <url><loc>https://www.fastqr.com.ar/en/create-wifi-qr/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/crear-qr-instagram/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/en/create-instagram-qr/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/crear-qr-pdf/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/en/create-pdf-qr/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/crear-qr-contacto/</loc></url>
-  <url><loc>https://www.fastqr.com.ar/en/create-contact-qr/</loc></url>
+  <url>
+    <loc>https://www.fastqr.com.ar/crear-qr-youtube/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-youtube-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/"/>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-contact-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-contacto/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-contact-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-contacto/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-facebook-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-facebook/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-facebook-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-facebook/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-google-maps-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-google-maps/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-google-maps-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-google-maps/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-instagram-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-instagram/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-instagram-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-instagram/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-link-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-link-qr/"/>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-enlace/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-enlace/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-linkedin-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-linkedin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-linkedin-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-linkedin/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-pdf-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-pdf/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-pdf-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-pdf/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-restaurant-menu-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-menu-restaurante/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-restaurant-menu-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-menu-restaurante/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-tiktok-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-tiktok/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-tiktok-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-tiktok/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-whatsapp-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-whatsapp-qr/"/>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-whatsapp/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-whatsapp/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-wifi-qr/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-wifi/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-wifi-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-wifi/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/en/create-youtube-qr/</loc>
+    <lastmod>2026-12-02</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-youtube-qr/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
+  </url>
 </urlset>
