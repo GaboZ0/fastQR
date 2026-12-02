@@ -1215,3 +1215,10 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
     text-align: center;
   }
 }
+
+/* Textos secundarios legibles (contraste ≥ 4.5:1) */
+:root[data-theme="light"] { --muted: #625e58; --subtle-text: #75706a; }
+:root[data-theme] { --text-secondary: var(--muted); }
+:root[data-theme] .app :is(.preview-label, .empty-preview, .empty-preview p) { color: var(--muted); }
+:root[data-theme] .app :is(.donation-field small, .donation-amount-input span) { color: var(--muted); }
+:root[data-theme] .app .color-swatch-value { text-shadow: 0 0 2px rgb(0 0 0 / .55) !important; }
