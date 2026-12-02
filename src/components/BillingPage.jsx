@@ -10,9 +10,9 @@ import friendlyError from "../utils/friendlyError";
 
 // Cupos extra permanentes que se suman a cualquier plan (deben coincidir con las edge functions).
 const SLOT_PACKS = [
-  { code: "slots_qr_5", amount: 5, kind: "dynamic", price: 1.99 },
-  { code: "slots_qr_25", amount: 25, kind: "dynamic", price: 6.99, featured: true },
-  { code: "slots_links_25", amount: 25, kind: "links", price: 1.49 }
+  { code: "slots_qr_5", amount: 5, kind: "dynamic", price: 2.99 },
+  { code: "slots_qr_15", amount: 15, kind: "dynamic", price: 7.99, featured: true },
+  { code: "slots_links_50", amount: 50, kind: "links", price: 1.99 }
 ];
 
 function FeatureList({ items, language }) {
@@ -203,7 +203,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
         <button type="button" className="fq-billing-back" onClick={onBack}><ArrowLeft size={16} /> Volver</button>
         <span className="eyebrow">{T("fastqr · PLANES Y PAGOS")}</span>
         <h1>{tr("Elegí cómo querés potenciar fastqr.", "Choose how you want to get more out of fastqr.")}</h1>
-        <p>{tr("Empezá gratis y pasate a Premium o Pro cuando necesites más QR dinámicos y enlaces cortos.", "Start for free and move up to Premium or Pro when you need more dynamic QR codes and short links.")}</p>
+        <p>{tr("Empezá gratis y pasate a fastqr Pro o fastqr Premium cuando necesites más QR dinámicos y enlaces cortos.", "Start for free and move up to fastqr Pro or fastqr Premium when you need more dynamic QR codes and short links.")}</p>
         <div className="fq-billing-trust"><span><ShieldCheck size={15}/> {T("Pago verificado")}</span><span><LockKeyhole size={15}/> {tr("Conexión segura", "Secure connection")}</span><span><CreditCard size={15}/> {T("PayPal y Mercado Pago")}</span></div>
       </header>
 
@@ -218,7 +218,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
           <span className="fq-promo-code-icon" aria-hidden="true"><Sparkles size={20} /></span>
           <div>
             <h2 id="promo-code-title">{tr("¿Tenés un código promocional?", "Have a promo code?")}</h2>
-            <p>{tr("Ingresalo y obtené tu descuento en Premium, Pro o cupos extra. Cada código se puede usar una sola vez por cuenta.", "Enter it to get your discount on Premium, Pro or extra slots. Each code can be used only once per account.")}</p>
+            <p>{tr("Ingresalo y obtené tu descuento en fastqr Pro, fastqr Premium o cupos extra. Cada código se puede usar una sola vez por cuenta.", "Enter it to get your discount on fastqr Pro, fastqr Premium or extra slots. Each code can be used only once per account.")}</p>
           </div>
         </div>
         <form className="fq-promo-code-form" onSubmit={applyPromoCode} noValidate>
@@ -246,25 +246,26 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
 
           <article className={`fq-plan-card fq-tier-card ${usage?.tier === "premium" ? "is-current" : ""}`}>
             {usage?.tier === "premium" && <span className="fq-tier-current">{tr("TU PLAN", "YOUR PLAN")}</span>}
-            <span className="fq-plan-period">{tr("PARA EMPRENDEDORES", "FOR SMALL BUSINESSES")}</span><h3>Premium</h3>
+            <span className="fq-plan-period">{tr("PARA EMPRENDEDORES", "FOR SMALL BUSINESSES")}</span><h3>fastqr Pro</h3>
             <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(3.99)}</del>}<strong>{formatUsd(discountedPrice(3.99))}</strong><span>{tr("/ mes", "/ month")}</span></div>
-            <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.premium.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.premium.links}</b> {tr("enlaces cortos activos", "active short links")}</li></ul>
+            <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.premium.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.premium.links}</b> {tr("enlaces cortos activos", "active short links")}</li><li className="fq-tier-unit">{tr("≈ USD 0,16 por QR al mes", "≈ USD 0.16 per QR per month")}</li></ul>
             <FeatureList items={[tr("Estadísticas de escaneos", "Scan statistics"), tr("Cambiá el destino cuando quieras", "Change destinations anytime"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} language={language} />
             <div className="fq-tier-options">
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={subscribe}><span><b>{tr("Mensual", "Monthly")}</b><small>{promotion?.active ? tr("Primer mes con descuento, después USD 3,99", "First month discounted, then USD 3.99") : tr("Renovación automática, cancelás cuando quieras", "Auto-renews, cancel anytime")}</small></span><strong>{formatUsd(discountedPrice(3.99))}</strong></button>
-              <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("premium_6m")}><span><b>{tr("6 meses", "6 months")}</b><small>{tr("Pago único, sin renovación", "One-time payment, no renewal")}</small></span><strong>{formatUsd(discountedPrice(19.99))}</strong></button>
-              <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("premium_12m")}><span><b>{tr("12 meses", "12 months")}</b><small>{tr("Pago único · el más conveniente", "One-time payment · best value")}</small></span><strong>{formatUsd(discountedPrice(34.99))}</strong></button>
+              <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("premium_6m")}><span><b>{tr("6 meses", "6 months")}</b><small>{tr("Pago único · ahorrás 16%", "One-time payment · save 16%")}</small></span><strong>{formatUsd(discountedPrice(19.99))}</strong></button>
+              <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("premium_12m")}><span><b>{tr("12 meses", "12 months")}</b><small>{tr("Pago único · ahorrás 27%", "One-time payment · save 27%")}</small></span><strong>{formatUsd(discountedPrice(34.99))}</strong></button>
             </div>
           </article>
 
           <article className={`fq-plan-card fq-tier-card fq-plan-card-featured ${usage?.tier === "pro" ? "is-current" : ""}`}>
             <span className="fq-plan-ribbon">{usage?.tier === "pro" ? tr("TU PLAN", "YOUR PLAN") : tr("PARA NEGOCIOS Y AGENCIAS", "FOR BUSINESSES & AGENCIES")}</span>
-            <span className="fq-plan-period">{tr("SIN LÍMITES PARA CRECER", "ROOM TO GROW")}</span><h3>fastqr Pro</h3>
+            <span className="fq-plan-period">{tr("SIN LÍMITES PARA CRECER", "ROOM TO GROW")}</span><h3>fastqr Premium</h3>
             <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(9.99)}</del>}<strong>{formatUsd(discountedPrice(9.99))}</strong><span>{tr("/ mes", "/ month")}</span></div>
-            <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.pro.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.pro.links}</b> {tr("enlaces cortos activos", "active short links")}</li></ul>
-            <FeatureList items={[tr("Todo lo de Premium", "Everything in Premium"), tr("Ideal para varios locales o clientes", "Great for multiple stores or clients"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} language={language} />
+            <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.pro.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.pro.links}</b> {tr("enlaces cortos activos", "active short links")}</li><li className="fq-tier-unit">{tr("≈ USD 0,10 por QR al mes", "≈ USD 0.10 per QR per month")}</li></ul>
+            <FeatureList items={[tr("Todo lo de fastqr Pro", "Everything in fastqr Pro"), tr("Ideal para varios locales o clientes", "Great for multiple stores or clients"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} language={language} />
             <div className="fq-tier-options">
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("pro_1m")}><span><b>{tr("1 mes", "1 month")}</b><small>{tr("Pago único, sin renovación", "One-time payment, no renewal")}</small></span><strong>{formatUsd(discountedPrice(9.99))}</strong></button>
+              <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("pro_6m")}><span><b>{tr("6 meses", "6 months")}</b><small>{tr("Pago único · ahorrás 17%", "One-time payment · save 17%")}</small></span><strong>{formatUsd(discountedPrice(49.99))}</strong></button>
               <button type="button" className="fq-tier-option is-best" disabled={!!busy} onClick={() => buyPremium("pro_12m")}><span><b>{tr("12 meses", "12 months")}</b><small>{tr("Pago único · ahorrás 25%", "One-time payment · save 25%")}</small></span><strong>{formatUsd(discountedPrice(89.99))}</strong></button>
             </div>
           </article>
@@ -274,7 +275,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
 
       <section className="fq-billing-section fq-credit-section" aria-labelledby="credits-title">
         <div className="fq-billing-section-heading">
-          <div><span className="fq-billing-kicker"><Coins size={15}/> {tr("A TU MEDIDA", "TAILORED TO YOU")}</span><h2 id="credits-title">{tr("Cupos extra", "Extra slots")}</h2><p>{tr("¿Necesitás algunos más sin cambiar de plan? Sumá cupos permanentes que se agregan a cualquier plan, incluso al gratis.", "Need a few more without changing plans? Add permanent slots on top of any plan, even the free one.")}</p></div>
+          <div><span className="fq-billing-kicker"><Coins size={15}/> {tr("A TU MEDIDA", "TAILORED TO YOU")}</span><h2 id="credits-title">{tr("Cupos extra", "Extra slots")}</h2><p>{tr("¿Te faltan unos pocos? Sumá cupos permanentes a cualquier plan, incluso al gratis. Si necesitás muchos, te conviene más subir de plan.", "Just need a few more? Add permanent slots to any plan, even the free one. If you need many, upgrading your plan is better value.")}</p></div>
           <label className="fq-quantity-control">{tr("Cantidad", "Quantity")}
             <input type="number" min="1" max="100" value={quantity} onChange={(event) => setQuantity(Math.max(1, Math.min(100, Number(event.target.value) || 1)))}/>
           </label>

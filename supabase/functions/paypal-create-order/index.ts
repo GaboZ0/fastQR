@@ -76,9 +76,9 @@ Deno.serve(async (req:Request) => {
       const packageCode=typeof body.packageCode==="string"?body.packageCode:"";
       // Packs de cupos extra permanentes (credits = cantidad de cupos por pack).
       const packages:Record<string,{credits:number;price:number;type:"dynamic_qr"|"short_link";label:string}>={
-        slots_qr_5:{credits:5,price:1.99,type:"dynamic_qr",label:"QR dinámicos extra"},
-        slots_qr_25:{credits:25,price:6.99,type:"dynamic_qr",label:"QR dinámicos extra"},
-        slots_links_25:{credits:25,price:1.49,type:"short_link",label:"enlaces cortos extra"}
+        slots_qr_5:{credits:5,price:2.99,type:"dynamic_qr",label:"QR dinámicos extra"},
+        slots_qr_15:{credits:15,price:7.99,type:"dynamic_qr",label:"QR dinámicos extra"},
+        slots_links_50:{credits:50,price:1.99,type:"short_link",label:"enlaces cortos extra"}
       };
       const selected=packages[packageCode], quantity=Number(body.packageQuantity??1);
       if(!selected||!Number.isSafeInteger(quantity)||quantity<1||quantity>100) throw new Error("INVALID_REQUEST");
@@ -104,7 +104,7 @@ Deno.serve(async (req:Request) => {
       recordId=data.id;description="fastqr · +"+String(selected.credits*quantity)+" "+selected.label;
       extra={packageCode,packageQuantity:quantity,credits:selected.credits*quantity,amountArs,exchangeRateArs:rate,discountPercent:coupon?.percent??0};
     } else if(productType==="premium") {
-      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"fastqr Premium · 6 meses"},premium_12m:{amount:34.99,months:12,label:"fastqr Premium · 12 meses"},pro_1m:{amount:9.99,months:1,label:"fastqr Pro · 1 mes"},pro_12m:{amount:89.99,months:12,label:"fastqr Pro · 12 meses"}};
+      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"fastqr Pro · 6 meses"},premium_12m:{amount:34.99,months:12,label:"fastqr Pro · 12 meses"},pro_1m:{amount:9.99,months:1,label:"fastqr Premium · 1 mes"},pro_6m:{amount:49.99,months:6,label:"fastqr Premium · 6 meses"},pro_12m:{amount:89.99,months:12,label:"fastqr Premium · 12 meses"}};
       const plan=typeof body.planCode==="string"?plans[body.planCode]:undefined;
       if(!plan) throw new Error("INVALID_REQUEST");
       const coupon=await getActiveCoupon(admin,user.id);

@@ -122,9 +122,9 @@ Deno.serve(async (req: Request) => {
     if (productType === "credits") {
       // Packs de cupos extra permanentes (credits = cantidad de cupos por pack).
       const packages: Record<string, { credits: number; priceUsd: number; type: "dynamic_qr" | "short_link"; label: string }> = {
-        slots_qr_5: { credits: 5, priceUsd: 1.99, type: "dynamic_qr", label: "QR dinámicos extra" },
-        slots_qr_25: { credits: 25, priceUsd: 6.99, type: "dynamic_qr", label: "QR dinámicos extra" },
-        slots_links_25: { credits: 25, priceUsd: 1.49, type: "short_link", label: "enlaces cortos extra" },
+        slots_qr_5: { credits: 5, priceUsd: 2.99, type: "dynamic_qr", label: "QR dinámicos extra" },
+        slots_qr_15: { credits: 15, priceUsd: 7.99, type: "dynamic_qr", label: "QR dinámicos extra" },
+        slots_links_50: { credits: 50, priceUsd: 1.99, type: "short_link", label: "enlaces cortos extra" },
       };
       const code = typeof body.packageCode === "string" ? body.packageCode : "";
       const selected = packages[code];
@@ -151,10 +151,11 @@ Deno.serve(async (req: Request) => {
       metadata = { productType: "credits", packageCode: code, packageQuantity: quantity, credits: selected.credits * quantity, discountPercent: coupon?.percent ?? 0 };
     } else if (productType === "premium") {
       const plans: Record<string, { usd: number; months: number; label: string }> = {
-        premium_6m: { usd: 19.99, months: 6, label: "fastqr Premium · 6 meses" },
-        premium_12m: { usd: 34.99, months: 12, label: "fastqr Premium · 12 meses" },
-        pro_1m: { usd: 9.99, months: 1, label: "fastqr Pro · 1 mes" },
-        pro_12m: { usd: 89.99, months: 12, label: "fastqr Pro · 12 meses" },
+        premium_6m: { usd: 19.99, months: 6, label: "fastqr Pro · 6 meses" },
+        premium_12m: { usd: 34.99, months: 12, label: "fastqr Pro · 12 meses" },
+        pro_1m: { usd: 9.99, months: 1, label: "fastqr Premium · 1 mes" },
+        pro_6m: { usd: 49.99, months: 6, label: "fastqr Premium · 6 meses" },
+        pro_12m: { usd: 89.99, months: 12, label: "fastqr Premium · 12 meses" },
       };
       const code = typeof body.planCode === "string" ? body.planCode : "";
       const plan = plans[code];

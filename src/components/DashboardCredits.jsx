@@ -59,7 +59,7 @@ export default function DashboardCredits({ language = "es", user, onOpenBilling,
         {meters.map(({ key, ...meter }) => <Meter key={key} {...meter} used={loading ? 0 : meter.used} language={language} />)}
       </div>
       <div className="dashboard-wallet-actions">
-        {tier !== "pro" && tier !== "unlimited" && <button type="button" className="dashboard-wallet-buy" onClick={onOpenBilling}><Crown size={15} /> {tier === "premium" ? tr("Pasar a Pro", "Upgrade to Pro") : tr("Mejorar plan", "Upgrade plan")}</button>}
+        {tier !== "pro" && tier !== "unlimited" && <button type="button" className="dashboard-wallet-buy" onClick={onOpenBilling}><Crown size={15} /> {tier === "premium" ? tr("Pasar a Premium", "Upgrade to Premium") : tr("Mejorar plan", "Upgrade plan")}</button>}
         <button type="button" onClick={onOpenBilling}>{tr("Cupos extra", "Extra slots")} <ArrowRight size={15} /></button>
         <button type="button" className="dashboard-wallet-refresh" onClick={load} disabled={loading} aria-label={tr("Actualizar", "Refresh")}><RefreshCw size={15} /></button>
       </div>

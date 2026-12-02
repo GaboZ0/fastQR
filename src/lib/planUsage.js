@@ -2,9 +2,9 @@ import { supabase } from "./supabase";
 
 // Cupos por plan (deben coincidir con public.plan_limits en la base de datos).
 export const PLAN_LIMITS = {
-  free: { dynamic: 4, links: 10 },
-  premium: { dynamic: 15, links: 50 },
-  pro: { dynamic: 250, links: 300 },
+  free: { dynamic: 3, links: 10 },
+  premium: { dynamic: 25, links: 100 }, // se muestra como "fastqr Pro"
+  pro: { dynamic: 100, links: 500 },    // se muestra como "fastqr Premium"
 };
 
 export async function fetchPlanUsage() {
@@ -20,8 +20,8 @@ export const notifyUsageChanged = () => {
 
 export const planName = (tier, tr) => ({
   free: tr("Gratis", "Free"),
-  premium: "Premium",
-  pro: "Pro",
+  premium: "fastqr Pro",
+  pro: "fastqr Premium",
   unlimited: tr("Ilimitado", "Unlimited"),
 }[tier] || tr("Gratis", "Free"));
 

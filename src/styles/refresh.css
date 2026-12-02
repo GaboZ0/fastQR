@@ -1342,3 +1342,4 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @media (max-width: 720px) {
   :root[data-theme] .app .plan-usage-card { grid-template-columns: 1fr; grid-template-areas: "main" "meters" "actions"; }
 }
+:root[data-theme] .app .fq-tier-limits .fq-tier-unit { font-size: 11px; color: var(--muted); padding-top: 6px; border-top: 1px dashed var(--border); }
