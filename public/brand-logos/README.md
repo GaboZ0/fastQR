@@ -26,3 +26,24 @@ dentro de un QR, dejá el archivo sin colocar y se seguirá usando el símbolo g
 
 Los textos de condiciones son un resumen para orientar y pueden haber cambiado.
 No son asesoramiento legal.
+
+## Qué hay colocado y cómo se usa (diciembre 2026)
+
+Archivos tomados de los paquetes oficiales de cada marca, sin modificar:
+
+| Archivo | Origen | Notas |
+|---|---|---|
+| `instagram.svg` | Meta · Instagram Brand Asset Pack 2023, glifo negro | Meta permite cambiar el color a uno sólido y recomienda negro o blanco. El degradado oficial en SVG pesa 10,9 MB (raster incrustado), por eso no se usa. |
+| `whatsapp.svg` | Meta · WhatsApp Brand Resource Center, glifo verde digital RGB 2026 | No se puede cambiar su color ni combinarlo con otras marcas. |
+| `facebook.png` | Meta · Facebook Brand Asset Pack, logo primario | El pack solo trae PNG para este logo. |
+| `youtube.png` | YouTube Brand Resources, icono rojo digital | No recolorear, estirar ni rotar. Cada uso puede requerir el formulario de solicitud de marca de YouTube. |
+| `linkedin.png` | LinkedIn, «In-Bug» (incluye el ®) | Solo el «In-Bug»; el logo completo exige licencia y no está colocado. |
+| `telegram.svg` | Telegram, logo vigente (`Logo.svg`) | No se usó `Logo_old`. |
+
+**TikTok no tiene archivo:** exige permiso previo por escrito. Mientras no lo haya, se usa el símbolo genérico.
+
+Reglas que aplica el editor (`src/components/editor/brandLogos.js`):
+
+- El logo se usa tal cual: se desactivan las opciones de fondo blanco y de quitar blanco, y solo se puede cambiar su tamaño (15–30 %).
+- Solo se habilita si el QR apunta a esa plataforma (tipo Instagram o WhatsApp, o un enlace a su dominio). Si el destino cambia, el logo se quita. Las marcas permiten su logo para promocionar la propia presencia en la plataforma y prohíben sugerir afiliación o respaldo.
+- Los packs descargados de Threads y «Meta Company Lockup» no se usan: no hay una pestaña de Threads y el lockup de Meta no puede acompañar a un QR de otra marca.

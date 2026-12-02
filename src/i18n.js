@@ -127,6 +127,7 @@ const phraseTranslations = {
   "Colocá tu marca en el centro del QR.": "Place your brand in the center of the QR code.",
   "Logo cargado": "Logo uploaded",
   "Subir logo": "Upload logo",
+  "Logo oficial: se usa sin modificar, como piden las pautas de la marca. Solo podés cambiar su tamaño.": "Official logo: used unmodified, as the brand guidelines require. You can only change its size.",
   "PNG, JPG o SVG · Máximo 5 MB": "PNG, JPG, or SVG · 5 MB maximum",
   "Fondo blanco": "White background",
   "Coloca una base blanca detrás del logo.": "Adds a white background behind the logo.",
