@@ -611,8 +611,14 @@ function App() {
       const { data, error } = await supabase.functions.invoke("claim-promotion", { body: { code: promoCode } });
       if (!active) return;
       if (error || !data?.success) {
-        const detail = data?.error || error?.message || "No pudimos activar el beneficio promocional.";
-        notify(detail, "warning");
+        let detail = data?.error || "No pudimos activar el beneficio promocional.";
+        try {
+          const payload = await error?.context?.clone?.().json();
+          if (payload?.error) detail = payload.error;
+        } catch { /* Keep the safe fallback message. */ }
+        if (!active) return;
+        try { sessionStorage.removeItem("fastqr_pending_promo"); } catch { /* Ignore unavailable session storage. */ }
+        notify(translateText(language, detail), "warning", 7000);
         return;
       }
       try { sessionStorage.removeItem("fastqr_pending_promo"); } catch { /* Ignore unavailable session storage. */ }
@@ -1477,14 +1483,8 @@ function App() {
   const designHistory = useDesignHistory(designSnapshot, applyDesign);
   const [savedStyles, setSavedStyles] = useState(loadSavedStyles);
 
-  const goPremium = () => {
-    if (!authUser) {
-      notify(translateText(language, "Iniciá sesión para activar Premium y desbloquear esta función."), "info");
-      openAuthModal?.("login");
-      return;
-    }
-    navigateToPage("billing");
-  };
+  // Planes y pagos es visible para todos: ahí también se puede cargar un código promocional.
+  const goPremium = () => navigateToPage("billing");
 
   const shuffleDesign = () => {
     applyDesign(randomDesign({ allowGradient: generatorUnlocked }));
@@ -4074,7 +4074,7 @@ function App() {
             )
           )}
 
-          {activePage === "billing" && (authUser ? <BillingPage language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} /> : <section className="shortener-page"><h1>{tr("Iniciá sesión para comprar.")}</h1><button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>{tr("Ingresar")}</button></section>)}
+          {activePage === "billing" && <BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} onRequireAuth={() => openAuthModal("login")} />}
 
           {activePage === "credits" && (
             authUser ? <CreditsWalletPage language={language} user={authUser} notify={notify} /> : (

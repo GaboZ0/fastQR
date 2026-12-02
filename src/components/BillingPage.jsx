@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { tx, translateText } from "../i18n";
 import {
   ArrowLeft, Check, CheckCircle2, Coins, Crown, CreditCard,
-  LoaderCircle, LockKeyhole, ShieldCheck, Sparkles, Zap
+  LoaderCircle, LockKeyhole, ShieldCheck, Sparkles, Zap, Info
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
@@ -42,7 +42,7 @@ function FeatureList({ items, language }) {
   }[item] || item) : item}</span></li>)}</ul>;
 }
 
-export default function BillingPage({language = "es",  user, notify, onBack }) {
+export default function BillingPage({language = "es",  user, notify, onBack, onRequireAuth }) {
   const tr = (es, en) => tx(language, es, en);
   const T = (value) => translateText(language, value);
   const [busy, setBusy] = useState("");
@@ -51,13 +51,72 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
   const [checkoutSelection, setCheckoutSelection] = useState(null);
   const [promotion, setPromotion] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    supabase.functions.invoke("get-active-promotion", { body: {} }).then(({ data, error }) => {
-      if (active && !error && data?.success && data.active) setPromotion(data);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
+  const [promoCode, setPromoCode] = useState(() => {
+    try { return sessionStorage.getItem("fastqr_pending_promo") || ""; } catch { return ""; }
+  });
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoFeedback, setPromoFeedback] = useState(null);
+
+  const loadPromotion = useCallback(async () => {
+    if (!user) { setPromotion(null); return; }
+    try {
+      const { data, error: promoError } = await supabase.functions.invoke("get-active-promotion", { body: {} });
+      setPromotion(!promoError && data?.success && data.active ? data : null);
+    } catch { /* The plans stay visible at their regular price. */ }
+  }, [user]);
+
+  useEffect(() => { loadPromotion(); }, [loadPromotion]);
+
+  const readFunctionError = async (invokeError, data, fallback) => {
+    let detail = data?.error || invokeError?.message || fallback;
+    try {
+      const response = invokeError?.context;
+      if (response && typeof response.clone === "function") {
+        const payload = await response.clone().json();
+        detail = payload?.error || payload?.message || detail;
+      }
+    } catch { /* Keep the safe fallback when the response has no JSON body. */ }
+    return detail;
+  };
+
+  const applyPromoCode = async (event) => {
+    event.preventDefault();
+    if (promoBusy) return;
+    const code = promoCode.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,40}$/.test(code)) {
+      setPromoFeedback({ type: "error", text: tr("Ingresá un código promocional válido.", "Enter a valid promo code.") });
+      return;
+    }
+    if (!user) {
+      try { sessionStorage.setItem("fastqr_pending_promo", code); } catch { /* Storage may be unavailable. */ }
+      setPromoFeedback({ type: "info", text: tr("Guardamos tu código. Iniciá sesión o creá tu cuenta gratis para activarlo.", "We saved your code. Sign in or create a free account to activate it.") });
+      onRequireAuth?.();
+      return;
+    }
+    setPromoBusy(true);
+    setPromoFeedback(null);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("claim-promotion", { body: { code } });
+      if (invokeError || !data?.success) {
+        const detail = await readFunctionError(invokeError, data, "No pudimos activar el código. Intentá nuevamente.");
+        setPromoFeedback({ type: "error", text: translateText(language, detail) });
+        return;
+      }
+      try { sessionStorage.removeItem("fastqr_pending_promo"); } catch { /* Ignore unavailable storage. */ }
+      const expiry = data.expiresAt ? new Date(data.expiresAt).toLocaleDateString(language === "en" ? "en-US" : "es-AR") : "";
+      const text = data.alreadyClaimed
+        ? tr(`Este código ya está activo en tu cuenta hasta el ${expiry}.`, `This code is already active on your account until ${expiry}.`)
+        : tr(`¡Código activado! Tenés ${data.discountPercent}% de descuento en tu próxima compra hasta el ${expiry}.`, `Code activated! You get ${data.discountPercent}% off your next purchase until ${expiry}.`);
+      setPromoFeedback({ type: "success", text });
+      notify?.(text, "success", 7000);
+      setPromoCode("");
+      await loadPromotion();
+    } catch {
+      setPromoFeedback({ type: "error", text: tr("No pudimos activar el código. Intentá nuevamente.", "We couldn't activate the code. Please try again.") });
+    } finally {
+      setPromoBusy(false);
+    }
+  };
 
   const discountedPrice = (price, quantity = 1) => Number((price * quantity * (promotion?.active ? 1 - promotion.discountPercent / 100 : 1)).toFixed(2));
   const formatUsd = (price) => `USD ${price.toFixed(2).replace(".", ",")}`;
@@ -65,6 +124,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
   const choosePayment = (action) => {
     if (!user) {
       notify?.(T("Iniciá sesión para continuar."), "warning");
+      onRequireAuth?.();
       return;
     }
     if (!busy) setCheckoutSelection(action);
@@ -150,11 +210,26 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
 
       {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>Cerrar</button></div>}
 
-      {promotion?.active && <div className="fq-promo-banner" role="status">
-        <span>🎉 {tr("Beneficio de lanzamiento activo", "Launch offer active")}</span>
+      {promotion?.active ? <div className="fq-promo-banner" role="status">
+        <span>🎉 {promotion.code ? tr(`Código ${promotion.code} activo`, `Code ${promotion.code} active`) : tr("Beneficio de lanzamiento activo", "Launch offer active")}</span>
         <strong>{promotion.discountPercent}% OFF</strong>
-        <small>{tr("Válido hasta", "Valid until")} {new Date(promotion.expiresAt).toLocaleDateString(language === "en" ? "en-US" : "es-AR")}</small>
-      </div>}
+        <small>{tr("Se aplica a tu próxima compra. Válido hasta", "Applies to your next purchase. Valid until")} {new Date(promotion.expiresAt).toLocaleDateString(language === "en" ? "en-US" : "es-AR")}</small>
+      </div> : <section className="fq-promo-code" aria-labelledby="promo-code-title">
+        <div className="fq-promo-code-copy">
+          <span className="fq-promo-code-icon" aria-hidden="true"><Sparkles size={20} /></span>
+          <div>
+            <h2 id="promo-code-title">{tr("¿Tenés un código promocional?", "Have a promo code?")}</h2>
+            <p>{tr("Ingresalo y obtené tu descuento en Premium o en paquetes de créditos. Cada código se puede usar una sola vez por cuenta.", "Enter it to get your discount on Premium or credit packages. Each code can be used only once per account.")}</p>
+          </div>
+        </div>
+        <form className="fq-promo-code-form" onSubmit={applyPromoCode} noValidate>
+          <label className="sr-only" htmlFor="promo-code-input">{tr("Código promocional", "Promo code")}</label>
+          <input id="promo-code-input" value={promoCode} onChange={(event) => { setPromoCode(event.target.value.toUpperCase().replace(/\s+/g, "")); setPromoFeedback(null); }} placeholder={tr("Ej. LANZAMIENTO50", "e.g. LANZAMIENTO50")} maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+          <button type="submit" disabled={promoBusy || !promoCode.trim()}>{promoBusy ? <LoaderCircle className="loading-spinner" size={16} /> : <Check size={16} />} {user ? tr("Aplicar código", "Apply code") : tr("Aplicar e ingresar", "Apply and sign in")}</button>
+        </form>
+        {!user && !promoFeedback && <p className="fq-promo-code-note"><Info size={14} /> {tr("Para activarlo vas a necesitar una cuenta gratuita.", "You'll need a free account to activate it.")}</p>}
+        {promoFeedback && <p className={`fq-promo-code-feedback is-${promoFeedback.type}`} role={promoFeedback.type === "error" ? "alert" : "status"}>{promoFeedback.text}</p>}
+      </section>}
 
       <section className="fq-billing-section" aria-labelledby="premium-title">
         <div className="fq-billing-section-heading">

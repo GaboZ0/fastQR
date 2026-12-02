@@ -47,16 +47,20 @@ Deno.serve(async (req: Request) => {
     if (!campaign || !campaign.active ||
         (campaign.starts_at && Date.parse(campaign.starts_at) > now) ||
         (campaign.ends_at && Date.parse(campaign.ends_at) <= now)) {
-      return json(req, { success: false, error: "Esta campaña todavía no está disponible." }, 404);
+      return json(req, { success: false, error: "Este código promocional no existe o ya no está disponible." }, 404);
     }
 
     const { data: existing, error: existingError } = await admin
       .from("user_promotion_coupons")
-      .select("id, activated_at, expires_at")
+      .select("id, activated_at, expires_at, redeemed_at")
       .eq("user_id", authData.user.id)
       .eq("campaign_id", campaign.id)
       .maybeSingle();
     if (existingError) throw existingError;
+    // Single use: once the discount was applied to a purchase (or the coupon expired) it can't be claimed again.
+    if (existing && (existing.redeemed_at || Date.parse(existing.expires_at) <= now)) {
+      return json(req, { success: false, code: "already_used", error: "Ya usaste este código promocional. Cada código se puede usar una sola vez por cuenta." }, 409);
+    }
     if (existing) {
       return json(req, {
         success: true, alreadyClaimed: true, discountPercent: campaign.discount_percent,

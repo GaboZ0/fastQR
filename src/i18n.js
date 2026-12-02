@@ -36,6 +36,14 @@ export function tx(language, spanish, english) { return language === "en" ? engl
 
 
 const phraseTranslations = {
+  "Ya usaste este código promocional. Cada código se puede usar una sola vez por cuenta.": "You've already used this promo code. Each code can be used only once per account.",
+  "Este código promocional no existe o ya no está disponible.": "This promo code doesn't exist or is no longer available.",
+  "Esta campaña todavía no está disponible.": "This promotion isn't available yet.",
+  "Código promocional inválido.": "Invalid promo code.",
+  "Iniciá sesión para activar el beneficio.": "Sign in to activate the offer.",
+  "No pudimos activar el beneficio. Intentá nuevamente.": "We couldn't activate the offer. Please try again.",
+  "No pudimos activar el beneficio promocional.": "We couldn't activate the promotional offer.",
+  "No pudimos activar el código. Intentá nuevamente.": "We couldn't activate the code. Please try again.",
   "Generador de códigos QR": "QR code generator",
   "Herramientas principales": "Main tools",
   "Generador de QR": "QR generator",
