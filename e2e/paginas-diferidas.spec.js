@@ -32,3 +32,14 @@ test('Mis QR muestra el historial vacío de un visitante y vuelve al generador',
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
   expect(pageErrors).toEqual([])
 })
+
+// Regresión: shortener.css solo se cargaba al entrar al acortador, así que QR dinámicos, donaciones, etc.
+// se veían sin estilos si se abrían primero. Debe estar siempre en la hoja inicial.
+test('las páginas que usan los estilos del acortador se ven con estilo sin pasar por el acortador', async ({ page, pageErrors }) => {
+  await page.goto('/donaciones')
+  const intro = page.locator('.shortener-intro')
+  await expect(intro).toBeVisible()
+  await expect(intro).toHaveCSS('text-align', 'center')
+  await expect(page.locator('.shortener-panel')).toHaveCSS('border-top-width', '1px')
+  expect(pageErrors).toEqual([])
+})
