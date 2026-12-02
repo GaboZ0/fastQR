@@ -100,10 +100,11 @@ Deno.serve(async (req: Request) => {
     let metadata: Record<string, unknown> = {};
 
     if (productType === "credits") {
-      const packages: Record<string, { credits: number; priceUsd: number }> = {
-        unified_1500: { credits: 1500, priceUsd: 1.99 },
-        unified_2500: { credits: 2500, priceUsd: 2.99 },
-        unified_3000: { credits: 3000, priceUsd: 3.49 },
+      // Mismos packs de cupos extra permanentes que mp-create-payment (credits = cantidad de cupos).
+      const packages: Record<string, { credits: number; priceUsd: number; type: "dynamic_qr" | "short_link"; label: string }> = {
+        slots_qr_5: { credits: 5, priceUsd: 2.99, type: "dynamic_qr", label: "QR dinámicos extra" },
+        slots_qr_15: { credits: 15, priceUsd: 7.99, type: "dynamic_qr", label: "QR dinámicos extra" },
+        slots_links_50: { credits: 50, priceUsd: 1.99, type: "short_link", label: "enlaces cortos extra" },
       };
       const code = typeof body.packageCode === "string" ? body.packageCode : "";
       const selected = packages[code];
@@ -112,18 +113,18 @@ Deno.serve(async (req: Request) => {
       const amountUsd = fmt(selected.priceUsd * quantity);
       amountArs = fmt(amountUsd * rateInfo.rate);
       const { data, error } = await admin.from("credit_orders").insert({
-        user_id: user.id, product_code: code, credit_type: "dynamic_qr",
+        user_id: user.id, product_code: code, credit_type: selected.type,
         package_quantity: quantity, credits_granted: selected.credits * quantity,
         unit_price_usd: selected.priceUsd, amount_usd: amountUsd, currency: "ARS",
         amount_ars: amountArs, exchange_rate_ars: rateInfo.rate,
         exchange_rate_source: "DolarAPI · Dólar Bolsa · punta vendedora",
         exchange_rate_at: rateInfo.updated, provider: "mercadopago", status: "pending",
         provider_environment: "test",
-        metadata: { environment: "test", payment_currency: "ARS", wallet: "unified", package_code: code },
+        metadata: { environment: "test", payment_currency: "ARS", wallet: "slots", package_code: code },
       }).select("id").single();
       if (error || !data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId = data.id;
-      description = `FastQR · ${selected.credits * quantity} créditos unificados`;
+      description = `FastQR · +${selected.credits * quantity} ${selected.label}`;
       metadata = { productType: "credits", packageCode: code, packageQuantity: quantity, credits: selected.credits * quantity };
     } else if (productType === "premium") {
       const plans: Record<string, { usd: number; months: number; label: string }> = {
