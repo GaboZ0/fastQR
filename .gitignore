@@ -41,3 +41,8 @@ Thumbs.db
 
 # Supabase local CLI state (project-specific)
 supabase/.temp/
+
+# Tests
+coverage/
+playwright-report/
+test-results/

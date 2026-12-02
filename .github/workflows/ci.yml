@@ -1,0 +1,66 @@
+name: CI
+
+# Corre en cada push y en cada pull request. Vercel despliega desde master por su cuenta:
+# para que este workflow BLOQUEE un despliegue hay que exigir el check "Build y tests"
+# en la protección de la rama master (Settings → Branches).
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build y tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Valores falsos: ningún test habla con el Supabase real.
+      VITE_SUPABASE_URL: https://ci.supabase.invalid
+      VITE_SUPABASE_ANON_KEY: ci-anon-key
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint de los archivos de tests y configuración
+        run: npm run lint:tests
+
+      # Hoy el lint completo tiene errores anteriores a los tests (se limpian en la Fase 2).
+      # Se muestra para no perderlo de vista, pero todavía no bloquea.
+      - name: Lint completo (informativo)
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Build
+        run: npm run build
+
+      - name: Tests unitarios con cobertura
+        run: npm run test:coverage
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests E2E
+        run: npm run test:e2e
+
+      - name: Subir reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
