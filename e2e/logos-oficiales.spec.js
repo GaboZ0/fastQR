@@ -13,6 +13,9 @@ test('los logos oficiales están bloqueados si el QR no apunta a esa marca', asy
   for (const marca of ['Instagram', 'WhatsApp', 'Facebook', 'YouTube', 'LinkedIn', 'Telegram']) {
     await expect(page.locator('.qr-logo-option', { hasText: marca })).toBeDisabled()
   }
+  // Cada botón muestra el logo real y explica el bloqueo a la vista.
+  await expect(page.locator('.qr-logo-option', { hasText: 'Instagram' }).locator('img[src="/brand-logos/instagram.svg"]')).toBeVisible()
+  await expect(page.getByText('Solo en QR de Instagram')).toBeVisible()
   // Los símbolos genéricos y TikTok (sin logo oficial) siguen libres.
   await expect(page.locator('.qr-logo-option', { hasText: 'Sitio web' })).toBeEnabled()
   await expect(page.locator('.qr-logo-option', { hasText: 'TikTok' })).toBeEnabled()

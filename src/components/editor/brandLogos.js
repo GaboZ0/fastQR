@@ -34,3 +34,13 @@ export function brandLogoAllowed(id, qrType, content) {
   const host = hostnameOf(content);
   return HOSTS[id].some((domain) => host === domain || host.endsWith(`.${domain}`));
 }
+
+// Archivo del logo oficial de cada marca (carpeta public/brand-logos), usado también en los botones de la galería.
+export const BRAND_LOGO_FILES = {
+  instagram: "/brand-logos/instagram.svg",
+  whatsapp: "/brand-logos/whatsapp.svg",
+  facebook: "/brand-logos/facebook.png",
+  youtube: "/brand-logos/youtube.png",
+  linkedin: "/brand-logos/linkedin.png",
+  telegram: "/brand-logos/telegram.svg"
+};
