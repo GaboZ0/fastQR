@@ -36,6 +36,8 @@ export function tx(language, spanish, english) { return language === "en" ? engl
 
 
 const phraseTranslations = {
+  "Creaste muchos QR dinámicos hoy. Podés volver a crear en unas horas.": "You've created a lot of dynamic QR codes today. You can create more in a few hours.",
+  "Creaste muchos enlaces cortos hoy. Podés volver a crear en unas horas.": "You've created a lot of short links today. You can create more in a few hours.",
   "Pro activo": "Pro active",
   "Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento en tu próxima compra de fastqr Pro, fastqr Premium o cupos extra (válido 15 días).": "Activate your coupon from your account and get 50% off your next purchase of fastqr Pro, fastqr Premium or extra slots (valid for 15 days).",
   "Vas a salir de tu cuenta de fastqr en este dispositivo. Tus códigos, enlaces y compras permanecerán guardados.": "You're about to sign out of fastqr on this device. Your codes, links and purchases will stay saved.",
