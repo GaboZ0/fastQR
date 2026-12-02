@@ -23,7 +23,9 @@ import { DesignToolbar, SavedStyles, QrInsights, SwatchRow, EditorSectionNav } f
 import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSavedStyles, MAX_SAVED_STYLES } from "./components/editor/qrDesign";
 import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
-import { getInitialLanguage, translate, translateText } from "./i18n";
+import QrTypeFields from "./components/QrTypeFields";
+import { buildQrData, hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
+import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
 import {
 
@@ -39,6 +41,7 @@ import {
   FileText,
   Contact,
   Type,
+  MessageSquare, Phone, MapPin, CalendarDays, Play, Music2, Briefcase, Send, AtSign,
 
 
   Heart,
@@ -1365,6 +1368,8 @@ function App() {
   const [vcardPhone, setVcardPhone] = useState("");
   const [vcardEmail, setVcardEmail] = useState("");
   const [vcardOrganization, setVcardOrganization] = useState("");
+  // Datos de los tipos con varios campos (correo, SMS, teléfono, ubicación, evento y perfiles).
+  const [extra, setExtra] = useState({});
 
   const [content, setContent] = useState("");
 
@@ -1778,12 +1783,25 @@ function App() {
     { id: "wifi", name: "Wi-Fi", icon: Wifi },
     { id: "instagram", name: "Instagram", icon: Camera },
     { id: "pdf", name: "PDF / Archivo", icon: FileText },
-    { id: "vcard", name: "Contacto", icon: Contact }
+    { id: "vcard", name: "Contacto", icon: Contact },
+    { id: "text", name: "Texto", icon: Type },
+    { id: "email", name: "Correo electrónico", icon: Mail },
+    { id: "sms", name: "SMS", icon: MessageSquare },
+    { id: "phone", name: "Llamada telefónica", icon: Phone },
+    { id: "location", name: "Ubicación", icon: MapPin },
+    { id: "event", name: "Evento", icon: CalendarDays },
+    { id: "facebook", name: "Facebook", icon: Users },
+    { id: "youtube", name: "YouTube", icon: Play },
+    { id: "tiktok", name: "TikTok", icon: Music2 },
+    { id: "linkedin", name: "LinkedIn", icon: Briefcase },
+    { id: "telegram", name: "Telegram", icon: Send },
+    { id: "x", name: "X (Twitter)", icon: AtSign }
   ];
 
   const escapeWifiValue = (value) => String(value).replace(/([\\;,:"])/g, "\\$1");
 
   const getQRData = () => {
+    if (isExtraType(qrType)) return buildQrData(qrType, extra, (es, en) => tx(language, es, en));
 
     if (qrType === "whatsapp") {
       const phone = content.replace(/\D/g, "");
@@ -1877,7 +1895,8 @@ function App() {
     if (!qrCodeRef.current) return undefined;
 
     const hasRequiredInput = qrType === "wifi" ? Boolean(wifiName.trim())
-      : qrType === "vcard" ? Boolean(vcardName.trim() || content.trim()) : Boolean(content.trim());
+      : qrType === "vcard" ? Boolean(vcardName.trim() || content.trim())
+        : isExtraType(qrType) ? extraHasRequiredInput(qrType, extra) : Boolean(content.trim());
     if (!hasRequiredInput) {
       setGenerated(false);
       setLoading(false);
@@ -1967,6 +1986,7 @@ function App() {
     vcardPhone,
     vcardEmail,
     vcardOrganization,
+    extra,
     color,
     qrColorMode,
     qrGradientType,
@@ -2034,11 +2054,12 @@ function App() {
       : qrType === "pdf" ? content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0]
       : qrType === "text" ? content.trim().slice(0, 80)
       : qrType === "instagram" ? `Instagram ${content.trim()}`
+      : isExtraType(qrType) ? extraHistoryLabel(qrType, extra)
       : (content.trim().replace(/^https?:\/\//, "").split(/[/?#]/)[0] || "Página web");
     const item = {
       name: label.slice(0, 100),
       qr_type: qrType,
-      content: qrType === "vcard" ? getQRData() : content.trim(),
+      content: qrType === "vcard" || isExtraType(qrType) ? getQRData() : content.trim(),
       design: buildHistoryDesign()
     };
 
@@ -2486,6 +2507,7 @@ function App() {
     setVcardPhone("");
     setVcardEmail("");
     setVcardOrganization("");
+    setExtra({});
     setGenerated(false);
 
     setError("");
@@ -3123,6 +3145,9 @@ function App() {
                 <label className="field-label" htmlFor="vcard-org">{tr("Organización (opcional)")}</label>
                 <input id="vcard-org" value={vcardOrganization} onChange={(e) => { setVcardOrganization(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Empresa o institución")} />
               </div>
+            ) : isExtraType(qrType) ? (
+              <QrTypeFields type={qrType} values={extra} language={language}
+                onChange={(name, value) => { setExtra((prev) => ({ ...prev, [name]: value })); setGenerated(false); setError(""); }} />
             ) : qrType === "text" ? (
               <div className="wifi-qr-fields">
                 <label className="field-label" htmlFor="qr-content">{tr("Texto para incluir en el código")}</label>
