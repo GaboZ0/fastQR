@@ -21,7 +21,7 @@ const presets = [
 ];
 
 // Símbolos listos para el centro del QR. Si colocás el logo oficial de una
-// marca en /public/brand-logos/<id>.svg (o .png), FastQR lo usa automáticamente.
+// marca en /public/brand-logos/<id>.svg (o .png), fastqr lo usa automáticamente.
 const logoItems = [
   { id: "instagram", name: "Instagram", Icon: Camera, color: "#d6249f" },
   { id: "whatsapp", name: "WhatsApp", Icon: MessageCircle, color: "#25d366" },
@@ -112,7 +112,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
     <section className="qr-studio-gallery" aria-label={l("Plantillas y logotipos para códigos QR", "QR templates and logos")}>
       <div className="qr-studio-heading">
         <div>
-          <span className="qr-studio-eyebrow"><Sparkles size={13} /> FASTQR STUDIO</span>
+          <span className="qr-studio-eyebrow"><Sparkles size={13} /> fastqr STUDIO</span>
           <h4>{l("Empezá con un diseño", "Start from a design")}</h4>
           <p>{l("Elegí una plantilla o agregá un símbolo al centro de tu QR.", "Pick a template or add a symbol to the center of your QR.")}</p>
         </div>

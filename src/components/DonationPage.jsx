@@ -41,7 +41,7 @@ export default function DonationPage({ language = "es" }) {
         if (!active) return;
         if (invokeError || !data?.success) throw new Error(data?.error || invokeError?.message || "No se pudo confirmar el pago.");
         setSuccess(true);
-        setNotice("¡Muchas gracias! PayPal confirmó tu donación a FastQR.");
+        setNotice("¡Muchas gracias! PayPal confirmó tu donación a fastqr.");
       })
       .catch((e) => { if (active) setError(e.message || "No se pudo confirmar la donación."); })
       .finally(() => { if (active) setBusy(false); });
@@ -80,12 +80,12 @@ export default function DonationPage({ language = "es" }) {
   return <main className="shortener-page donation-page">
     <section className="shortener-intro">
       <span className="eyebrow">{tr("APOYO VOLUNTARIO", "VOLUNTARY SUPPORT")}</span>
-      <h1>{tr("Apoyá el proyecto FastQR.", "Support the FastQR project.")}</h1>
-      <p>{tr("Si FastQR te resulta útil y querés ayudar a que siga creciendo, podés colaborar con el monto que quieras. Tu aporte es voluntario y no necesitás donar para utilizar el generador gratuito.", "If you find FastQR useful and would like to help it grow, you can contribute any amount. Your contribution is voluntary, and you do not need to donate to use the free QR generator.")}</p>
+      <h1>{tr("Apoyá el proyecto fastqr.", "Support the fastqr project.")}</h1>
+      <p>{tr("Si fastqr te resulta útil y querés ayudar a que siga creciendo, podés colaborar con el monto que quieras. Tu aporte es voluntario y no necesitás donar para utilizar el generador gratuito.", "If you find fastqr useful and would like to help it grow, you can contribute any amount. Your contribution is voluntary, and you do not need to donate to use the free QR generator.")}</p>
     </section>
     <section className="shortener-panel donation-panel">
       <div className="shortener-panel-heading"><span className="shortener-icon"><Heart size={22}/></span><div><h2>{tr("Elegí cuánto querés donar", "Choose how much you want to donate")}</h2><p>{tr("Una ayuda para mantener la infraestructura y desarrollar nuevas funciones.", "Your support helps maintain our infrastructure and develop new features.")}</p></div></div>
-      {busy ? <div className="donation-status"><LoaderCircle className="loading-spinner" size={30}/><p>{tr("Estamos procesando tu donación…", "Processing your donation…")}</p></div> : success ? <div className="donation-status donation-success"><CheckCircle2 size={36}/><h3>{tr("¡Gracias por apoyar FastQR!", "Thank you for supporting FastQR!")}</h3><p>{notice}</p></div> : <form className="donation-form" onSubmit={startDonation}>
+      {busy ? <div className="donation-status"><LoaderCircle className="loading-spinner" size={30}/><p>{tr("Estamos procesando tu donación…", "Processing your donation…")}</p></div> : success ? <div className="donation-status donation-success"><CheckCircle2 size={36}/><h3>{tr("¡Gracias por apoyar fastqr!", "Thank you for supporting fastqr!")}</h3><p>{notice}</p></div> : <form className="donation-form" onSubmit={startDonation}>
         <div className="donation-amount-presets" aria-label="Montos sugeridos">
           {[1500,3000,5000,10000].map((value) => <button key={value} type="button" className={numericAmount === value ? "active" : ""} onClick={() => setAmount(String(value))}>{money(value)}</button>)}
         </div>
@@ -108,7 +108,7 @@ export default function DonationPage({ language = "es" }) {
         <button type="submit" className="shortener-primary donation-submit" disabled={!validAmount || busy}><Heart size={17}/> Donar {formattedAmount || ""} con {provider === "paypal" ? "PayPal" : "Mercado Pago"}</button>
       </form>}
     </section>
-    <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra créditos, no activa Premium y no modifica los límites de FastQR. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change FastQR limits. Confirmation is recorded when the provider settles the payment.")}</p>
+    <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra créditos, no activa Premium y no modifica los límites de fastqr. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change fastqr limits. Confirmation is recorded when the provider settles the payment.")}</p>
     {notice && !success && <p className="donation-feedback" role="status">{notice}</p>}
     {error && !busy && <p className="donation-feedback error" role="alert">{error}</p>}
   </main>;

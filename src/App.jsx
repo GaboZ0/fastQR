@@ -711,7 +711,7 @@ function App() {
   const handlePremiumSubscriptionCancel = async () => {
     if (!premiumSubscription || premiumSubscriptionBusy) return;
     const providerName = premiumSubscription.provider === "paypal" ? "PayPal" : "Mercado Pago";
-    if (!window.confirm(`¿Querés cancelar la renovación de FastQR Premium en ${providerName}?\\n\\nConservarás el acceso hasta el final del período ya pagado, si corresponde.`)) return;
+    if (!window.confirm(`¿Querés cancelar la renovación de fastqr Premium en ${providerName}?\\n\\nConservarás el acceso hasta el final del período ya pagado, si corresponde.`)) return;
     setPremiumSubscriptionBusy(true);
     try {
       const functionName = premiumSubscription.provider === "paypal" ? "paypal-cancel-subscription" : "mp-cancel-subscription";
@@ -982,7 +982,7 @@ function App() {
         if (signInError) {
           const message = `${signInError.message || ""} ${signInError.code || ""}`.toLowerCase();
           if (message.includes("banned") || message.includes("user_banned")) {
-            throw new Error("Esta cuenta está suspendida. Contactá al equipo de FastQR para solicitar ayuda.");
+            throw new Error("Esta cuenta está suspendida. Contactá al equipo de fastqr para solicitar ayuda.");
           }
           throw signInError;
         }
@@ -1080,7 +1080,7 @@ function App() {
         });
         if (reauthError) throw new Error("La contraseña actual no es correcta.");
       } else {
-        throw new Error("Tu cuenta utiliza Google u otro proveedor. Solicitá un enlace de recuperación desde el acceso de FastQR para establecer una contraseña.");
+        throw new Error("Tu cuenta utiliza Google u otro proveedor. Solicitá un enlace de recuperación desde el acceso de fastqr para establecer una contraseña.");
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) throw error;
@@ -2045,7 +2045,7 @@ function App() {
 
   const afterQrDownload = async () => {
     if (!authUser) {
-      notify("¡Tu QR está listo! Para guardar tus códigos en FastQR y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.", "success", 6500);
+      notify("¡Tu QR está listo! Para guardar tus códigos en fastqr y encontrarlos cuando vuelvas, iniciá sesión o creá una cuenta gratuita.", "success", 6500);
       return;
     }
     if (qrType === "wifi") {
@@ -2298,7 +2298,7 @@ function App() {
           throw new Error("Permití las ventanas emergentes para guardar el PDF.");
         }
         printWindow.opener = null;
-        printWindow.document.write(`<!doctype html><html lang="${language === "en" ? "en" : "es"}"><head><meta charset="utf-8"><title>${tr("FastQR - Guardar código QR en PDF")}</title></head><body>${tr("Preparando el código QR...")}</body></html>`);
+        printWindow.document.write(`<!doctype html><html lang="${language === "en" ? "en" : "es"}"><head><meta charset="utf-8"><title>${tr("fastqr - Guardar código QR en PDF")}</title></head><body>${tr("Preparando el código QR...")}</body></html>`);
         printWindow.document.close();
       }
 
@@ -2324,7 +2324,7 @@ function App() {
         const downloadUrl = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = downloadUrl;
-        anchor.download = "FastQR.svg";
+        anchor.download = "fastqr.svg";
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
@@ -2336,7 +2336,7 @@ function App() {
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>${tr("FastQR - Guardar código QR en PDF")}</title>
+  <title>${tr("fastqr - Guardar código QR en PDF")}</title>
   <style>
     @page { size: A4; margin: 20mm; }
     html, body { margin: 0; min-height: 100%; background: #fff; }
@@ -2345,7 +2345,7 @@ function App() {
   </style>
 </head>
 <body>
-  <img src="${imageUrl}" alt="Código QR FastQR">
+  <img src="${imageUrl}" alt="Código QR fastqr">
   <script>
     window.addEventListener("load", () => { window.focus(); window.print(); });
     window.addEventListener("afterprint", () => window.close());
@@ -2387,7 +2387,7 @@ function App() {
     });
 
     qrCodeRef.current.download({
-      name: "FastQR",
+      name: "fastqr",
       extension: safeExtension
     });
     await afterQrDownload();
@@ -2428,9 +2428,9 @@ function App() {
     if (!generated || !qrCodeRef.current) return;
     try {
       const blob = await getExportPngBlob();
-      const file = new File([blob], "FastQR.png", { type: "image/png" });
+      const file = new File([blob], "fastqr.png", { type: "image/png" });
       if (!navigator.canShare?.({ files: [file] })) throw new Error("unsupported");
-      await navigator.share({ files: [file], title: "FastQR" });
+      await navigator.share({ files: [file], title: "fastqr" });
       await afterQrDownload();
     } catch (shareError) {
       if (shareError?.name === "AbortError") return;
@@ -2568,7 +2568,7 @@ function App() {
 
   const handleContactSubmit = (event) => {
     event.preventDefault();
-    const subject = `[FastQR] ${contactSubject}`;
+    const subject = `[fastqr] ${contactSubject}`;
     const body = [`Nombre: ${contactName.trim()}`, `Correo de respuesta: ${contactEmail.trim()}`, "", contactMessage.trim()].join("\n");
     window.location.href = `mailto:fastqr.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
@@ -2593,7 +2593,7 @@ function App() {
       if (isFailure) {
         notify("Mercado Pago no aprobó la operación. No se acreditaron créditos ni Premium.", "warning");
       } else if (isPending) {
-        notify("Mercado Pago dejó el pago pendiente. FastQR actualizará el estado cuando llegue la confirmación.", "info");
+        notify("Mercado Pago dejó el pago pendiente. fastqr actualizará el estado cuando llegue la confirmación.", "info");
       } else {
         notify("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos.", "info");
         refreshAuthProfile().catch(() => {});
@@ -2682,9 +2682,9 @@ function App() {
       {promoLandingVisible && !authUser && <div className="fq-campaign-overlay" role="presentation">
         <section className="fq-campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="fq-campaign-title">
           <button type="button" className="fq-campaign-close" onClick={() => setPromoLandingVisible(false)} aria-label="Cerrar">×</button>
-          <span className="fq-campaign-eyebrow">FASTQR · LANZAMIENTO</span>
+          <span className="fq-campaign-eyebrow">fastqr · LANZAMIENTO</span>
           <div className="fq-campaign-discount">50% OFF</div>
-          <h1 id="fq-campaign-title">¡Probá FastQR Premium con un beneficio especial!</h1>
+          <h1 id="fq-campaign-title">¡Probá fastqr Premium con un beneficio especial!</h1>
           <p>Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento durante 15 días en planes Premium y paquetes de créditos.</p>
           <ul>
             <li>Un beneficio individual vinculado a tu cuenta</li>
@@ -2692,7 +2692,7 @@ function App() {
             <li>Sin afectar el generador gratuito ni exigir registro para crear QR normales</li>
           </ul>
           <button type="button" className="fq-campaign-primary" onClick={() => { setPromoLandingVisible(false); openAuthModal("login"); }}>Iniciar sesión y activar mi beneficio</button>
-          <button type="button" className="fq-campaign-secondary" onClick={() => setPromoLandingVisible(false)}>Seguir usando FastQR gratis</button>
+          <button type="button" className="fq-campaign-secondary" onClick={() => setPromoLandingVisible(false)}>Seguir usando fastqr gratis</button>
           <small>El cupón se activa una sola vez por cuenta. El descuento mensual se aplica al primer mes; las renovaciones vuelven al precio estándar.</small>
         </section>
       </div>}
@@ -2703,7 +2703,7 @@ function App() {
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
-          <img src={activeTheme === "dark" ? "/branding/fastqr-logo-horizontal-reversed.svg" : "/branding/fastqr-logo-horizontal.svg"} alt="FastQR" className="brand-logo-image" width="143" height="48" />
+          <img src={activeTheme === "dark" ? "/branding/fastqr-logo-horizontal-reversed.svg" : "/branding/fastqr-logo-horizontal.svg"} alt="fastqr" className="brand-logo-image" width="143" height="48" />
 
         </a>
 
@@ -2852,7 +2852,7 @@ function App() {
                   onClick={() => navigateToPage("donate")}
                 >
                   <Heart size={17} />
-                  <span>{tr("Donar a FastQR")}</span>
+                  <span>{tr("Donar a fastqr")}</span>
                 </button>
                 <button
                   type="button"
@@ -2912,7 +2912,7 @@ function App() {
           <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
             <div className="fq-confirm-icon"><LogOut size={23} /></div>
             <h2 id="fq-signout-title">{tr("¿Seguro que querés cerrar sesión?")}</h2>
-            <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de FastQR en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.")}</p>
+            <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de fastqr en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.")}</p>
             <div className="fq-confirm-actions">
               <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>{tr("No, permanecer")}</button>
               <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
@@ -2939,7 +2939,7 @@ function App() {
                 <div className="auth-account-card">
                   <div className="auth-avatar"><User size={22} /></div>
                   <div className="auth-account-details">
-                    <strong>{authProfile?.full_name || authUser?.user_metadata?.full_name || "Usuario FastQR"}</strong>
+                    <strong>{authProfile?.full_name || authUser?.user_metadata?.full_name || "Usuario fastqr"}</strong>
                     <span>{authUser?.email}</span>
                     <small>
                       {authProfile?.role === "ceo"
@@ -2970,7 +2970,7 @@ function App() {
                   {authMode === "register" ? "Crear tu cuenta" : authMode === "forgot" ? "Recuperar contraseña" : authMode === "update-password" ? "Elegir nueva contraseña" : "Iniciar sesión"}
                 </h2>
                 <p className="auth-modal-description">
-                  {authMode === "register" ? "Registrate gratis y empezá a disfrutar de FastQR." : authMode === "forgot" ? "Te enviaremos un enlace para restablecer tu contraseña." : authMode === "update-password" ? "Ingresá una contraseña nueva para tu cuenta." : "Ingresá a tu cuenta para continuar con FastQR."}
+                  {authMode === "register" ? "Registrate gratis y empezá a disfrutar de fastqr." : authMode === "forgot" ? "Te enviaremos un enlace para restablecer tu contraseña." : authMode === "update-password" ? "Ingresá una contraseña nueva para tu cuenta." : "Ingresá a tu cuenta para continuar con fastqr."}
                 </p>
 
                 {(authMode === "login" || authMode === "register") && (
@@ -3751,15 +3751,15 @@ function App() {
 
         <section className="premium-section" id="support-fastqr">
           <Heart size={21} />
-          <h2>{tr("¿Te sirve FastQR?")}</h2>
+          <h2>{tr("¿Te sirve fastqr?")}</h2>
           <p>{tr("Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.")}</p>
-          <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar FastQR")}</button>
+          <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar fastqr")}</button>
         </section>
         <section className="seo-home-content" aria-labelledby="seo-home-title">
           <div className="seo-home-intro">
             <span className="seo-home-eyebrow">{tr("GENERADOR DE CÓDIGOS QR ONLINE")}</span>
-            <h2 id="seo-home-title">{tr("Generador de QR gratis: creá tu código online con FastQR")}</h2>
-            <p>{tr("FastQR es una herramienta online para crear códigos QR estáticos gratis. Ingresá un enlace o un número de WhatsApp, personalizá el diseño y descargá tu código para compartirlo en redes, imprimirlo o usarlo en tu negocio.")}</p>
+            <h2 id="seo-home-title">{tr("Generador de QR gratis: creá tu código online con fastqr")}</h2>
+            <p>{tr("fastqr es una herramienta online para crear códigos QR estáticos gratis. Ingresá un enlace o un número de WhatsApp, personalizá el diseño y descargá tu código para compartirlo en redes, imprimirlo o usarlo en tu negocio.")}</p>
           </div>
           <div className="seo-home-grid">
             <article>
@@ -3792,7 +3792,7 @@ function App() {
           <div className="seo-home-faq">
             <h3>{tr("Preguntas frecuentes sobre el generador de QR gratis")}</h3>
             <details>
-              <summary>{tr("¿FastQR es un generador de QR gratis?")}</summary>
+              <summary>{tr("¿fastqr es un generador de QR gratis?")}</summary>
               <p>{tr("Sí. Podés crear y descargar códigos QR estáticos gratis sin iniciar sesión. Si querés guardar tus códigos en tu historial, necesitás una cuenta gratuita.")}</p>
             </details>
             <details>
@@ -3805,7 +3805,7 @@ function App() {
             </details>
             <details>
               <summary>{tr("¿En qué formatos puedo descargar mi código QR?")}</summary>
-              <p>{tr("FastQR ofrece descargas en PNG, SVG y PDF desde las opciones del generador.")}</p>
+              <p>{tr("fastqr ofrece descargas en PNG, SVG y PDF desde las opciones del generador.")}</p>
             </details>
             <details>
               <summary>{tr("¿Un código QR estático vence?")}</summary>
@@ -3832,7 +3832,7 @@ function App() {
               <section className="admin-page">
                 <div className="admin-page-heading">
                   <div>
-                    <span className="eyebrow">{tr("FASTQR · CONTROL INTERNO")}</span>
+                    <span className="eyebrow">{tr("fastqr · CONTROL INTERNO")}</span>
                     <h1>{tr("Panel administrativo")}</h1>
                     <p>{tr("Administrá y consultá la actividad de las cuentas registradas.")}</p>
                   </div>
@@ -4054,7 +4054,7 @@ function App() {
               <section className="admin-denied">
                 <ShieldCheck size={35} />
                 <h1>{tr("Acceso restringido")}</h1>
-                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de FastQR.")}</p>
+                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de fastqr.")}</p>
                 <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>{tr("Volver al generador")}</button>
               </section>
             )
@@ -4103,7 +4103,7 @@ function App() {
               <section className="admin-access-denied">
                 <ShieldCheck size={38} />
                 <h1>{tr("Acceso restringido")}</h1>
-                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de FastQR.")}</p>
+                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de fastqr.")}</p>
                 <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>{tr("Volver al generador")}</button>
               </section>
             )
@@ -4132,9 +4132,9 @@ function App() {
             authUser ? (
               <section className="profile-page">
                 <div className="profile-page-heading">
-                  <span className="eyebrow">{tr("TU CUENTA FASTQR")}</span>
+                  <span className="eyebrow">{tr("TU CUENTA fastqr")}</span>
                   <h1>{activePage === "profile" ? "Mi cuenta" : activePage === "security" ? "Seguridad" : "Configuración"}</h1>
-                  <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve FastQR en tus dispositivos."}</p>
+                  <p>{activePage === "profile" ? "Consultá tus datos personales, tu plan y tu sesión." : activePage === "security" ? "Administrá tu contraseña y la protección de tu cuenta." : "Personalizá cómo se ve fastqr en tus dispositivos."}</p>
                 </div>
                 <nav className="account-section-nav" aria-label="Secciones de cuenta">
                   <button type="button" className={activePage === "profile" ? "active" : ""} onClick={() => navigateToPage("profile")}><UserRound size={16}/> {tr("Mi cuenta")}</button>
@@ -4145,7 +4145,7 @@ function App() {
                 {activePage === "profile" && (
                   <div className="profile-layout">
                     <section className="profile-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>{tr("Información personal")}</h2><p>{tr("Estos datos identifican tu cuenta en FastQR.")}</p></div></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><UserRound size={20}/></div><div><h2>{tr("Información personal")}</h2><p>{tr("Estos datos identifican tu cuenta en fastqr.")}</p></div></div>
                       <form className="profile-form" onSubmit={handleProfileSave}>
                         <label>{tr("Nombre visible")}<input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={100} required placeholder="Tu nombre"/></label>
                         <label>{tr("Correo electrónico")}<input value={authUser.email || ""} readOnly disabled/><small>{tr("El correo está vinculado a tu método de acceso y no se modifica desde esta pantalla.")}</small></label>
@@ -4157,7 +4157,7 @@ function App() {
                     <section className="profile-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>{tr("Mi plan")}</h2><p>{tr("Estado actual de tu cuenta.")}</p></div></div>
                       <div className={`profile-plan-card ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
-                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "FASTQR PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de FastQR"}</span></div>
+                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "fastqr PREMIUM" : "CUENTA GRATUITA"}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : "Funciones esenciales de fastqr"}</span></div>
                         <span className="profile-plan-pill">{isPremiumActive ? "Premium activo" : "Plan gratuito"}</span>
                       </div>
                       {isPremiumActive ? (
@@ -4216,7 +4216,7 @@ function App() {
                 {activePage === "settings" && (
                   <div className="profile-layout">
                     <section className="profile-panel profile-preferences-panel">
-                      <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>{tr("Apariencia")}</h2><p>{tr("Elegí cómo querés visualizar FastQR.")}</p></div></div>
+                      <div className="profile-panel-heading"><div className="profile-panel-icon"><SlidersHorizontal size={20}/></div><div><h2>{tr("Apariencia")}</h2><p>{tr("Elegí cómo querés visualizar fastqr.")}</p></div></div>
                       <div className="profile-preference-block"><div className="profile-preference-copy"><strong>{tr("Tema visual")}</strong><span>{tr("Automático según tu dispositivo, claro u oscuro.")}</span></div>
                         <div className="theme-switcher profile-theme-switcher" role="group" aria-label="Elegir apariencia">
                           <button type="button" className={themePreference === "system" ? "active" : ""} onClick={() => setThemePreference("system")} aria-label="Usar tema del sistema" aria-pressed={themePreference === "system"} title="Automático según tu dispositivo"><Monitor size={17}/><span>{tr("Auto")}</span></button>
@@ -4298,16 +4298,16 @@ function App() {
             <article className="legal-document">
               <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Política de privacidad")}</h1>
               <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
-              <p>{tr("En FastQR nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.")}</p>
-              <h2>1. Responsable y contacto</h2><p>FastQR es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
+              <p>{tr("En fastqr nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.")}</p>
+              <h2>1. Responsable y contacto</h2><p>fastqr es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
               <h2>{tr("2. Información que podemos tratar")}</h2>
               <ul><li><strong>{tr("Datos de cuenta:")}</strong> {tr("correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.")}</li><li><strong>{tr("Contenido para generar QR:")}</strong> {tr("el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.")}</li><li><strong>{tr("Mensajes de contacto:")}</strong> nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.</li><li><strong>{tr("Analíticas de QR dinámicos:")}</strong> {tr("cuando se escanea un QR dinámico, registramos la fecha y hora, una categoría estimada de dispositivo, navegador y sistema operativo, el código de país cuando lo proporciona la infraestructura, el dominio de referencia (sin ruta ni parámetros) y si el agente parece ser un bot. No almacenamos la dirección IP ni la URL completa de referencia. Estos datos se utilizan para mostrar estadísticas al propietario del QR.","When a dynamic QR code is scanned, we record the date and time, an estimated device category, browser and operating system, the country code when provided by the infrastructure, the referring domain (without path or parameters), and whether the user agent appears to be a bot. We do not store the IP address or the full referrer URL. This data is used to show analytics to the QR code owner.")}</li>
     <li><strong>{tr("Datos técnicos:")}</strong> {tr("los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.")}</li></ul>
-              <h2>{tr("3. Finalidades")}</h2><p>{tr("La información se utiliza para proporcionar y mantener FastQR, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.")}</p>
+              <h2>{tr("3. Finalidades")}</h2><p>{tr("La información se utiliza para proporcionar y mantener fastqr, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.")}</p>
               <h2>{tr("4. Almacenamiento y proveedores")}</h2><p>{tr("La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.")}</p>
               <h2>{tr("5. Conservación y seguridad")}</h2><p>{tr("Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.")}</p>
               <h2>{tr("6. Tus derechos")}</h2><p>{tr("Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-              <h2>{tr("7. Servicios de terceros")}</h2><p>{tr("FastQR utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.")}</p>
+              <h2>{tr("7. Servicios de terceros")}</h2><p>{tr("fastqr utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.")}</p>
               <h2>{tr("8. Cambios en esta política")}</h2><p>{tr("Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.")}</p>
               <p className="legal-note">{tr("Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.")}</p>
             </article>
@@ -4316,14 +4316,14 @@ function App() {
             <article className="legal-document">
               <span className="eyebrow">INFORMACIÓN LEGAL</span><h1>{tr("Términos y condiciones")}</h1>
               <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
-              <p>{tr("Estos términos regulan el acceso y uso de FastQR. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.")}</p>
-              <h2>{tr("1. Sobre FastQR")}</h2><p>{tr("FastQR es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.")}</p>
-              <h2>{tr("2. Uso permitido")}</h2><p>{tr("Te comprometés a utilizar FastQR de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.")}</p>
+              <p>{tr("Estos términos regulan el acceso y uso de fastqr. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.")}</p>
+              <h2>{tr("1. Sobre fastqr")}</h2><p>{tr("fastqr es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.")}</p>
+              <h2>{tr("2. Uso permitido")}</h2><p>{tr("Te comprometés a utilizar fastqr de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.")}</p>
               <h2>{tr("3. Cuentas")}</h2><p>{tr("Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.")}</p>
               <h2>{tr("4. Herramientas gratuitas y créditos")}</h2><p>{tr("La generación de QR estáticos y todas sus opciones de personalización son gratuitas. La creación de QR dinámicos y enlaces cortos utiliza créditos adquiridos en paquetes separados. Los créditos tienen una vigencia de un año desde su acreditación; los recursos creados continúan funcionando y sus destinos pueden modificarse gratuitamente. La eliminación de un recurso no reintegra el crédito utilizado. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de la compra de créditos y no otorgan funciones ni beneficios adicionales.")}</p>
-              <h2>{tr("5. Disponibilidad de funciones")}</h2><p>{tr("Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. FastQR comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.")}</p>
-              <h2>{tr("6. Disponibilidad y cambios")}</h2><p>{tr("Buscamos mantener FastQR disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.")}</p>
-              <h2>{tr("7. Propiedad intelectual")}</h2><p>{tr("La marca, el diseño y los componentes propios de FastQR pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.")}</p>
+              <h2>{tr("5. Disponibilidad de funciones")}</h2><p>{tr("Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. fastqr comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.")}</p>
+              <h2>{tr("6. Disponibilidad y cambios")}</h2><p>{tr("Buscamos mantener fastqr disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.")}</p>
+              <h2>{tr("7. Propiedad intelectual")}</h2><p>{tr("La marca, el diseño y los componentes propios de fastqr pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.")}</p>
               <h2>{tr("8. Responsabilidad")}</h2><p>{tr("Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.")}</p>
               <h2>{tr("9. Privacidad")}</h2><p>El tratamiento de datos personales se describe en nuestra <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
               <h2>10. Ley aplicable y contacto</h2><p>{tr("Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
@@ -4332,7 +4332,7 @@ function App() {
           )}
           {activePage === "contact" && (
             <article className="legal-document contact-document">
-              <span className="eyebrow">ESTAMOS PARA AYUDARTE</span><h1>Contactate con FastQR</h1>
+              <span className="eyebrow">ESTAMOS PARA AYUDARTE</span><h1>Contactate con fastqr</h1>
               <p className="legal-lead">{tr("¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.")}</p>
               <div className="contact-email-card"><Mail size={22} /><div><span>Correo de soporte</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
               <h2>{tr("Enviá tu consulta")}</h2><p>{tr("Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.")}</p>
@@ -4351,7 +4351,7 @@ function App() {
       <footer className="footer footer-expanded" aria-label="Pie de página">
         <div className="footer-main">
           <div className="footer-brand-block">
-            <a href="#top" className="footer-brand" aria-label="FastQR, volver al inicio" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
+            <a href="#top" className="footer-brand" aria-label="fastqr, volver al inicio" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
               <img src="/branding/fastqr-logo-icon.svg" alt="" className="brand-mark-default" />
               <img src="/branding/fastqr-logo-icon-reversed.svg" alt="" className="brand-mark-reversed" />
               <span className="brand-wordmark">fast<span>qr</span></span>
@@ -4360,14 +4360,14 @@ function App() {
             <span className="footer-tagline">{tr("Simple. Rápido. A tu manera.")}</span>
           </div>
 
-          <nav className="footer-links" aria-label="Explorar FastQR">
+          <nav className="footer-links" aria-label="Explorar fastqr">
             <div className="footer-link-group">
               <h3>Explorar</h3>
               <button type="button" onClick={() => navigateToPage("home")}>{tr("Generador QR")}</button>
               <button type="button" onClick={() => navigateToPage("history")}>{tr("Mis QR")}</button>
               <button type="button" onClick={() => navigateToPage("shortener")}>Enlaces cortos</button>
               <button type="button" onClick={() => navigateToPage("dynamic-qr")}>{tr("QR dinámicos")}</button>
-              <button type="button" onClick={() => navigateToPage("donate")}>{tr("Apoyar FastQR")}</button>
+              <button type="button" onClick={() => navigateToPage("donate")}>{tr("Apoyar fastqr")}</button>
               <button type="button" onClick={() => authUser ? navigateToPage("profile") : openAuthModal("login")}>
                 {authUser ? "Mi cuenta" : "Ingresar"}
               </button>
@@ -4382,7 +4382,7 @@ function App() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} FastQR. Todos los derechos reservados.</span>
+          <span>© {new Date().getFullYear()} fastqr. Todos los derechos reservados.</span>
           <span className="footer-made">Creado por Gabriel Arrieta · Hecho para crear, compartir y conectar.</span>
         </div>
       </footer>

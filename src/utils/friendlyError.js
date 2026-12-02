@@ -9,7 +9,7 @@ const friendlyError = (error, fallback = "No pudimos completar la operación. In
   if (/invalid.*url|url.*invalid|http.*https/.test(message)) return "La dirección ingresada no es válida. Revisá que comience con https:// o http://.";
   if (/duplicate|already exists|unique constraint/.test(message)) return "Ya existe un elemento con esos datos. Probá con otro nombre o dirección.";
   if (/rate limit|too many requests/.test(message)) return "Estás realizando demasiadas solicitudes. Esperá unos segundos e intentá nuevamente.";
-  if (/network|fetch failed|failed to fetch|timeout|timed out/.test(message)) return "No pudimos conectar con FastQR. Revisá tu conexión e intentá nuevamente.";
+  if (/network|fetch failed|failed to fetch|timeout|timed out/.test(message)) return "No pudimos conectar con fastqr. Revisá tu conexión e intentá nuevamente.";
   if (/quote.*expired|stale.*quote|cotización.*vencida/.test(message)) return "La cotización venció. Actualizá el precio e intentá nuevamente.";
   if (/credit.*expired|expired.*credit/.test(message)) return "Los créditos disponibles vencieron. Revisá tu saldo para conocer el estado.";
   if (/not found|no rows|does not exist/.test(message)) return "No encontramos ese elemento. Actualizá la página e intentá nuevamente.";

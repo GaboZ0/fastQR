@@ -1,6 +1,6 @@
 {
-  "name": "FastQR",
-  "short_name": "FastQR",
+  "name": "fastqr",
+  "short_name": "fastqr",
   "description": "Generador de códigos QR gratis",
   "start_url": "/",
   "display": "standalone",

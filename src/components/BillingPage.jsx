@@ -141,8 +141,8 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
     <main className="shortener-page fq-billing-page">
       <header className="fq-billing-hero">
         <button type="button" className="fq-billing-back" onClick={onBack}><ArrowLeft size={16} /> Volver</button>
-        <span className="eyebrow">FASTQR · PLANES Y PAGOS</span>
-        <h1>{tr("Elegí cómo querés potenciar FastQR.", "Choose how you want to get more out of FastQR.")}</h1>
+        <span className="eyebrow">fastqr · PLANES Y PAGOS</span>
+        <h1>{tr("Elegí cómo querés potenciar fastqr.", "Choose how you want to get more out of fastqr.")}</h1>
         <p>{tr("Empezá gratis, sumá créditos cuando los necesites o desbloqueá todas las ventajas de Premium.", "Start for free, add credits when you need them, or unlock all Premium benefits.")}</p>
         <div className="fq-billing-trust"><span><ShieldCheck size={15}/> Pago verificado</span><span><LockKeyhole size={15}/> {tr("Conexión segura", "Secure connection")}</span><span><CreditCard size={15}/> PayPal y Mercado Pago</span></div>
       </header>
@@ -157,7 +157,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
 
       <section className="fq-billing-section" aria-labelledby="premium-title">
         <div className="fq-billing-section-heading">
-          <div><span className="fq-billing-kicker"><Crown size={15}/> MÁS POSIBILIDADES</span><h2 id="premium-title">FastQR Premium</h2><p>{tr("Más capacidad todos los días y herramientas avanzadas para trabajar sin límites de creatividad.", "More daily capacity and advanced tools to bring your ideas to life.")}</p></div>
+          <div><span className="fq-billing-kicker"><Crown size={15}/> MÁS POSIBILIDADES</span><h2 id="premium-title">fastqr Premium</h2><p>{tr("Más capacidad todos los días y herramientas avanzadas para trabajar sin límites de creatividad.", "More daily capacity and advanced tools to bring your ideas to life.")}</p></div>
         </div>
         <article className="fq-premium-highlight">
           <div className="fq-premium-copy">
@@ -232,7 +232,7 @@ export default function BillingPage({language = "es",  user, notify, onBack }) {
               <span className="fq-provider-mark fq-provider-paypal">P</span><span><strong>PayPal</strong><small>{tr("Pagá con tu cuenta PayPal", "Pay with your PayPal account")}</small></span><span aria-hidden="true">→</span>
             </button>
           </div>
-          <small className="fq-provider-note">{tr("La confirmación del pago se valida desde FastQR. No cierres la ventana durante la redirección.", "Payment confirmation is validated by FastQR. Do not close the window while you are being redirected.")}</small>
+          <small className="fq-provider-note">{tr("La confirmación del pago se valida desde fastqr. No cierres la ventana durante la redirección.", "Payment confirmation is validated by fastqr. Do not close the window while you are being redirected.")}</small>
         </section>
       </div>}
       {busy && <div className="fq-payment-overlay" role="presentation">

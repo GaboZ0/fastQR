@@ -127,7 +127,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
   return (
     <main className="shortener-page">
       <section className="shortener-intro">
-        <span className="eyebrow">{tr("HERRAMIENTA FASTQR", "FASTQR TOOL")}</span>
+        <span className="eyebrow">{tr("HERRAMIENTA fastqr", "fastqr TOOL")}</span>
         <h1>{tr("Acortador de enlaces.", "Link shortener.")}</h1>
         <p>{tr("Convertí direcciones largas en enlaces simples, fáciles de compartir y listos para convertir en un código QR.", "Turn long URLs into simple, easy-to-share links that are ready to become QR codes.")}</p>
       </section>
@@ -177,7 +177,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
           })}</div>
         )}
       </section>
-      <p className="shortener-disclaimer">{tr("Compartí únicamente enlaces de sitios confiables. FastQR no controla el contenido de las páginas de destino.", "Only share links to trusted websites. FastQR does not control the content of destination pages.")}</p>
+      <p className="shortener-disclaimer">{tr("Compartí únicamente enlaces de sitios confiables. fastqr no controla el contenido de las páginas de destino.", "Only share links to trusted websites. fastqr does not control the content of destination pages.")}</p>
     </main>
   );
 }
