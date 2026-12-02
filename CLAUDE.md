@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Proyecto
+
+FastQR (fastqr.com.ar) — generador de códigos QR. La generación de QR estáticos y el editor de diseño son gratis para todos; los QR dinámicos y los enlaces cortos son funciones de cuenta, limitadas por cupos del plan, créditos y topes diarios, y se pagan con PayPal y Mercado Pago. La interfaz, los comentarios, la documentación y los mensajes de commit están en español rioplatense; mantené esa convención.
+
+## Comandos
+
+```bash
+npm install
+npm run dev      # servidor de desarrollo de Vite (http://localhost:5173)
+npm run build    # compilación de producción
+npm run lint     # ESLint (configuración plana, eslint.config.js)
+npm run preview
+npx supabase functions deploy NOMBRE --project-ref iilapyilhqqlckwswrii
+```
+
+No hay suite de tests. Verificá los cambios con `npm run build`, `npm run lint` y corriendo la app.
+
+Para desarrollo local hace falta `.env.local` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (solo claves públicas). Las claves `service_role` y los tokens de PayPal/Mercado Pago viven únicamente como secretos de las Edge Functions: nunca en el frontend ni en el repositorio.
+
+Vercel despliega automáticamente cada push a `master`.
+
+## Arquitectura
+
+**Frontend (React 19 + Vite, JSX sin TypeScript, sin router, sin librería de estado).**
+- `src/App.jsx` es un archivo monolítico de ~4400 líneas que contiene casi todo el estado y las páginas (autenticación, cuenta, historial, administración, contacto, generador). La navegación es un estado `activePage`, inicializado desde `window.location.pathname` (por ejemplo `/pagos/…` → billing, `/donaciones` → donate). Las funciones más grandes se separaron en `src/components/*Page.jsx`, que reciben por props lo que necesitan desde `App.jsx`.
+- El editor de QR usa `qr-code-styling`; la lógica de diseño está en `src/components/editor/` (`qrDesign.js`, `useDesignHistory.js` para deshacer/rehacer, `EditorTools.jsx`). `generatorUnlocked = true` en `App.jsx` mantiene gratis todas las funciones del generador: Premium y créditos aplican solo a QR dinámicos y enlaces cortos.
+- i18n (`src/i18n.js`): el español es el idioma fuente. Los textos de la interfaz se escriben en español y se envuelven en `tr("…")` (→ `translateText`), que busca la versión en inglés en `phraseTranslations`; también existe `translate(language, key)` con claves en `messages`. Al agregar texto nuevo, sumá la frase en inglés a `phraseTranslations`. Parte del código más nuevo usa la forma de dos argumentos `tr("es", "en")` (por ejemplo `src/lib/planUsage.js`).
+- `src/lib/supabase.js` es el único cliente de Supabase. `src/lib/planUsage.js` replica los límites de los planes y emite el evento de ventana `fastqr:usage-changed` para refrescar el uso en la interfaz después de cada creación.
+- Estilos: `global.css` (base), `refresh.css` (capa visual 2026: tokens, animaciones), `shortener.css`.
+
+**Ojo con los nombres de los planes:** el tier `premium` de la base se muestra como "fastqr Pro" y el tier `pro` como "fastqr Premium" (ver `planName` en `src/lib/planUsage.js`). `PLAN_LIMITS` en ese archivo tiene que coincidir con `public.plan_limits` en la base de datos.
+
+**Backend (Supabase).**
+- Las reglas de negocio se aplican en Postgres: funciones SQL como `plan_limits`, `daily_creation_limit`, `create_dynamic_qr_with_credit`, `create_short_link_with_credit`, `get_my_plan_usage` y las funciones de acreditación de PayPal. Las validaciones del frontend son solo visuales; la base y las Edge Functions son las que deciden.
+- Todas las tablas tienen RLS. Las tablas de pagos, del libro de créditos y de auditoría no tienen políticas para clientes: solo las Edge Functions con `service_role` las tocan. El libro de créditos es inmutable.
+- Las Edge Functions (Deno, `supabase/functions/`) se llaman desde el cliente con `supabase.functions.invoke(...)`. Helpers compartidos en `_shared/credits.ts`: lista de orígenes CORS permitidos (dominios de producción, localhost:5173, previews de Vercel), respuestas `json`/`preflight`, `getAdminClient()` y `requireActiveUser()` (valida el JWT y rechaza perfiles suspendidos). Los errores se lanzan como códigos (`UNAUTHORIZED`, …) y se convierten en respuestas; el cliente los lee con `functionErrorMessage` y `src/utils/friendlyError.js`.
+- Grupos de funciones: `credits-*` (crear/resolver/editar QR dinámicos y enlaces cortos, saldo, cotizaciones, reembolsos, estadísticas), `paypal-*` y `mp-*` (pagos, suscripciones y webhooks; las `mp-test-*` son copias de sandbox), `donation-*`, `admin-users`, `credits-admin`, `claim-promotion`/`get-active-promotion`, `delete-account`, `fastqr-assistant`.
+- `supabase/config.toml` registra cada función con el mismo `verify_jwt` que tiene en producción; mantenelo sincronizado al agregar una función.
+- Las migraciones de `supabase/migrations/` usan las mismas versiones (timestamps) que producción, así `supabase db push` no las vuelve a aplicar. Las migraciones nuevas llevan un timestamp nuevo; nunca edites una ya aplicada. `supabase/sql/` guarda scripts manuales y migraciones heredadas.
+
+**Redirecciones públicas.** `vercel.json` reescribe `/s/:slug` (enlaces cortos) y `/d/:slug` (QR dinámicos) directo a las Edge Functions `credits-resolve-short-link` / `credits-resolve-dynamic-qr`; todo lo demás cae en `index.html` (SPA). `api/redirect.js` y `api/dynamic-redirect.js` son funciones de Vercel anteriores que las reescrituras actuales no usan.
