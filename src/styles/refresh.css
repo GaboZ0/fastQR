@@ -1147,3 +1147,43 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 }
 @keyframes fq-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fq-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ==========================================================================
+   Contraste: botones naranjas con texto oscuro y acentos legibles
+   ========================================================================== */
+/* Botones y etiquetas con fondo naranja pastel: texto oscuro (antes blanco, 2:1). */
+:root[data-theme] .app :is(.generate-button, .auth-submit-button, .contact-submit, .admin-grant-button,
+  .dashboard-wallet-icon, .dashboard-wallet-actions .dashboard-wallet-buy, .fq-plan-ribbon, .fq-plan-button,
+  .fq-credit-button, .fq-credit-ribbon, .fq-promo-banner strong, .fq-campaign-discount, .fq-campaign-primary,
+  .qr-logo-premium-label, .shortener-primary, .donation-submit) {
+  color: var(--on-brand) !important;
+  background-color: var(--brand);
+  text-shadow: none;
+}
+:root[data-theme] .app :is(.generate-button, .auth-submit-button, .contact-submit, .fq-plan-button, .fq-credit-button, .shortener-primary, .donation-submit, .fq-campaign-primary):hover:not(:disabled) {
+  background-color: var(--brand-strong);
+}
+:root[data-theme] .app :is(.generate-button, .auth-submit-button, .contact-submit, .fq-plan-button, .fq-credit-button, .shortener-primary, .donation-submit) svg { color: currentColor; }
+
+/* Montos y medios de pago de la donación: selección clara */
+:root[data-theme] .app :is(.donation-amount-presets button, .donation-provider-options button) {
+  color: var(--text);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+:root[data-theme] .app :is(.donation-amount-presets button.active, .donation-provider-options button.selected) {
+  color: var(--on-brand) !important;
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  box-shadow: 0 0 0 3px var(--brand-soft);
+}
+:root[data-theme] .app .donation-provider-options button.selected svg { color: var(--on-brand); }
+
+/* Modo claro: el naranja como texto usa un tono más profundo (contraste ≥ 4.5:1). */
+:root[data-theme="light"] .app :is(.eyebrow, .qr-studio-eyebrow, .seo-home-eyebrow, .reset-color,
+  .logo-upload-button strong, .qr-advanced-field strong, .inline-page-link, .seo-home-related a,
+  .seo-tool-links a, .seo-home-grid a, .legal-document a, .contact-document a, .footer a:hover,
+  .language-switch button.active, .design-tool.accent, .qr-template-meta svg, .navigation-panel-title,
+  .fq-billing-kicker, .fq-premium-pill, .dynamic-qr-card a, .shortener-page a:not(.shortener-primary)) {
+  color: var(--brand-ink) !important;
+}
+:root[data-theme="light"] .app main a:not([class]) { color: var(--brand-ink); }
