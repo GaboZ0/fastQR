@@ -1,15 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>(function(){try{var p=localStorage.getItem('fastqr-theme')||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.setAttribute('data-theme',d?'dark':'light')}catch(e){}})()</script>
   <title>Create a Free WhatsApp QR Code | fastqr</title>
   <meta name="description" content="Create a free WhatsApp QR code with fastqr. Let customers and contacts open a chat by scanning your code.">
   <link rel="canonical" href="https://www.fastqr.com.ar/en/create-whatsapp-qr/">
   <link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-whatsapp/">
   <link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-whatsapp-qr/">
   <link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-whatsapp/">
-  <meta name="theme-color" content="#F7F6F3"><link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
+  <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
+  <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="fastqr">
   <meta property="og:locale" content="en_US">
@@ -28,18 +33,43 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Create a free WhatsApp QR code","description":"Create a free WhatsApp QR code with fastqr. Let customers and contacts open a chat by scanning your code.","url":"https://www.fastqr.com.ar/en/create-whatsapp-qr/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"fastqr","url":"https://www.fastqr.com.ar/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a WhatsApp QR code useful for?","acceptedAnswer":{"@type":"Answer","text":"Place it on business cards, counters, menus, flyers, packaging, signs or social media profiles. People will not need to copy or type your phone number manually."}},{"@type":"Question","name":"Is fastqr free?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can create and customize static QR codes for free with fastqr. The code contains a WhatsApp link associated with the number you entered. If your number changes, you will need to generate and share a new code."}},{"@type":"Question","name":"Do I need to install an app?","acceptedAnswer":{"@type":"Answer","text":"No. You can create your code in a web browser and download it to your device."}},{"@type":"Question","name":"Can I print the QR code?","acceptedAnswer":{"@type":"Answer","text":"Yes. Download it, check that it scans correctly, and add it to your printed materials."}},{"@type":"Question","name":"Does the QR code send messages automatically?","acceptedAnswer":{"@type":"Answer","text":"No. It opens a conversation with the number you entered. The person scanning it chooses whether to send a message."}}]}</script>
   <style>
-    :root{color-scheme:light;--ink:#191b1f;--muted:#626873;--orange:#ff7417;--line:#e7e8eb}
-    *{box-sizing:border-box}body{margin:0;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:#f7f8fa}
-    main{max-width:880px;margin:0 auto;padding:64px 22px}a{color:inherit}.brand{font-weight:850;font-size:24px;text-decoration:none;letter-spacing:-1px}.brand span{color:var(--orange)}
-    .hero{margin:48px 0 36px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;color:#d95d08}.hero h1{font-size:clamp(34px,6vw,54px);line-height:1.08;letter-spacing:-.045em;margin:12px 0}.hero p,.content p{color:var(--muted)}
-    .cta{display:inline-flex;margin-top:16px;padding:13px 22px;border-radius:10px;background:var(--orange);color:white;font-weight:750;text-decoration:none}
-    .content{background:white;border:1px solid var(--line);border-radius:18px;padding:28px;margin-top:26px}.content h2{font-size:22px;letter-spacing:-.02em}.content h3{font-size:17px;margin:20px 0 4px}.steps{padding-left:22px}.steps li{padding:5px 0}.notice{background:#fff7ed;border-left:3px solid var(--orange);padding:13px 16px;border-radius:8px;color:#754014}
-    footer{margin-top:34px;color:var(--muted);font-size:14px}footer a{margin-right:14px}
+    :root{--radius-sm:6px;--radius-lg:10px;font-family:"Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
+    :root[data-theme="light"]{color-scheme:light;--brand:#efa77c;--brand-strong:#e5946a;--brand-ink:#a4562c;--brand-soft:#fbeee5;--on-brand:#3b2416;--page:#f7f6f3;--surface:#ffffff;--surface-hover:#f3f2ee;--text:#22201d;--muted:#6e6a64;--border:#e9e6e1;--border-strong:#dad6cf}
+    :root[data-theme="dark"]{color-scheme:dark;--brand:#e9a37b;--brand-strong:#f0b490;--brand-ink:#f0b892;--brand-soft:rgb(233 163 123 / .12);--on-brand:#2b170b;--page:#141413;--surface:#1a1a19;--surface-hover:#222220;--text:#eeece8;--muted:#a6a29b;--border:#2a2a28;--border-strong:#363633}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--page);color:var(--text);font-size:16px;line-height:1.6;letter-spacing:-.006em}
+    a{color:var(--brand-ink)}h1,h2,h3{text-wrap:balance;letter-spacing:-.022em}p{text-wrap:pretty}
+    .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;padding:8px 12px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius-sm)}
+    .header{background:var(--page);border-bottom:1px solid var(--border)}.header-inner{max-width:1100px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:inline-flex;text-decoration:none}.brand img{height:38px;width:auto;display:block}.brand .logo-dark{display:none}:root[data-theme="dark"] .brand .logo-light{display:none}:root[data-theme="dark"] .brand .logo-dark{display:block}
+    .header-actions{display:flex;align-items:center;gap:10px}
+    .open-app{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:14px;font-weight:600;text-decoration:none}.open-app:hover{background:var(--surface-hover);border-color:var(--border-strong)}
+    .lang{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);font-size:13px;font-weight:700}.lang span{color:var(--muted)}.lang a{padding:3px 7px;border-radius:4px;color:var(--muted);text-decoration:none}.lang a[aria-current="true"]{background:var(--surface);color:var(--brand-ink);box-shadow:0 0 0 1px var(--border)}.lang a:hover{color:var(--text)}
+    main{max-width:880px;margin:0 auto;padding:48px 22px 24px}
+    .hero{margin:8px 0 28px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--muted)}.hero h1{font-size:clamp(32px,5.5vw,48px);line-height:1.1;margin:12px 0}.hero p{color:var(--muted);max-width:62ch;margin:0}
+    .cta{display:inline-flex;margin-top:22px;padding:12px 20px;border-radius:var(--radius-sm);background:var(--brand);color:var(--on-brand);font-weight:650;text-decoration:none;transition:background-color .2s}.cta:hover{background:var(--brand-strong)}.cta:focus-visible,.open-app:focus-visible,.lang a:focus-visible,summary:focus-visible,footer a:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+    .content{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px;margin-top:20px}.content h2{font-size:22px;margin:0 0 10px}.content p{color:var(--muted);margin:0 0 12px}
+    .steps{list-style:none;counter-reset:paso;padding:0;margin:14px 0}.steps li{counter-increment:paso;display:flex;gap:12px;align-items:flex-start;padding:7px 0}.steps li::before{content:counter(paso);flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-size:12px;font-weight:700}
+    .notice{background:var(--brand-soft);border:1px solid color-mix(in oklab,var(--brand) 35%,transparent);padding:13px 16px;border-radius:var(--radius-sm);color:var(--text);font-size:15px}
+    details{border-top:1px solid var(--border)}details:first-of-type{border-top:0}summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:650;display:flex;justify-content:space-between;gap:14px;align-items:center}summary::-webkit-details-marker{display:none}summary::after{content:"+";color:var(--brand-ink);font-size:20px;line-height:1}details[open] summary::after{content:"–"}details p{margin:0 0 14px}
+    footer{max-width:880px;margin:10px auto 0;padding:26px 22px 40px;border-top:1px solid var(--border);color:var(--muted);font-size:14px}.footer-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:12px}footer a{color:var(--brand-ink);text-decoration:none;font-weight:600}footer a:hover{text-decoration:underline}.legal{margin:0;font-size:13px}
+    @media (max-width:560px){.open-app{display:none}.content{padding:20px}}
+    @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cta{transition:none}}
   </style>
 </head>
 <body>
-  <main>
-    <a class="brand" href="/en/">Fast<span>QR</span></a>
+  <a class="skip" href="#contenido">Skip to content</a>
+  <header class="header">
+    <div class="header-inner">
+      <a class="brand" href="/en/" aria-label="fastqr"><img class="logo-light" src="/branding/fastqr-logo-horizontal.svg" alt="fastqr" width="114" height="38"><img class="logo-dark" src="/branding/fastqr-logo-horizontal-reversed.svg" alt="" width="114" height="38"></a>
+      <div class="header-actions">
+        <a class="open-app" href="/?tipo=whatsapp">Open the generator</a>
+        <nav class="lang" aria-label="Language">
+          <a href="https://www.fastqr.com.ar/crear-qr-whatsapp/" hreflang="es-AR" lang="es-AR">ES</a><span aria-hidden="true">|</span><a href="https://www.fastqr.com.ar/en/create-whatsapp-qr/" hreflang="en" lang="en" aria-current="true">EN</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+  <main id="contenido">
     <section class="hero">
       <div class="eyebrow">ONLINE QR CODE GENERATOR</div>
       <h1>Create a free WhatsApp QR code</h1>
@@ -60,23 +90,36 @@
     </section>
     <section class="content">
       <h2>Frequently asked questions</h2>
-      <h3>What is a WhatsApp QR code useful for?</h3>
-      <p>Place it on business cards, counters, menus, flyers, packaging, signs or social media profiles. People will not need to copy or type your phone number manually.</p>
-      <h3>Is fastqr free?</h3>
-      <p>Yes. You can create and customize static QR codes for free with fastqr. The code contains a WhatsApp link associated with the number you entered. If your number changes, you will need to generate and share a new code.</p>
-      <h3>Do I need to install an app?</h3>
-      <p>No. You can create your code in a web browser and download it to your device.</p>
-      <h3>Can I print the QR code?</h3>
-      <p>Yes. Download it, check that it scans correctly, and add it to your printed materials.</p>
-      <h3>Does the QR code send messages automatically?</h3>
-      <p>No. It opens a conversation with the number you entered. The person scanning it chooses whether to send a message.</p>
+      <details>
+        <summary>What is a WhatsApp QR code useful for?</summary>
+        <p>Place it on business cards, counters, menus, flyers, packaging, signs or social media profiles. People will not need to copy or type your phone number manually.</p>
+      </details>
+      <details>
+        <summary>Is fastqr free?</summary>
+        <p>Yes. You can create and customize static QR codes for free with fastqr. The code contains a WhatsApp link associated with the number you entered. If your number changes, you will need to generate and share a new code.</p>
+      </details>
+      <details>
+        <summary>Do I need to install an app?</summary>
+        <p>No. You can create your code in a web browser and download it to your device.</p>
+      </details>
+      <details>
+        <summary>Can I print the QR code?</summary>
+        <p>Yes. Download it, check that it scans correctly, and add it to your printed materials.</p>
+      </details>
+      <details>
+        <summary>Does the QR code send messages automatically?</summary>
+        <p>No. It opens a conversation with the number you entered. The person scanning it chooses whether to send a message.</p>
+      </details>
     </section>
-    <footer>
+  </main>
+  <footer>
+    <div class="footer-links">
       <a href="/en/">Free QR code generator</a>
       <a href="/en/create-link-qr/">Create a QR code for any link</a>
       <a href="/en/create-wifi-qr/">Create a free Wi-Fi QR code</a>
       <a href="/en/create-contact-qr/">Create a contact QR code or digital business card</a>
-    </footer>
-  </main>
+    </div>
+    <p class="legal">© 2026 fastqr. All rights reserved.</p>
+  </footer>
 </body>
 </html>

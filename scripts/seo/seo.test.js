@@ -59,8 +59,8 @@ describe('renderPagina', () => {
   it('arma canonical, hreflang recíproco y tarjeta grande para redes', () => {
     const es = renderPagina(pagina, 'es')
     const en = renderPagina(pagina, 'en')
-    expect(es).toContain('<html lang="es-AR">')
-    expect(en).toContain('<html lang="en">')
+    expect(es).toContain('<html lang="es-AR" data-theme="light">')
+    expect(en).toContain('<html lang="en" data-theme="light">')
     expect(es).toContain(`<link rel="canonical" href="${urlPagina(pagina, 'es')}">`)
     for (const html of [es, en]) {
       expect(html).toContain(`hreflang="es-AR" href="${urlPagina(pagina, 'es')}"`)
@@ -87,6 +87,46 @@ describe('renderPagina', () => {
     const html = renderPagina(sucia, 'es')
     expect(html).not.toContain('<img src=x')
     expect(html).toContain('&lt;img src=x')
+  })
+})
+
+describe('diseño de la portada', () => {
+  const pagina = PAGINAS[0]
+
+  it('usa la paleta pastel y los tokens de la portada, claro y oscuro', () => {
+    const html = renderPagina(pagina, 'es')
+    for (const token of ['#efa77c', '#f7f6f3', '#141413', '--on-brand', '--brand-soft']) expect(html).toContain(token)
+    expect(html).not.toContain('#ff7417')
+  })
+
+  it('respeta la preferencia de tema guardada por la app', () => {
+    const html = renderPagina(pagina, 'es')
+    expect(html).toContain("localStorage.getItem('fastqr-theme')")
+    expect(html).toContain('prefers-color-scheme: dark')
+    expect(html).toContain('<html lang="es-AR" data-theme="light">')
+  })
+
+  it('muestra el logo de la marca en ambos temas y no el viejo wordmark', () => {
+    const html = renderPagina(pagina, 'es')
+    expect(html).toContain('/branding/fastqr-logo-horizontal.svg')
+    expect(html).toContain('/branding/fastqr-logo-horizontal-reversed.svg')
+    expect(html).not.toContain('Fast<span>QR</span>')
+  })
+
+  it('tiene el selector ES | EN que lleva a la misma página en el otro idioma', () => {
+    const es = renderPagina(pagina, 'es')
+    const en = renderPagina(pagina, 'en')
+    expect(es).toContain(`href="${urlPagina(pagina, 'en')}"`)
+    expect(en).toContain(`href="${urlPagina(pagina, 'es')}"`)
+    expect(es).toContain('aria-current="true">ES<')
+    expect(en).toContain('aria-current="true">EN<')
+  })
+
+  it('las preguntas frecuentes van en acordeones y el pie tiene el copyright', () => {
+    const html = renderPagina(pagina, 'es')
+    expect(html.match(/<details/g)).toHaveLength(pagina.es.faqs.length)
+    expect(html).toContain('© 2026 fastqr')
+    expect(renderPagina(pagina, 'en')).toContain('All rights reserved')
   })
 })
 
