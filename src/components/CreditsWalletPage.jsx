@@ -29,7 +29,7 @@ export default function CreditsWalletPage({language = "es", user,notify}){
   setBusy(false);
  };
  const pendingOrderIds=new Set(refunds.filter(x=>["pending","approved"].includes(x.status)).map(x=>x.order_id));
- return <main className="shortener-page">
+ return <div className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">{T("MI ESPACIO fastqr")}</span><h1>{tr("Mis compras.", "My purchases.")}</h1><p>{tr("Tus compras de cupos extra y solicitudes de devolución. El generador de QR es 100% gratis.", "Your extra slot purchases and refund requests. The QR generator is 100% free.")}</p></section>
   {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>{tr("Mis compras", "My purchases")}</h2><p>{orders.length} compra{orders.length===1?"":"s"} registrada{orders.length===1?"":"s"}</p></div><button type="button" className="shortener-refresh" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
@@ -43,5 +43,5 @@ export default function CreditsWalletPage({language = "es", user,notify}){
    {refunds.length===0?<div className="shortener-empty"><p>{tr("No tenés solicitudes de devolución.", "You have no refund requests.")}</p></div>:<div className="shortener-links">{refunds.map(item=><article className="shortener-link-card" key={item.id}><div className="shortener-link-main"><strong>Solicitud {item.status==="pending"?"pendiente":item.status==="approved"?"aprobada (reembolso monetario pendiente)":"rechazada"}</strong><p>{item.reason}</p><div className="shortener-link-meta"><span>Enviada: {date(item.created_at)}</span><span>{item.reviewed_at?"Revisada: "+date(item.reviewed_at):T("En espera de revisión")}</span></div>{item.admin_note&&<p>{item.admin_note}</p>}</div></article>)}</div>}
   </section>
   <p className="shortener-disclaimer">{tr("Los cupos extra comprados son permanentes y se suman a cualquier plan. Los créditos de compras anteriores se convirtieron en cupos de QR dinámico.", "Purchased extra slots are permanent and add to any plan. Credits from earlier purchases were converted into dynamic QR slots.")}</p>
- </main>;
+ </div>;
 }

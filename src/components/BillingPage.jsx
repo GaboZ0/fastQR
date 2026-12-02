@@ -181,7 +181,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
   const subscribe = () => choosePayment({ kind: "subscription" });
 
   return (
-    <main className="shortener-page fq-billing-page">
+    <div className="shortener-page fq-billing-page">
       <header className="fq-billing-hero">
         <button type="button" className="fq-billing-back" onClick={onBack}><ArrowLeft size={16} /> Volver</button>
         <span className="eyebrow">{T("fastqr · PLANES Y PAGOS")}</span>
@@ -305,6 +305,6 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
           <h2>{tr("Un momento, por favor", "One moment, please")}</h2><p>{busy}</p><small>{tr("No cierres esta ventana. Te vamos a redirigir al proveedor de pago cuando esté listo.", "Do not close this window. We will redirect you to the payment provider when it is ready.")}</small>
         </section>
       </div>}
-    </main>
+    </div>
   );
 }

@@ -129,7 +129,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
   };
 
   return (
-    <main className="shortener-page">
+    <div className="shortener-page">
       <section className="shortener-intro">
         <span className="eyebrow">{tr("HERRAMIENTA fastqr", "fastqr TOOL")}</span>
         <h1>{tr("Acortador de enlaces.", "Link shortener.")}</h1>
@@ -182,6 +182,6 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
         )}
       </section>
       <p className="shortener-disclaimer">{tr("Compartí únicamente enlaces de sitios confiables. fastqr no controla el contenido de las páginas de destino.", "Only share links to trusted websites. fastqr does not control the content of destination pages.")}</p>
-    </main>
+    </div>
   );
 }

@@ -102,7 +102,7 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
   else{setItems(cur=>cur.filter(x=>x.id!==item.id));if(analyticsId===item.id){setAnalyticsId("");setAnalytics(null);}notify?.(T("QR dinámico eliminado. Se liberó un cupo."),"success");setBalance(b=>b?{...b,used:Math.max(0,b.used-1)}:b);notifyUsageChanged();}setBusyId("");
  };
  const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice(tr("Enlace del QR copiado.","QR link copied."));}catch{const message="No se pudo copiar el enlace. Seleccionalo manualmente.";setError(message);notify?.(message,"warning");}};
- return <main className="shortener-page">
+ return <div className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">{tr("HERRAMIENTA fastqr","fastqr TOOL")}</span><h1>{tr("QR dinámicos.","Dynamic QR codes.")}</h1><p>{tr("Creá un QR cuyo destino podés cambiar cuando quieras, sin modificar el código que ya compartiste o imprimiste.","Create a QR code whose destination you can change at any time, without modifying the code you've already shared or printed.")}</p></section>
   <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><BarChart3 size={22}/></span><div><h2>{tr("Crear QR dinámico","Create dynamic QR code")}</h2><p>{tr("Cada QR dinámico usa un cupo de tu plan. Cambiar el destino es gratis y si lo borrás, el cupo se libera.","Each dynamic QR code uses one slot of your plan. Changing its destination is free, and deleting it frees the slot.")}</p></div></div>
    {!user?<div className="shortener-login"><p>{tr("Iniciá sesión para crear y administrar tus QR dinámicos.","Sign in to create and manage your dynamic QR codes.")}</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>{tr("Ingresar o registrarme","Sign in or create an account")}</button></div>:
@@ -120,5 +120,5 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
     {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading} onClose={()=>setAnalyticsId("")} language={language}/>}</div>
    </article>;return analyticsId===item.id?createPortal(card,document.body,item.id):card;})}</div>}
   </section><p className="shortener-disclaimer">{tr("Tus QR dinámicos siguen funcionando aunque tu plan venza. El cupo se usa al crearlos y se libera al borrarlos.","Your dynamic QR codes keep working even if your plan expires. A slot is used when you create one and freed when you delete it.")}</p>
- </main>;
+ </div>;
 }
