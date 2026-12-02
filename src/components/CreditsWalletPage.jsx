@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useState} from "react";
 import { tx, translateText } from "../i18n";
-import {Clock3,Coins,LoaderCircle,RefreshCw,Wallet} from "lucide-react";
+import {LoaderCircle,RefreshCw,Wallet} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
 const money=value=>Number(value||0).toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -8,16 +8,13 @@ const date=value=>value?new Date(value).toLocaleDateString("es-AR",{day:"2-digit
 export default function CreditsWalletPage({language = "es", user,notify}){
   const tr = (es, en) => tx(language, es, en);
   const T = (value) => translateText(language, value);
- const [balance,setBalance]=useState({unified:0,daily:0,purchased:0}),[dailyCap,setDailyCap]=useState(500),[dailyAllowance,setDailyAllowance]=useState(50),[unlimited,setUnlimited]=useState(false),[lots,setLots]=useState([]),[transactions,setTransactions]=useState([]),[orders,setOrders]=useState([]),[refunds,setRefunds]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[refundOrderId,setRefundOrderId]=useState(""),[reason,setReason]=useState(""),[busy,setBusy]=useState(false);
+ const [orders,setOrders]=useState([]),[refunds,setRefunds]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[refundOrderId,setRefundOrderId]=useState(""),[reason,setReason]=useState(""),[busy,setBusy]=useState(false);
  const load=useCallback(async()=>{
   if(!user){setLoading(false);return;}setLoading(true);setError("");
-  const [{data:wallet,error:walletError},{data:orderRows,error:ordersError},{data:refundRows,error:refundError}]=await Promise.all([
-   supabase.functions.invoke("credits-get-balance",{body:{}}),
+  const [{data:orderRows,error:ordersError},{data:refundRows,error:refundError}]=await Promise.all([
    supabase.from("credit_orders").select("id,product_code,credit_type,credits_granted,amount_usd,amount_ars,exchange_rate_ars,exchange_rate_at,status,created_at,approved_at").eq("user_id",user.id).order("created_at",{ascending:false}),
    supabase.from("credit_refund_requests").select("id,order_id,reason,status,admin_note,created_at,reviewed_at").eq("user_id",user.id).order("created_at",{ascending:false})
   ]);
-  if(walletError||!wallet?.success){const message=translateText(language, friendlyError(wallet?.error||walletError,"No pudimos cargar tu saldo de créditos."));setError(message);notify?.(message,"error");}
-  else{setBalance({unified:wallet.totalBalance??wallet.balance?.unified??0,daily:wallet.dailyBalance??0,purchased:wallet.purchasedBalance??0});setDailyCap(wallet.dailyCap??500);setDailyAllowance(wallet.dailyAllowance??50);setUnlimited(wallet.unlimited===true);setLots(wallet.lots||[]);setTransactions(wallet.transactions||[]);}
   if(ordersError||refundError){const message=translateText(language, friendlyError(ordersError||refundError,"No pudimos cargar todo el historial de compras y devoluciones."));setError(message);notify?.(message,"error");}
   setOrders(orderRows||[]);setRefunds(refundRows||[]);setLoading(false);
  },[user]);

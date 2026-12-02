@@ -3,6 +3,13 @@ import { tx, translateText } from "../i18n";
 import {CheckCircle2,LoaderCircle,RefreshCw,XCircle} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
+// Compras actuales: slots_qr_* / slots_links_*. Compras viejas: dynamic_qr_10 / short_link_20 / unified_*.
+const orderKindLabel=(productCode)=>{
+  const code=String(productCode||"");
+  if(code.startsWith("slots_links")||code.startsWith("short_link"))return "Enlaces cortos";
+  if(code.startsWith("slots_qr")||code.startsWith("dynamic_qr"))return "QR dinámicos";
+  return "Créditos";
+};
 export default function CreditsAdminPage({language = "es", user,onRequireAuth,notify}){
   const tr = (es, en) => tx(language, es, en);
  const [requests,setRequests]=useState([]),[loading,setLoading]=useState(true),[busyId,setBusyId]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -32,7 +39,7 @@ export default function CreditsAdminPage({language = "es", user,onRequireAuth,no
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>{tr("Pendientes de revisión", "Pending review")}</h2><p>{requests.length} solicitud{requests.length===1?"":"es"}</p></div><button type="button" className="shortener-refresh" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
    {loading?<div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28}/><p>{tr("Cargando solicitudes...", "Loading requests...")}</p></div>:requests.length===0?<div className="shortener-empty"><CheckCircle2 size={34}/><h3>{tr("No hay solicitudes pendientes", "There are no pending requests")}</h3><p>{tr("Las nuevas solicitudes aparecerán acá.", "New requests will appear here.")}</p></div>:
    <div className="shortener-links">{requests.map(item=><article className="shortener-link-card" key={item.id}>
-    <div className="shortener-link-main"><strong>{item.user?.full_name||item.user?.email||"Usuario fastqr"}</strong><p>{item.user?.email||""}</p><p>{item.reason}</p><div className="shortener-link-meta"><span>{item.order?.product_code==="dynamic_qr_10"?"QR dinámicos":"Enlaces cortos"}</span><span>{item.order?.credits_granted??0} créditos</span><span>ARS {Number(item.order?.amount_ars??0).toLocaleString("es-AR",{minimumFractionDigits:2})}</span></div></div>
+    <div className="shortener-link-main"><strong>{item.user?.full_name||item.user?.email||"Usuario fastqr"}</strong><p>{item.user?.email||""}</p><p>{item.reason}</p><div className="shortener-link-meta"><span>{orderKindLabel(item.order?.product_code)}</span><span>{item.order?.credits_granted??0} {String(item.order?.product_code).startsWith("slots_")?"cupos":"créditos"}</span><span>ARS {Number(item.order?.amount_ars??0).toLocaleString("es-AR",{minimumFractionDigits:2})}</span></div></div>
     <div className="shortener-link-actions"><button type="button" onClick={()=>review(item,"approved")} disabled={busyId===item.id}>{busyId===item.id?<LoaderCircle className="loading-spinner" size={15}/>:<CheckCircle2 size={15}/>} Aprobar revisión</button><button type="button" className="danger" onClick={()=>review(item,"rejected")} disabled={busyId===item.id}><XCircle size={15}/> Rechazar</button></div>
    </article>)}</div>}
   </section>
