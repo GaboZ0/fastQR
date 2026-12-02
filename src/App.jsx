@@ -22,6 +22,7 @@ import friendlyError from "./utils/friendlyError";
 import { DesignToolbar, SavedStyles, QrInsights, SwatchRow, EditorSectionNav } from "./components/editor/EditorTools";
 import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSavedStyles, MAX_SAVED_STYLES } from "./components/editor/qrDesign";
 import useDesignHistory from "./components/editor/useDesignHistory";
+import { brandLogoAllowed } from "./components/editor/brandLogos";
 import { getInitialLanguage, translate, translateText } from "./i18n";
 
 import {
@@ -1443,6 +1444,7 @@ function App() {
   const [logoWhiteTolerance, setLogoWhiteTolerance] = useState(45);
   const [logoError, setLogoError] = useState("");
   const [logoPresetId, setLogoPresetId] = useState(null);
+  const [logoIsOfficial, setLogoIsOfficial] = useState(false);
   const editorScrollRef = useRef(null);
 
   // ===== Estudio de diseño: deshacer/rehacer, estilos guardados y análisis =====
@@ -2193,6 +2195,7 @@ function App() {
 
   const handleLogoUpload = async (event) => {
     setLogoPresetId(null);
+    setLogoIsOfficial(false);
     if (!generatorUnlocked) {
       event.target.value = "";
       return;
@@ -2293,12 +2296,19 @@ function App() {
 
   const removeLogo = () => {
     setLogoPresetId(null);
+    setLogoIsOfficial(false);
     setLogoData("");
     setLogoForQr("");
     setLogoFileName("");
     setLogoError("");
     if (logoInputRef.current) logoInputRef.current.value = "";
   };
+
+  // Si el destino del QR deja de ser de la marca, se quita su logo oficial (no puede sugerir afiliación con otro sitio).
+  useEffect(() => {
+    if (logoIsOfficial && logoPresetId && !brandLogoAllowed(logoPresetId, qrType, content)) removeLogo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logoIsOfficial, logoPresetId, qrType, content]);
 
   const downloadQrAs = async (format) => {
     if (!generated || !qrCodeRef.current) return;
@@ -3149,6 +3159,8 @@ function App() {
               <QrPresetGallery
                 language={language}
                 activeLogoId={logoForQr ? logoPresetId : null}
+                qrType={qrType}
+                content={content}
                 onPremiumClick={goPremium}
                 onApplyPreset={(preset) => {
                   setColor(preset.color); setQrColorMode("solid");
@@ -3161,7 +3173,7 @@ function App() {
                 }}
                 onSelectLogo={(logo) => {
                   if (!generatorUnlocked) return;
-                  setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id);
+                  setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id); setLogoIsOfficial(Boolean(logo.official));
                   setLogoFileName(logo.name); setLogoSize(22);
                   // Los símbolos predefinidos ya tienen su propio fondo: se colocan sin base blanca.
                   setLogoWhiteBackground(false); setLogoRemoveWhiteBackground(false);
@@ -3459,6 +3471,8 @@ function App() {
                       onChange={(event) => setLogoSize(Number(event.target.value))}
                     />
                   </div>
+                  {!logoIsOfficial ? (
+                  <>
                   <div className="logo-processing-options">
                     <label className="logo-processing-card">
                       <span className="logo-processing-copy">
@@ -3540,6 +3554,10 @@ function App() {
                       <small>{tr("Ajusta la tolerancia del color seleccionado. En modo a color se conservan los tonos del logo; en modo monocromático se conserva el trazo negro.")}</small>
                       </div>
                     </>
+                  )}
+                  </>
+                  ) : (
+                    <p className="logo-official-note">{tr("Logo oficial: se usa sin modificar, como piden las pautas de la marca. Solo podés cambiar su tamaño.")}</p>
                   )}
                 </>
               )}

@@ -4,6 +4,7 @@ import {
   Phone, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
 } from "lucide-react";
 import { tx, translateText } from "../i18n";
+import { brandLogoAllowed, isOfficialBrandId } from "./editor/brandLogos";
 
 const presets = [
   { id: "brand", es: "Marca moderna", en: "Modern brand", color: "#171717", background: "#ffffff", dots: "rounded", corners: "extra-rounded", cornerDots: "dot" },
@@ -92,7 +93,7 @@ function TemplateArt({ preset, label }) {
   );
 }
 
-export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId }) {
+export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId, qrType = "url", content = "" }) {
   const l = (es, en) => tx(language, es, en);
   const T = (value) => translateText(language, value);
   const [activePreset, setActivePreset] = useState(null);
@@ -106,7 +107,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
     setBusyId(item.id);
     const official = await findOfficialLogo(item.id);
     setBusyId(null);
-    onSelectLogo({ id: item.id, name, data: official || toDataUrl(badgeSvg(iconMarkup, item.color, badgeStyle)) });
+    onSelectLogo({ id: item.id, name, official: Boolean(official), data: official || toDataUrl(badgeSvg(iconMarkup, item.color, badgeStyle)) });
   };
 
   return (
@@ -157,10 +158,14 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
                 {logoItems.map((item) => {
                   const { id, Icon, color } = item;
                   const name = item.name || l(item.es, item.en);
+                  // Las marcas solo autorizan su logo para promocionar su propia plataforma.
+                  const brandLocked = isOfficialBrandId(id) && !brandLogoAllowed(id, qrType, content);
                   return (
                     <button type="button" className={`qr-logo-option ${activeLogoId === id ? "selected" : ""}`} key={id}
-                      onClick={(event) => chooseLogo(item, event)} disabled={busyId === id}
-                      title={l("Agregar " + name + " al centro del QR", "Add " + name + " to the center of the QR")}>
+                      onClick={(event) => chooseLogo(item, event)} disabled={busyId === id || brandLocked}
+                      title={brandLocked
+                        ? l(`El logo de ${name} solo se puede usar en un QR que apunte a ${name}.`, `The ${name} logo can only be used on a QR that points to ${name}.`)
+                        : l("Agregar " + name + " al centro del QR", "Add " + name + " to the center of the QR")}>
                       <span className="qr-logo-symbol" style={{ "--logo-accent": color }}><Icon size={22} strokeWidth={2} /></span>
                       <span>{name}</span>
                     </button>
@@ -169,6 +174,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
               </div>
             </>
           )}
+          <p className="qr-logo-helper">{l("Los logos oficiales de Instagram, WhatsApp, Facebook, YouTube, LinkedIn y Telegram se usan sin modificar y solo se habilitan cuando tu QR apunta a esa plataforma.", "Official Instagram, WhatsApp, Facebook, YouTube, LinkedIn and Telegram logos are used unmodified and only unlock when your QR points to that platform.")}</p>
           <p className="qr-logo-helper">{l("Los símbolos se agregan al centro del código con corrección de errores alta. Comprobá siempre que el QR se pueda escanear.", "Symbols are placed in the center with high error correction. Always check that the QR scans correctly.")}</p>
         </div>
       )}

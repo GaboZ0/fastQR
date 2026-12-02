@@ -59,3 +59,19 @@ Vercel despliega automáticamente cada push a `master`.
 - Las migraciones de `supabase/migrations/` usan las mismas versiones (timestamps) que producción, así `supabase db push` no las vuelve a aplicar. Las migraciones nuevas llevan un timestamp nuevo; nunca edites una ya aplicada. `supabase/sql/` guarda scripts manuales y migraciones heredadas.
 
 **Redirecciones públicas.** `vercel.json` reescribe `/s/:slug` (enlaces cortos) y `/d/:slug` (QR dinámicos) directo a las Edge Functions `credits-resolve-short-link` / `credits-resolve-dynamic-qr`; todo lo demás cae en `index.html` (SPA). `api/redirect.js` y `api/dynamic-redirect.js` son funciones de Vercel anteriores que las reescrituras actuales no usan.
+
+## Delegación a agentes (ECC)
+
+Para cada tarea que te pida, antes de empezar decidí qué agentes de ECC corresponden y delegales el trabajo. No lo hagas todo en la conversación principal.
+
+- Tareas nuevas o de varios pasos → primero `planner` (y `architect` si cambia la estructura). Mostrame el plan antes de implementar.
+- Implementar código → `tdd-guide` (tests primero).
+- Después de cualquier cambio de código → `code-reviewer`.
+- Pagos, autenticación, RLS, edge functions o datos de usuarios → además `security-reviewer`.
+- Migraciones o consultas SQL → `database-reviewer`.
+- Fallas de build o de tipos → `build-error-resolver`.
+- Flujos de usuario de punta a punta → `e2e-runner`.
+- Limpieza de código muerto → `refactor-cleaner`; documentación → `doc-updater`.
+
+Tareas independientes, delegalas en paralelo. Al terminar, decime qué agentes usaste y qué hizo cada uno.
+Excepción: preguntas rápidas o cambios de una línea, resolvelos directo sin delegar.
