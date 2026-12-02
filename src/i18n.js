@@ -232,6 +232,7 @@ const phraseTranslations = {
   "Formato liviano para web": "Lightweight format for the web",
   "Copiar imagen": "Copy image",
   "Compartir": "Share",
+  "Privacidad": "Privacy",
   "Cuadrados": "Square",
   "Redondeados": "Rounded",
   "Circulares": "Circular",

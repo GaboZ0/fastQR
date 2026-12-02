@@ -292,7 +292,7 @@ function ColorEditor({
         </button>
       </div>
 
-      <div className="paint-mode-switch" role="group" aria-label={`Modo de ${title.toLowerCase()}`}>
+      <div className="paint-mode-switch" role="group" aria-label={language === "en" ? `${title} mode` : `Modo de ${title.toLowerCase()}`}>
         <button
           type="button"
           className={mode === "solid" ? "active" : ""}
@@ -389,6 +389,16 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = language === "es" ? "es-AR" : "en";
+    // Título y descripción de la pestaña en el idioma elegido.
+    document.title = language === "en"
+      ? "Free online QR code generator | Create QR codes - fastqr"
+      : "Generador de QR gratis online | Crear códigos QR - fastqr";
+    const description = document.querySelector('meta[name="description"]');
+    if (description) {
+      description.setAttribute("content", language === "en"
+        ? "Use fastqr as a free online QR generator. Create QR codes, customize their design and download them as PNG, SVG or PDF."
+        : "Usá fastqr como generador de QR gratis online. Creá códigos QR, personalizá su diseño y descargalos en PNG, SVG o PDF para compartir.");
+    }
   }, [language]);
 
   const changeLanguage = (nextLanguage) => {
@@ -3003,7 +3013,7 @@ function App() {
                   )}
                   <label className="auth-field">
                     <span>{tr("Correo electrónico")}</span>
-                    <div className="auth-input-wrap"><Mail size={17} /><input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder="tu@email.com" autoComplete="email" required /></div>
+                    <div className="auth-input-wrap"><Mail size={17} /><input type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} placeholder={language === "en" ? "you@email.com" : "tu@email.com"} autoComplete="email" required /></div>
                   </label>
                   {authMode !== "forgot" && (
                     <label className="auth-field">
@@ -4342,7 +4352,7 @@ function App() {
               <h2>{tr("Enviá tu consulta")}</h2><p>{tr("Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.")}</p>
               <form className="contact-form" onSubmit={handleContactSubmit}>
                 <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder={tr("Tu nombre")} /></label>
-                <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder="tu@email.com" /></label>
+                <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder={language === "en" ? "you@email.com" : "tu@email.com"} /></label>
                 <label>{tr("Motivo de contacto")}<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>{tr("Cuenta y acceso")}</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>{tr("Privacidad y datos personales")}</option><option>Sugerencia</option></select></label>
                 <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder={tr("Contanos cómo podemos ayudarte...")} /></label>
                 <button type="submit" className="contact-submit"><Mail size={17} /> {tr("Preparar correo")}</button>
@@ -4378,9 +4388,9 @@ function App() {
             </div>
             <div className="footer-link-group">
               <h3>{tr("Información")}</h3>
-              <button type="button" onClick={() => navigateToPage("privacy")}>Privacidad</button>
+              <button type="button" onClick={() => navigateToPage("privacy")}>{tr("Privacidad")}</button>
               <button type="button" onClick={() => navigateToPage("terms")}>{tr("Términos y condiciones")}</button>
-              <button type="button" onClick={() => navigateToPage("contact")}>Contacto</button>
+              <button type="button" onClick={() => navigateToPage("contact")}>{tr("Contacto")}</button>
             </div>
           </nav>
         </div>

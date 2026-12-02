@@ -94,7 +94,7 @@ export default function DonationPage({ language = "es" }) {
           <div className="donation-amount-input"><span>$</span><input type="number" min={MIN_AMOUNT} max={MAX_AMOUNT} step="1" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required/><span>ARS</span></div>
           <small>{tr("Monto libre desde $1.000 hasta $1.000.000.", "Choose any amount from ARS 1,000 to ARS 1,000,000.")}</small>
         </label>
-        <label className="donation-field">{tr("Correo electrónico (opcional)", "Email address (optional)")}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder="tu@email.com"/>
+        <label className="donation-field">{tr("Correo electrónico (opcional)", "Email address (optional)")}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} placeholder={language === "en" ? "you@email.com" : "tu@email.com"}/>
           <small>{tr("Solo para poder identificar tu aporte si necesitamos ayudarte.", "Only used to identify your contribution if we need to assist you.")}</small>
         </label>
         <div className="donation-field"><span className="donation-field-title">{tr("Elegí el medio de pago", "Choose a payment method")}</span>
@@ -106,7 +106,7 @@ export default function DonationPage({ language = "es" }) {
         {provider === "paypal" && <p className="donation-conversion">{tr("PayPal procesa el aporte en USD. El sistema convierte el monto elegido usando la cotización MEP disponible al iniciar el pago.", "PayPal processes contributions in USD. The selected amount is converted using the MEP exchange rate available when payment begins.")}</p>}
         {error && <p className="donation-feedback error" role="alert"><AlertCircle size={16}/>{error}</p>}
         {notice && <p className="donation-feedback" role="status">{notice}</p>}
-        <button type="submit" className="shortener-primary donation-submit" disabled={!validAmount || busy}><Heart size={17}/> Donar {formattedAmount || ""} con {provider === "paypal" ? "PayPal" : T("Mercado Pago")}</button>
+        <button type="submit" className="shortener-primary donation-submit" disabled={!validAmount || busy}><Heart size={17}/> {tr(`Donar ${formattedAmount || ""} con ${provider === "paypal" ? "PayPal" : "Mercado Pago"}`, `Donate ${formattedAmount || ""} with ${provider === "paypal" ? "PayPal" : "Mercado Pago"}`)}</button>
       </form>}
     </section>
     <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra créditos, no activa Premium y no modifica los límites de fastqr. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change fastqr limits. Confirmation is recorded when the provider settles the payment.")}</p>
