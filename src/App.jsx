@@ -480,9 +480,13 @@ function App() {
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
-      if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
     };
   }, [navigationOpen]);
+
+  // El temporizador de cierre solo se cancela al desmontar, no en cada apertura o cierre.
+  useEffect(() => () => {
+    if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
+  }, []);
   const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : window.location.pathname.startsWith("/donaciones") ? "donate" : "home");
   const [headerVisible, setHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
