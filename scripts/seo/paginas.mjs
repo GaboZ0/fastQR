@@ -1,3 +1,5 @@
+import { BASE } from './paginas-base.mjs'
+
 // Landings de SEO generadas por scripts/generar-seo.mjs. Cada página tiene su versión en español
 // (es-AR) y en inglés. El CTA apunta a un tipo que el generador de App.jsx ya soporta.
 export const TIPOS_VALIDOS = ['url', 'whatsapp', 'wifi', 'instagram', 'pdf', 'vcard']
@@ -8,6 +10,7 @@ const privacidadEs = 'Los QR estáticos de fastqr se generan en tu navegador y s
 const privacidadEn = 'fastqr static QR codes are generated in your browser and are free. Always test the code with your phone before printing or sharing it.'
 
 export const PAGINAS = [
+  ...BASE,
   {
     id: 'youtube',
     tipo: 'url',
@@ -345,13 +348,3 @@ export const PAGINAS = [
     },
   },
 ]
-
-// Landings escritas a mano que ya existen en public/. Solo se usan para enlazar páginas relacionadas.
-export const EXISTENTES = {
-  whatsapp: { es: { slug: 'crear-qr-whatsapp', etiqueta: 'QR para WhatsApp' }, en: { slug: 'create-whatsapp-qr', etiqueta: 'WhatsApp QR code' } },
-  enlace: { es: { slug: 'crear-qr-enlace', etiqueta: 'QR para enlaces' }, en: { slug: 'create-link-qr', etiqueta: 'Link QR code' } },
-  wifi: { es: { slug: 'crear-qr-wifi', etiqueta: 'QR para Wi-Fi' }, en: { slug: 'create-wifi-qr', etiqueta: 'Wi-Fi QR code' } },
-  instagram: { es: { slug: 'crear-qr-instagram', etiqueta: 'QR para Instagram' }, en: { slug: 'create-instagram-qr', etiqueta: 'Instagram QR code' } },
-  pdf: { es: { slug: 'crear-qr-pdf', etiqueta: 'QR para PDF' }, en: { slug: 'create-pdf-qr', etiqueta: 'PDF QR code' } },
-  contacto: { es: { slug: 'crear-qr-contacto', etiqueta: 'QR para contacto' }, en: { slug: 'create-contact-qr', etiqueta: 'Contact QR code' } },
-}
