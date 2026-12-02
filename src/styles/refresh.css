@@ -1189,7 +1189,11 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme="light"] .app main a:not([class]) { color: var(--brand-ink); }
 
 /* ---------- Barra de herramientas: nombres visibles cuando hay espacio ---------- */
-:root[data-theme] .app .primary-tools-nav { container-type: inline-size; container-name: tools; }
+/* Solo cuando la barra ocupa su propia fila (≤1100px). En escritorio va dentro del encabezado
+   y el contenedor con tamaño propio la colapsaba a ~10px, encimando los íconos con la cuenta. */
+@media (max-width: 1100px) {
+  :root[data-theme] .app .primary-tools-nav { container-type: inline-size; container-name: tools; }
+}
 @container tools (min-width: 420px) {
   :root[data-theme] .app .primary-tool-link span {
     display: inline !important;
@@ -1201,6 +1205,15 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
     white-space: nowrap;
     font-size: 13px;
     font-weight: 650;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: inherit !important;
+    pointer-events: none;
   }
   :root[data-theme] .app .primary-tool-link { gap: 8px; flex-direction: row !important; }
 }
@@ -1265,3 +1278,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   :root[data-theme] .app .fq-promo-code-form input{flex:1 1 100%;width:auto}
   :root[data-theme] .app .fq-promo-code-form button{flex:1 1 100%}
 }
+
+/* Avatar con las iniciales del usuario: antes quedaba texto blanco sobre fondo transparente. */
+:root[data-theme] .app .user-avatar { background: var(--brand); color: var(--on-brand); }
