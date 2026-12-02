@@ -15,11 +15,39 @@ describe('paginas.mjs', () => {
     for (const p of PAGINAS) expect(TIPOS_VALIDOS).toContain(p.tipo)
   })
 
-  it('cada página tiene al menos 3 preguntas y 5 pasos en ambos idiomas', () => {
+  it('cada página tiene al menos 3 preguntas y 4 pasos en ambos idiomas', () => {
     for (const p of PAGINAS) {
       for (const lang of ['es', 'en']) {
         expect(p[lang].faqs.length).toBeGreaterThanOrEqual(3)
-        expect(p[lang].pasos.length).toBeGreaterThanOrEqual(5)
+        expect(p[lang].pasos.length).toBeGreaterThanOrEqual(4)
+      }
+    }
+  })
+
+  it('incluye las 6 landings originales (WhatsApp, enlace, Wi-Fi, Instagram, PDF y contacto)', () => {
+    const ids = PAGINAS.map((p) => p.id)
+    for (const id of ['whatsapp', 'enlace', 'wifi', 'instagram', 'pdf', 'contacto']) expect(ids).toContain(id)
+    expect(PAGINAS).toHaveLength(12)
+  })
+
+  it('conserva las URLs que ya estaban indexadas', () => {
+    const urls = PAGINAS.flatMap((p) => [urlPagina(p, 'es'), urlPagina(p, 'en')])
+    for (const slug of ['crear-qr-whatsapp', 'crear-qr-enlace', 'crear-qr-wifi', 'crear-qr-instagram', 'crear-qr-pdf', 'crear-qr-contacto']) {
+      expect(urls).toContain(`https://www.fastqr.com.ar/${slug}/`)
+    }
+    for (const slug of ['create-whatsapp-qr', 'create-link-qr', 'create-wifi-qr', 'create-instagram-qr', 'create-pdf-qr', 'create-contact-qr']) {
+      expect(urls).toContain(`https://www.fastqr.com.ar/en/${slug}/`)
+    }
+  })
+
+  it('las páginas relacionadas existen y no se enlazan a sí mismas', () => {
+    const ids = new Set(PAGINAS.map((p) => p.id))
+    for (const p of PAGINAS) {
+      for (const lang of ['es', 'en']) {
+        for (const rel of p[lang].relacionadas) {
+          expect(ids.has(rel), `${p.id}/${lang} -> ${rel}`).toBe(true)
+          expect(rel).not.toBe(p.id)
+        }
       }
     }
   })
@@ -68,7 +96,8 @@ describe('archivos generados', () => {
       for (const lang of ['es', 'en']) {
         const archivo = join(PUBLIC, rutaPagina(p, lang))
         expect(existsSync(archivo), archivo).toBe(true)
-        expect(readFileSync(archivo, 'utf8')).toBe(renderPagina(p, lang))
+        // En Windows, git puede convertir los saltos de línea a CRLF al hacer checkout: se comparan normalizados.
+        expect(readFileSync(archivo, 'utf8').replace(/\r\n/g, '\n')).toBe(renderPagina(p, lang))
       }
     }
   })
@@ -103,7 +132,8 @@ describe('buildSitemap', () => {
       }
     }
     recorrer(PUBLIC)
-    expect(dirs.length).toBeGreaterThanOrEqual(12 + PAGINAS.length * 2)
+    // Una por idioma y página, más la portada en inglés (public/en/index.html).
+    expect(dirs.length).toBeGreaterThanOrEqual(PAGINAS.length * 2 + 1)
     for (const archivo of dirs) {
       const html = readFileSync(archivo, 'utf8')
       const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]

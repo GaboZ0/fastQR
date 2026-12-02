@@ -1,4 +1,4 @@
-import { EXISTENTES, PAGINAS, SITIO } from './paginas.mjs'
+import { PAGINAS, SITIO } from './paginas.mjs'
 
 const OG_IMAGE = `${SITIO}/branding/og-image.png`
 
@@ -14,11 +14,9 @@ export const rutaPagina = (pagina, lang) => `${lang === 'es' ? '' : 'en/'}${pagi
 export const urlPagina = (pagina, lang) => `${SITIO}${prefijo(lang)}/${pagina[lang].slug}/`
 
 const enlaceRelacionado = (id, lang) => {
-  const generada = PAGINAS.find((p) => p.id === id)
-  if (generada) return { href: `${prefijo(lang)}/${generada[lang].slug}/`, texto: generada[lang].titulo }
-  const existente = EXISTENTES[id]
-  if (!existente) throw new Error(`Página relacionada desconocida: ${id}`)
-  return { href: `${prefijo(lang)}/${existente[lang].slug}/`, texto: existente[lang].etiqueta }
+  const destino = PAGINAS.find((p) => p.id === id)
+  if (!destino) throw new Error(`Página relacionada desconocida: ${id}`)
+  return { href: `${prefijo(lang)}/${destino[lang].slug}/`, texto: destino[lang].etiqueta ?? destino[lang].titulo }
 }
 
 const ESTILOS = `    :root{color-scheme:light;--ink:#191b1f;--muted:#626873;--orange:#ff7417;--line:#e7e8eb}
@@ -53,7 +51,7 @@ export function renderPagina(pagina, lang) {
   const relacionadas = t.relacionadas.map((id) => enlaceRelacionado(id, lang))
   const inicio = lang === 'es' ? { href: '/', texto: 'Generador de QR gratis' } : { href: '/en/', texto: 'Free QR code generator' }
   const tituloPreguntas = lang === 'es' ? 'Preguntas frecuentes' : 'Frequently asked questions'
-  const aviso = lang === 'es' ? 'Importante' : 'Note'
+  const aviso = t.avisoEtiqueta ?? (lang === 'es' ? 'Importante' : 'Note')
 
   return `<!doctype html>
 <html lang="${lang === 'es' ? 'es-AR' : 'en'}">
@@ -99,11 +97,10 @@ ${ESTILOS}
     </section>
     <section class="content">
       <h2>${escapar(t.seccion)}</h2>
-      <p>${escapar(t.explicacion)}</p>
-      <ol class="steps">
+${t.explicacion ? `      <p>${escapar(t.explicacion)}</p>\n` : ''}      <ol class="steps">
 ${t.pasos.map((p) => `        <li>${escapar(p)}</li>`).join('\n')}
       </ol>
-      <div class="notice"><strong>${aviso}:</strong> ${escapar(t.aviso)}</div>
+${t.aviso ? `      <div class="notice"><strong>${aviso}:</strong> ${escapar(t.aviso)}</div>\n` : ''}
     </section>
     <section class="content">
       <h2>${tituloPreguntas}</h2>
