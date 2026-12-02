@@ -54,6 +54,8 @@ npm install
 npm run dev      # desarrollo
 npm run build    # compilación de producción
 npm run lint     # revisión de código
+npm test         # tests unitarios (Vitest)
+npm run test:e2e # tests de extremo a extremo (Playwright; la primera vez: npx playwright install chromium)
 ```
 
 ## Supabase

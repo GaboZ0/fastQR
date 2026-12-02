@@ -14,10 +14,21 @@ npm run dev      # servidor de desarrollo de Vite (http://localhost:5173)
 npm run build    # compilación de producción
 npm run lint     # ESLint (configuración plana, eslint.config.js)
 npm run preview
+npm test                                   # Vitest (unitarios, jsdom)
+npx vitest run src/i18n.test.js            # un solo archivo de tests
+npx vitest run -t "PayPal: crea la orden"  # un solo test por nombre
+npm run test:coverage                      # con cobertura (mínimo 80 % en los archivos medidos)
+npm run test:e2e                           # Playwright (Chromium); levanta Vite solo en :4173
+npx playwright test e2e/billing.spec.js    # un solo spec E2E
+npm run lint:tests                         # lint de tests y configuración (lo que exige el CI)
 npx supabase functions deploy NOMBRE --project-ref iilapyilhqqlckwswrii
 ```
 
-No hay suite de tests. Verificá los cambios con `npm run build`, `npm run lint` y corriendo la app.
+**Tests.** Los unitarios viven junto al módulo (`*.test.js[x]`) y los E2E en `e2e/`. Ni unos ni otros tocan servicios reales: Vitest mockea `src/lib/supabase`, y los E2E usan `e2e/fixtures.js`, que bloquea automáticamente todo pedido fuera de localhost (Supabase, PayPal, Mercado Pago). Para ejercitar un flujo de pago, mockeá `supabase.functions.invoke` en vez de llamar a las funciones. `PLAN_LIMITS` y los precios de los cupos extra están fijados en tests a propósito: si cambian, hay que actualizar también la base de datos o las edge functions.
+
+**Lint.** `npm run lint` completo tiene errores anteriores a los tests (se limpian en la Fase 2), así que el CI solo bloquea con `lint:tests`. `eslint.config.js` está protegido por un hook: corregí el código, no la configuración.
+
+El CI (`.github/workflows/ci.yml`) corre lint de tests, build, Vitest con cobertura y Playwright en cada push y PR. No frena el despliegue de Vercel salvo que se exija el check «Build y tests» en la protección de la rama `master`.
 
 Para desarrollo local hace falta `.env.local` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (solo claves públicas). Las claves `service_role` y los tokens de PayPal/Mercado Pago viven únicamente como secretos de las Edge Functions: nunca en el frontend ni en el repositorio.
 
