@@ -33,7 +33,7 @@ export default function CreditsAdminPage({language = "es", user,onRequireAuth,no
   else{setNotice(data.message||"Solicitud revisada.");notify?.("Solicitud revisada.","success");await load();}
   setBusyId("");
  };
- return <main className="shortener-page">
+ return <div className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">ADMINISTRACIÓN fastqr</span><h1>{tr("Solicitudes de devolución.", "Refund requests.")}</h1><p>{tr("Revisá las solicitudes de los usuarios. La aprobación administrativa no ejecuta automáticamente una devolución monetaria.", "Review user requests. Administrative approval does not automatically issue a monetary refund.")}</p></section>
   {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>{tr("Pendientes de revisión", "Pending review")}</h2><p>{requests.length} solicitud{requests.length===1?"":"es"}</p></div><button type="button" className="shortener-refresh" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
@@ -44,5 +44,5 @@ export default function CreditsAdminPage({language = "es", user,onRequireAuth,no
    </article>)}</div>}
   </section>
   <p className="shortener-disclaimer">{tr("Las decisiones quedan registradas en la auditoría administrativa. Los reembolsos de dinero se procesarán por el proveedor de pago una vez conectada la integración.", "Decisions are recorded in the administrative audit log. Monetary refunds will be processed by the payment provider once the integration is connected.")}</p>
- </main>;
+ </div>;
 }

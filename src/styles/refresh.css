@@ -547,6 +547,8 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 :root[data-theme] .app .style-card-check { animation: fq-pop 360ms var(--ease-spring) both; }
+/* Contraste AA: el nombre del estilo elegido usaba el naranja claro (2,28:1 sobre el fondo). */
+:root[data-theme="light"] .app .style-card.selected .style-card-name { color: var(--brand-ink); }
 
 /* ---------- Colores ---------- */
 :root[data-theme] .app .color-settings,

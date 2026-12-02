@@ -114,7 +114,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
       <div className="qr-studio-heading">
         <div>
           <span className="qr-studio-eyebrow"><Sparkles size={13} /> fastqr STUDIO</span>
-          <h4>{l("Empezá con un diseño", "Start from a design")}</h4>
+          <h2>{l("Empezá con un diseño", "Start from a design")}</h2>
           <p>{l("Elegí una plantilla o agregá un símbolo al centro de tu QR.", "Pick a template or add a symbol to the center of your QR.")}</p>
         </div>
       </div>

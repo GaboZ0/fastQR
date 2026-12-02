@@ -309,7 +309,7 @@ function ColorEditor({
           aria-pressed={mode === "gradient"}
           aria-label={isPremiumActive ? tr("Usar degradado") : tr("Degradado, función Premium")}
         >
-          Degradado
+          {tr("Degradado")}
           {!isPremiumActive && <Heart size={13} aria-hidden="true" />}
         </button>
       </div>
@@ -2756,12 +2756,12 @@ function App() {
 
               aria-controls="navigation-panel"
 
-              aria-label={navigationOpen ? tr("Cerrar menú de usuario") : tr("Abrir menú de usuario")}
+              aria-label={`${authUser ? (profileName || authUser.email?.split("@")[0] || tr("Mi cuenta")) : tr("Ingresar")}: ${navigationOpen ? tr("Cerrar menú de usuario") : tr("Abrir menú de usuario")}`}
 
             >
               {authUser ? (
                 <>
-                  <span className="user-avatar">
+                  <span className="user-avatar" aria-hidden="true">
                     {(profileName || authUser.email || "U").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")}
                   </span>
                   <span className="user-menu-name">{profileName || authUser.email?.split("@")[0] || tr("Mi cuenta")}</span>
@@ -3841,7 +3841,7 @@ function App() {
 
       </main>
       ) : (
-        <main className="legal-main">
+        <main className="legal-main" id="main-content" tabIndex="-1">
           <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>{tr("← Volver al generador")}</button>
           {activePage === "admin" && <Suspense fallback={<PageLoading language={language} />}><AdminPage language={language} adjustPremiumDays={adjustPremiumDays} adminActionBusy={adminActionBusy} adminError={adminError} adminLoading={adminLoading} adminNotice={adminNotice} adminOffset={adminOffset} adminSearch={adminSearch} adminStats={adminStats} adminTotal={adminTotal} adminUsers={adminUsers} auditError={auditError} auditLoading={auditLoading} auditLogs={auditLogs} auditOffset={auditOffset} auditTotal={auditTotal} authProfile={authProfile} changeUserRole={changeUserRole} loadAdminPanel={loadAdminPanel} loadAuditLogs={loadAuditLogs} navigateToPage={navigateToPage} setAdminOffset={setAdminOffset} setAdminSearch={setAdminSearch} setAuditOffset={setAuditOffset} setUserSuspension={setUserSuspension} /></Suspense>}
 

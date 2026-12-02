@@ -78,7 +78,7 @@ export default function DonationPage({ language = "es" }) {
     }
   };
 
-  return <main className="shortener-page donation-page">
+  return <div className="shortener-page donation-page">
     <section className="shortener-intro">
       <span className="eyebrow">{tr("APOYO VOLUNTARIO", "VOLUNTARY SUPPORT")}</span>
       <h1>{tr("Apoyá el proyecto fastqr.", "Support the fastqr project.")}</h1>
@@ -112,5 +112,5 @@ export default function DonationPage({ language = "es" }) {
     <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra cupos, no activa Premium y no modifica los límites de fastqr. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change fastqr limits. Confirmation is recorded when the provider settles the payment.")}</p>
     {notice && !success && <p className="donation-feedback" role="status">{notice}</p>}
     {error && !busy && <p className="donation-feedback error" role="alert">{error}</p>}
-  </main>;
+  </div>;
 }
