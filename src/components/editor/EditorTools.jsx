@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Undo2, Redo2, Shuffle, ArrowLeftRight, BookmarkPlus, Bookmark, Trash2,
-  ShieldCheck, AlertTriangle, Info, AlertCircle, Type, Shapes, Palette, ImagePlus, Download, LayoutTemplate
+  ShieldCheck, AlertTriangle, Info, AlertCircle, Type, Shapes, Palette, ImagePlus, Download, LayoutTemplate,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import { tx } from "../../i18n";
 import { COLOR_SWATCHES } from "./qrDesign";
@@ -167,13 +168,75 @@ export function EditorSectionNav({ language, scrollRootRef }) {
     }
   };
 
+  const trackRef = useRef(null);
+  const [edges, setEdges] = useState({ overflow: false, atStart: true, atEnd: true });
+
+  // Recalcula si la barra desborda y si está en alguno de sus bordes.
+  const measure = useCallback(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const overflow = track.scrollWidth > track.clientWidth + 1;
+    const atStart = track.scrollLeft <= 1;
+    const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+    setEdges((prev) => (prev.overflow === overflow && prev.atStart === atStart && prev.atEnd === atEnd ? prev : { overflow, atStart, atEnd }));
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(track);
+
+    // Con mouse de escritorio la rueda solo mueve la página: se la traduce a scroll horizontal
+    // mientras haya espacio hacia ese lado, y en el borde se la deja pasar a la página.
+    const onWheel = (event) => {
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 1) return;
+      const goingRight = event.deltaY > 0;
+      if ((goingRight && track.scrollLeft >= max - 1) || (!goingRight && track.scrollLeft <= 1)) return;
+      event.preventDefault();
+      track.scrollLeft += event.deltaY;
+      measure();
+    };
+    track.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+      track.removeEventListener("wheel", onWheel);
+    };
+  }, [measure]);
+
+  const nudge = (direction) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({ left: direction * Math.max(120, track.clientWidth * 0.7), behavior: reduced ? "auto" : "smooth" });
+  };
+
   return (
     <nav className="editor-section-nav" aria-label={tx(language, "Secciones del editor", "Editor sections")}>
-      {SECTIONS.map(({ id, icon: Icon, es, en }) => (
-        <button key={id} type="button" className={active === id ? "active" : ""} onClick={() => go(id)} aria-current={active === id ? "true" : undefined}>
-          <Icon size={14} /><span>{tx(language, es, en)}</span>
+      {edges.overflow && (
+        <button type="button" className="editor-nav-arrow" onClick={() => nudge(-1)} disabled={edges.atStart}
+          aria-label={tx(language, "Desplazar secciones a la izquierda", "Scroll sections left")}>
+          <ChevronLeft size={16} aria-hidden="true" />
         </button>
-      ))}
+      )}
+      <div className="editor-section-track" ref={trackRef} onScroll={measure}>
+        {SECTIONS.map(({ id, icon: Icon, es, en }) => (
+          <button key={id} type="button" className={active === id ? "active" : ""} onClick={() => go(id)} aria-current={active === id ? "true" : undefined}>
+            <Icon size={14} /><span>{tx(language, es, en)}</span>
+          </button>
+        ))}
+      </div>
+      {edges.overflow && (
+        <button type="button" className="editor-nav-arrow" onClick={() => nudge(1)} disabled={edges.atEnd}
+          aria-label={tx(language, "Desplazar secciones a la derecha", "Scroll sections right")}>
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
     </nav>
   );
 }
