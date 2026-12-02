@@ -1,5 +1,5 @@
 -- Consultas de SOLO LECTURA para ejecutar en producción (SQL Editor de Supabase) ANTES de aplicar
--- la migración 20261202170000_hardening_seguridad_fase2.sql. No modifican nada.
+-- la migración 20261202152857_hardening_seguridad_fase2.sql. No modifican nada.
 -- Pegá y ejecutá un bloque por vez y guardá los resultados.
 --
 -- Fuera de SQL: confirmá también, desde la terminal, que NO existan secretos de prueba en producción:
