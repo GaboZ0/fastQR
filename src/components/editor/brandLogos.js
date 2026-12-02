@@ -11,7 +11,7 @@ const HOSTS = {
 };
 
 // Tipos de QR de la app que ya son, por definición, de esa marca.
-const TYPES = { instagram: "instagram", whatsapp: "whatsapp" };
+const TYPES = { instagram: "instagram", whatsapp: "whatsapp", facebook: "facebook", youtube: "youtube", linkedin: "linkedin", telegram: "telegram" };
 
 export const OFFICIAL_BRAND_IDS = Object.keys(HOSTS);
 

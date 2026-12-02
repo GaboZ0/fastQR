@@ -19,6 +19,11 @@ describe("brandLogoAllowed", () => {
     expect(brandLogoAllowed("instagram", "whatsapp", "5491122334455")).toBe(false);
   });
 
+  it("habilita las redes por su tipo de QR", () => {
+    for (const id of ["facebook", "youtube", "linkedin", "telegram"]) expect(brandLogoAllowed(id, id, "usuario")).toBe(true);
+    expect(brandLogoAllowed("facebook", "youtube", "usuario")).toBe(false);
+  });
+
   it("habilita por dominio en QR de enlace, con o sin protocolo y con subdominios", () => {
     expect(brandLogoAllowed("facebook", "url", "https://www.facebook.com/mipagina")).toBe(true);
     expect(brandLogoAllowed("facebook", "url", "m.facebook.com/mipagina")).toBe(true);
