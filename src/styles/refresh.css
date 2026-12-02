@@ -1042,3 +1042,108 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme] .app .preview-actions:not(:has(.qr-quick-action + .qr-quick-action)) > .preview-refresh-button,
 :root[data-theme] .app .preview-actions:not(:has(.qr-quick-action + .qr-quick-action)) > .qr-quick-actions > .qr-quick-action { grid-column: span 3; }
 :root[data-theme] .app .preview-actions:not(:has(.qr-quick-action)) > .preview-refresh-button { grid-column: 1 / -1; }
+
+/* ==========================================================================
+   Navegación fluida: indicador deslizante y menú de usuario
+   ========================================================================== */
+:root { --ease-snappy: cubic-bezier(.32, .72, 0, 1); }
+
+/* Indicador que se desliza entre las secciones */
+:root[data-theme] .app .primary-tools-nav.has-indicator { position: relative; isolation: isolate; }
+:root[data-theme] .app .primary-tools-nav.has-indicator::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  opacity: var(--ind-o, 0);
+  transform: translate(var(--ind-x, 0), var(--ind-y, 0));
+  transition: transform 420ms var(--ease-snappy), width 420ms var(--ease-snappy), height 420ms var(--ease-snappy), opacity 200ms ease;
+  pointer-events: none;
+}
+:root[data-theme] .app .primary-tools-nav.has-indicator .primary-tool-link,
+:root[data-theme] .app .primary-tools-nav.has-indicator .primary-tool-link.active {
+  position: relative;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: color 260ms ease, transform 140ms var(--ease-out);
+}
+:root[data-theme] .app .primary-tools-nav.has-indicator .primary-tool-link.active { color: var(--on-brand) !important; }
+:root[data-theme] .app .primary-tools-nav.has-indicator .primary-tool-link:not(.active):hover { color: var(--text); background: var(--surface-hover) !important; }
+:root[data-theme] .app .primary-tool-link svg { transition: transform 300ms var(--ease-spring); }
+:root[data-theme] .app .primary-tool-link:hover svg { transform: translateY(-1px) scale(1.06); }
+
+/* Botón con el nombre */
+:root[data-theme] .app .navigation-toggle {
+  transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, transform 140ms var(--ease-out);
+}
+:root[data-theme] .app .navigation-toggle:active { transform: scale(.97); }
+:root[data-theme] .app .navigation-toggle.active { background: var(--surface-hover); border-color: var(--border-strong); }
+:root[data-theme] .app .navigation-chevron {
+  transition: transform 380ms var(--ease-snappy);
+  transform: rotate(180deg);
+}
+:root[data-theme] .app .navigation-chevron.is-open { transform: rotate(0deg); }
+
+/* Panel desplegable */
+:root[data-theme] .app .navigation-panel {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 18px 40px -16px rgb(0 0 0 / .28);
+  transform-origin: top right;
+  animation: fq-menu-in 280ms var(--ease-snappy) both;
+}
+:root[data-theme] .app .navigation-panel.closing {
+  animation: fq-menu-out 170ms cubic-bezier(.4, 0, 1, 1) both;
+}
+/* Opciones en cascada */
+:root[data-theme] .app .navigation-panel:not(.closing) > * {
+  animation: fq-menu-item 300ms var(--ease-snappy) both;
+}
+:root[data-theme] .app .navigation-panel > :nth-child(1) { animation-delay: 30ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(2) { animation-delay: 45ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(3) { animation-delay: 60ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(4) { animation-delay: 75ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(5) { animation-delay: 90ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(6) { animation-delay: 105ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(7) { animation-delay: 120ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(8) { animation-delay: 135ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(9) { animation-delay: 150ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(10) { animation-delay: 165ms; }
+:root[data-theme] .app .navigation-panel > :nth-child(n+11) { animation-delay: 180ms; }
+
+:root[data-theme] .app .navigation-panel .navigation-account-item {
+  border-radius: var(--radius-sm);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+:root[data-theme] .app .navigation-panel .navigation-account-item svg { transition: transform 260ms var(--ease-spring); }
+:root[data-theme] .app .navigation-panel .navigation-account-item:hover svg { transform: translateX(2px); }
+:root[data-theme] .app .navigation-panel .navigation-account-item:active { transform: scale(.985); }
+
+@keyframes fq-menu-in {
+  from { opacity: 0; transform: translateY(-8px) scale(.96); clip-path: inset(0 0 30% 20% round var(--radius-lg)); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round var(--radius-lg)); }
+}
+@keyframes fq-menu-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-6px) scale(.97); }
+}
+@keyframes fq-menu-item {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Con «reducir movimiento»: solo fundidos suaves, sin desplazamientos */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme] .app .navigation-panel { animation: fq-fade 180ms ease both !important; animation-duration: 180ms !important; }
+  :root[data-theme] .app .navigation-panel.closing { animation: fq-fade-out 140ms ease both !important; animation-duration: 140ms !important; }
+  :root[data-theme] .app .navigation-panel > * { animation: none !important; }
+  :root[data-theme] .app .primary-tools-nav.has-indicator::before { transition: opacity 180ms ease !important; transition-duration: 180ms !important; }
+  :root[data-theme] .app .navigation-chevron { transition-duration: 1ms !important; }
+}
+@keyframes fq-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fq-fade-out { from { opacity: 1; } to { opacity: 0; } }

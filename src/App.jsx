@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Analytics } from "@vercel/analytics/react";
 import QRCodeStyling from "qr-code-styling";
@@ -422,6 +422,7 @@ function App() {
   const [navigationClosing, setNavigationClosing] = useState(false);
   const navigationWrapRef = useRef(null);
   const navigationCloseTimerRef = useRef(null);
+  const primaryNavRef = useRef(null);
 
   const closeNavigationMenu = () => {
     if (!navigationOpen) return;
@@ -431,7 +432,7 @@ function App() {
     navigationCloseTimerRef.current = window.setTimeout(() => {
       setNavigationClosing(false);
       navigationCloseTimerRef.current = null;
-    }, 190);
+    }, 170);
   };
 
   const toggleNavigationMenu = () => {
@@ -2622,6 +2623,32 @@ function App() {
     }
   }, [authUser]);
 
+  // Indicador deslizante de la barra de herramientas: se mueve hasta la sección activa.
+  useLayoutEffect(() => {
+    const nav = primaryNavRef.current;
+    if (!nav) return undefined;
+    const place = () => {
+      const active = nav.querySelector(".primary-tool-link.active");
+      if (!active) {
+        nav.style.setProperty("--ind-o", "0");
+        return;
+      }
+      nav.style.setProperty("--ind-x", `${active.offsetLeft}px`);
+      nav.style.setProperty("--ind-y", `${active.offsetTop}px`);
+      nav.style.setProperty("--ind-w", `${active.offsetWidth}px`);
+      nav.style.setProperty("--ind-h", `${active.offsetHeight}px`);
+      nav.style.setProperty("--ind-o", "1");
+    };
+    place();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    observer?.observe(nav);
+    window.addEventListener("resize", place);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [activePage, language]);
+
   const filteredHistoryItems = historyItems.filter((item) => {
     const matchesFilter = historyFilter === "all" || item.qr_type === historyFilter;
     const searchableText = `${item.name || ""} ${item.content || ""}`.toLowerCase();
@@ -2676,7 +2703,7 @@ function App() {
 
         </a>
 
-        <nav className="primary-tools-nav" aria-label={t("nav.tools")}>
+        <nav className="primary-tools-nav has-indicator" aria-label={t("nav.tools")} ref={primaryNavRef}>
           <button type="button" className={`primary-tool-link ${activePage === "home" ? "active" : ""}`} onClick={() => navigateToPage("home")} aria-label={t("nav.generator")} title={t("nav.generator")}>
             <QrCode size={19} aria-hidden="true" />
             <span>{t("nav.generator")}</span>
