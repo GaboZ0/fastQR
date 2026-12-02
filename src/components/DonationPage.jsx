@@ -109,7 +109,7 @@ export default function DonationPage({ language = "es" }) {
         <button type="submit" className="shortener-primary donation-submit" disabled={!validAmount || busy}><Heart size={17}/> {tr(`Donar ${formattedAmount || ""} con ${provider === "paypal" ? "PayPal" : "Mercado Pago"}`, `Donate ${formattedAmount || ""} with ${provider === "paypal" ? "PayPal" : "Mercado Pago"}`)}</button>
       </form>}
     </section>
-    <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra créditos, no activa Premium y no modifica los límites de fastqr. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change fastqr limits. Confirmation is recorded when the provider settles the payment.")}</p>
+    <p className="shortener-disclaimer"><ShieldCheck size={14}/> {tr("Donación voluntaria de pago único. No compra cupos, no activa Premium y no modifica los límites de fastqr. La confirmación se registra cuando el proveedor acredita el pago.", "Voluntary one-time donation. It does not purchase credits, activate Premium, or change fastqr limits. Confirmation is recorded when the provider settles the payment.")}</p>
     {notice && !success && <p className="donation-feedback" role="status">{notice}</p>}
     {error && !busy && <p className="donation-feedback error" role="alert">{error}</p>}
   </main>;

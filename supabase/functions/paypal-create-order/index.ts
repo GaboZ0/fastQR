@@ -74,10 +74,11 @@ Deno.serve(async (req:Request) => {
     let extra:Record<string,unknown>={};
     if(productType==="credits") {
       const packageCode=typeof body.packageCode==="string"?body.packageCode:"";
-      const packages:Record<string,{credits:number;price:number}>={
-        unified_1500:{credits:1500,price:1.99},
-        unified_2500:{credits:2500,price:2.99},
-        unified_3000:{credits:3000,price:3.49}
+      // Packs de cupos extra permanentes (credits = cantidad de cupos por pack).
+      const packages:Record<string,{credits:number;price:number;type:"dynamic_qr"|"short_link";label:string}>={
+        slots_qr_5:{credits:5,price:1.99,type:"dynamic_qr",label:"QR dinámicos extra"},
+        slots_qr_25:{credits:25,price:6.99,type:"dynamic_qr",label:"QR dinámicos extra"},
+        slots_links_25:{credits:25,price:1.49,type:"short_link",label:"enlaces cortos extra"}
       };
       const selected=packages[packageCode], quantity=Number(body.packageQuantity??1);
       if(!selected||!Number.isSafeInteger(quantity)||quantity<1||quantity>100) throw new Error("INVALID_REQUEST");
@@ -91,19 +92,19 @@ Deno.serve(async (req:Request) => {
       const discountedUnitPrice=Number((selected.price*discountFactor).toFixed(4));
       const amountArs=Math.round(amount*rate*100)/100;
       const {data,error}=await admin.from("credit_orders").insert({
-        user_id:user.id,product_code:packageCode,credit_type:"dynamic_qr",
+        user_id:user.id,product_code:packageCode,credit_type:selected.type,
         package_quantity:quantity,credits_granted:selected.credits*quantity,
         unit_price_usd:discountedUnitPrice,amount_usd:amount,currency:"ARS",
         amount_ars:amountArs,exchange_rate_ars:rate,
         exchange_rate_source:"DolarAPI · Dólar Bolsa · punta vendedora",exchange_rate_at:updated,
         provider:"paypal",status:"pending",provider_environment:providerEnvironment,
-        metadata:{environment:metadataEnvironment,payment_currency:"USD",wallet:"unified",package_code:packageCode,original_amount_usd:Number((selected.price*quantity).toFixed(2)),promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
+        metadata:{environment:metadataEnvironment,payment_currency:"USD",wallet:"slots",package_code:packageCode,original_amount_usd:Number((selected.price*quantity).toFixed(2)),promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
-      recordId=data.id;description="FastQR · "+String(selected.credits*quantity)+" créditos unificados";
+      recordId=data.id;description="fastqr · +"+String(selected.credits*quantity)+" "+selected.label;
       extra={packageCode,packageQuantity:quantity,credits:selected.credits*quantity,amountArs,exchangeRateArs:rate,discountPercent:coupon?.percent??0};
     } else if(productType==="premium") {
-      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"FastQR Premium · 6 meses"},premium_12m:{amount:34.99,months:12,label:"FastQR Premium · 12 meses"}};
+      const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"fastqr Premium · 6 meses"},premium_12m:{amount:34.99,months:12,label:"fastqr Premium · 12 meses"},pro_1m:{amount:9.99,months:1,label:"fastqr Pro · 1 mes"},pro_12m:{amount:89.99,months:12,label:"fastqr Pro · 12 meses"}};
       const plan=typeof body.planCode==="string"?plans[body.planCode]:undefined;
       if(!plan) throw new Error("INVALID_REQUEST");
       const coupon=await getActiveCoupon(admin,user.id);
@@ -113,7 +114,7 @@ Deno.serve(async (req:Request) => {
         user_id:user.id,provider:"paypal",payment_type:"one_time",status:"pending",
         amount:amount,currency:"USD",reference_amount_usd:amount,
         plan_code:body.planCode,duration_months:plan.months,
-        metadata:{environment:metadataEnvironment,product:"premium",original_amount_usd:plan.amount,promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
+        metadata:{environment:metadataEnvironment,product:String(body.planCode).startsWith("pro_")?"pro":"premium",original_amount_usd:plan.amount,promotion_coupon_id:coupon?.id??null,discount_percent:coupon?.percent??0}
       }).select("id").single();
       if(error||!data?.id) throw new Error("ORDER_RECORD_FAILED");
       recordId=data.id; extra={planCode:body.planCode,durationMonths:plan.months,discountPercent:coupon?.percent??0};

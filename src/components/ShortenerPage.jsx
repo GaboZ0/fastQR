@@ -3,6 +3,7 @@ import { tx, translateText } from "../i18n";
 import { Copy, ExternalLink, Link2, LoaderCircle, QrCode, Trash2, WandSparkles } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
+import { fetchPlanUsage, functionErrorMessage, notifyUsageChanged } from "../lib/planUsage";
 import "../styles/shortener.css";
 
 const PUBLIC_BASE_URL = "https://www.fastqr.com.ar";
@@ -51,10 +52,11 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
 
   const loadCredits = useCallback(async () => {
     if (!user) { setCreditBalance(null); setUnlimitedAccess(false); return; }
-    const { data, error: balanceError } = await supabase.functions.invoke("credits-get-balance", { body: {} });
-    if (balanceError || !data?.success) { setCreditBalance(null); return; }
-    setCreditBalance(Number(data.totalBalance ?? data.balance?.unified ?? 0));
-    setUnlimitedAccess(data.unlimited === true);
+    try {
+      const usage = await fetchPlanUsage();
+      setCreditBalance({ used: Number(usage.linkUsed || 0), limit: usage.linkLimit });
+      setUnlimitedAccess(usage.unlimited === true);
+    } catch { setCreditBalance(null); }
   }, [user]);
 
   useEffect(() => { loadLinks(); loadCredits(); }, [loadLinks, loadCredits]);
@@ -75,15 +77,16 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
           requestId: crypto.randomUUID(),
         },
       });
-      if (invokeError) throw new Error(friendlyError(data?.error || invokeError,"No pudimos crear el enlace."));
+      if (invokeError) throw new Error(await functionErrorMessage(invokeError, data, "No pudimos crear el enlace."));
       if (!data?.success || !data.link) throw new Error(friendlyError(data?.error,"No pudimos crear el enlace."));
       setLinks((current) => [data.link, ...current]);
       setDestination("");
       setNotice(tr("¡Enlace corto creado correctamente!", "Short link created successfully!"));
       notify?.(T("¡Enlace corto creado correctamente!"), "success");
       await loadCredits();
+      notifyUsageChanged();
     } catch (createError) {
-      const message = friendlyError(createError,"No pudimos crear el enlace. Intentá nuevamente.");
+      const message = translateText(language, createError?.message || "No pudimos crear el enlace. Intentá nuevamente.");
       setError(message);
       notify?.(message, "error");
     } finally {
@@ -117,11 +120,11 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
   };
 
   const deleteLink = async (id) => {
-    if (!window.confirm(T("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir. El crédito utilizado no se reintegra. El crédito utilizado no se reintegra."))) return;
+    if (!window.confirm(T("¿Querés eliminar este enlace corto? Las visitas futuras dejarán de redirigir y se liberará su cupo."))) return;
     setDeleting(id); setError(""); setNotice("");
     const { error: deleteError } = await supabase.from("short_links").delete().eq("id", id).eq("user_id", user.id);
     if (deleteError) { const message=friendlyError(deleteError,"No pudimos eliminar el enlace."); setError(message); notify?.(message,"error"); }
-    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice(tr("Enlace eliminado.", "Link deleted.")); notify?.(T("Enlace eliminado."), "success"); }
+    else { setLinks((current) => current.filter((item) => item.id !== id)); setNotice(tr("Enlace eliminado. Se liberó un cupo.", "Link deleted. A slot was freed up.")); notify?.(T("Enlace eliminado."), "success"); loadCredits(); notifyUsageChanged(); }
     setDeleting("");
   };
 
@@ -134,7 +137,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
       </section>
 
       <section className="shortener-panel">
-        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>{tr("Crear enlace corto", "Create short link")}</h2><p>{tr("El destino debe ser una dirección web pública. Cada enlace corto consume 15 créditos.", "The destination must be a public web address. Each short link uses 15 credits.")}</p></div></div>
+        <div className="shortener-panel-heading"><span className="shortener-icon"><Link2 size={22} /></span><div><h2>{tr("Crear enlace corto", "Create short link")}</h2><p>{tr("El destino debe ser una dirección web pública. Cada enlace usa un cupo de tu plan; si lo borrás, el cupo se libera.", "The destination must be a public web address. Each link uses one slot of your plan; deleting it frees the slot.")}</p></div></div>
         {!user ? (
           <div className="shortener-login"><p>{tr("Iniciá sesión o creá una cuenta para administrar tus enlaces. Los enlaces creados podrán abrirse sin iniciar sesión.", "Sign in or create an account to manage your links. Created links can be opened without signing in.")}</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>{tr("Ingresar o registrarme", "Sign in or create an account")}</button></div>
         ) : (
@@ -142,7 +145,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
             <label htmlFor="shortener-destination">{tr("URL de destino", "Destination URL")}</label>
             <div className="shortener-input-row"><input id="shortener-destination" type="text" inputMode="url" placeholder="https://ejemplo.com/una-direccion-muy-larga" value={destination} onChange={(event) => setDestination(event.target.value)} maxLength={2048} required /><button type="submit" className="shortener-primary" disabled={creating}>{creating ? <LoaderCircle className="loading-spinner" size={17} /> : <WandSparkles size={17} />}{creating ? "Creando..." : T("Acortar enlace")}</button></div>
             <small>{tr("Podés pegar la dirección con o sin https://", "You can paste the address with or without https://")}</small>
-            {creditBalance !== null && <small>{unlimitedAccess ? T("Acceso ilimitado habilitado para tu cuenta CEO.") : `Créditos unificados disponibles: ${creditBalance}`}</small>}
+            {creditBalance !== null && <small>{unlimitedAccess ? T("Acceso ilimitado habilitado para tu cuenta CEO.") : tr(`Usás ${creditBalance.used} de ${creditBalance.limit} enlaces cortos de tu plan.`, `You're using ${creditBalance.used} of ${creditBalance.limit} short links in your plan.`)}</small>}
           </form>
         )}
 

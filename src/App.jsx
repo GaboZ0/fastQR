@@ -647,7 +647,7 @@ function App() {
 
     supabase
       .from("profiles")
-      .select("id, email, full_name, plan, role, premium_until, is_suspended")
+      .select("id, email, full_name, plan, role, premium_until, pro_until, is_suspended")
       .eq("id", authUser.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -684,7 +684,7 @@ function App() {
     if (!authUser?.id) return;
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, email, full_name, plan, role, premium_until, is_suspended")
+      .select("id, email, full_name, plan, role, premium_until, pro_until, is_suspended")
       .eq("id", authUser.id)
       .maybeSingle();
     if (error) {
@@ -1055,7 +1055,7 @@ function App() {
 
       const { data, error: profileReadError } = await supabase
         .from("profiles")
-        .select("id, email, full_name, plan, role, premium_until, is_suspended")
+        .select("id, email, full_name, plan, role, premium_until, pro_until, is_suspended")
         .eq("id", authUser.id)
         .maybeSingle();
       if (profileReadError) throw profileReadError;
@@ -1413,6 +1413,7 @@ function App() {
 
   // Premium se determina por la fecha de vencimiento validada en el perfil.
   const isPremiumActive = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
+  const isProActive = Boolean(authProfile?.pro_until && new Date(authProfile.pro_until).getTime() > Date.now());
   // Todas las funciones del generador principal (estático) son gratuitas para todos.
   // Premium y los créditos aplican solo a QR dinámicos, enlaces cortos y otros servicios.
   const generatorUnlocked = true;
@@ -2696,7 +2697,7 @@ function App() {
           <span className="fq-campaign-eyebrow">fastqr · LANZAMIENTO</span>
           <div className="fq-campaign-discount">50% OFF</div>
           <h1 id="fq-campaign-title">{tr("¡Probá fastqr Premium con un beneficio especial!")}</h1>
-          <p>{tr("Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento durante 15 días en planes Premium y paquetes de créditos.")}</p>
+          <p>{tr("Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento en tu próxima compra de Premium, Pro o cupos extra (válido 15 días).")}</p>
           <ul>
             <li>{tr("Un beneficio individual vinculado a tu cuenta")}</li>
             <li>{tr("15 días desde el momento de la activación")}</li>
@@ -2871,7 +2872,7 @@ function App() {
                   onClick={() => navigateToPage("credits")}
                 >
                   <Wallet size={17} />
-                  <span>{tr("Mis créditos")}</span>
+                  <span>{tr("Mis compras")}</span>
                 </button>
 
                 {authUser && (
@@ -2923,7 +2924,7 @@ function App() {
           <section className="fq-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="fq-signout-title" aria-describedby="fq-signout-description">
             <div className="fq-confirm-icon"><LogOut size={23} /></div>
             <h2 id="fq-signout-title">{tr("¿Seguro que querés cerrar sesión?")}</h2>
-            <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de fastqr en este dispositivo. Tus códigos, enlaces y créditos permanecerán guardados.")}</p>
+            <p id="fq-signout-description">{tr("Vas a salir de tu cuenta de fastqr en este dispositivo. Tus códigos, enlaces y compras permanecerán guardados.")}</p>
             <div className="fq-confirm-actions">
               <button type="button" className="fq-confirm-cancel" onClick={() => setSignOutConfirmOpen(false)} disabled={authBusy}>{tr("No, permanecer")}</button>
               <button type="button" className="fq-confirm-accept" onClick={handleSignOut} disabled={authBusy}>
@@ -4077,9 +4078,9 @@ function App() {
           {activePage === "billing" && <BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} onRequireAuth={() => openAuthModal("login")} />}
 
           {activePage === "credits" && (
-            authUser ? <CreditsWalletPage language={language} user={authUser} notify={notify} /> : (
+            authUser ? <><DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} /><CreditsWalletPage language={language} user={authUser} notify={notify} /></> : (
               <section className="shortener-page">
-                <h1>{tr("Iniciá sesión para consultar tus créditos.")}</h1>
+                <h1>{tr("Iniciá sesión para consultar tus compras.")}</h1>
                 <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>{tr("Ingresar")}</button>
               </section>
             )
@@ -4089,7 +4090,7 @@ function App() {
 
           {activePage === "dynamic-qr" && (
             <>
-              {authUser && <DashboardCredits language={language} user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              {authUser && <DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} />}
               <DynamicQrPage
               language={language}
               notify={notify}
@@ -4125,7 +4126,7 @@ function App() {
 
           {activePage === "shortener" && (
             <>
-              {authUser && <DashboardCredits language={language} user={authUser} onOpenCredits={() => navigateToPage("credits")} onOpenBilling={() => navigateToPage("billing")} />}
+              {authUser && <DashboardCredits language={language} user={authUser} focus="links" onOpenBilling={() => navigateToPage("billing")} />}
               <ShortenerPage
               language={language}
               notify={notify}
@@ -4171,8 +4172,8 @@ function App() {
                     <section className="profile-panel">
                       <div className="profile-panel-heading"><div className="profile-panel-icon"><Heart size={20}/></div><div><h2>{tr("Mi plan")}</h2><p>{tr("Estado actual de tu cuenta.")}</p></div></div>
                       <div className={`profile-plan-card ${authProfile?.role === "ceo" || authProfile?.role === "admin" ? "plan-ceo" : isPremiumActive ? "plan-premium" : "plan-standard"}`}>
-                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isPremiumActive ? "fastqr PREMIUM" : tr("CUENTA GRATUITA")}</strong><span className="profile-plan-description">{isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : tr("Funciones esenciales de fastqr")}</span></div>
-                        <span className="profile-plan-pill">{isPremiumActive ? tr("Premium activo") : tr("Plan gratuito")}</span>
+                        <div><span className="profile-plan-caption">{tr("PLAN ACTUAL")}</span><strong>{authProfile?.role === "ceo" ? "CEO" : authProfile?.role === "admin" ? "ADMINISTRADOR" : isProActive ? "fastqr PRO" : isPremiumActive ? "fastqr PREMIUM" : tr("CUENTA GRATUITA")}</strong><span className="profile-plan-description">{isProActive ? tr(`Pro activo hasta el ${new Date(authProfile.pro_until).toLocaleDateString("es-AR")}`) : isPremiumActive && authProfile?.premium_until ? `Activo hasta el ${new Date(authProfile.premium_until).toLocaleDateString("es-AR")}` : isPremiumActive ? "Acceso Premium habilitado" : tr("Funciones esenciales de fastqr")}</span></div>
+                        <span className="profile-plan-pill">{isProActive ? tr("Pro activo") : isPremiumActive ? tr("Premium activo") : tr("Plan gratuito")}</span>
                       </div>
                       {isPremiumActive ? (
                         <div className="profile-subscription-management">
@@ -4334,7 +4335,7 @@ function App() {
               <h2>{tr("1. Sobre fastqr")}</h2><p>{tr("fastqr es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.")}</p>
               <h2>{tr("2. Uso permitido")}</h2><p>{tr("Te comprometés a utilizar fastqr de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.")}</p>
               <h2>{tr("3. Cuentas")}</h2><p>{tr("Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.")}</p>
-              <h2>{tr("4. Herramientas gratuitas y créditos")}</h2><p>{tr("La generación de QR estáticos y todas sus opciones de personalización son gratuitas. La creación de QR dinámicos y enlaces cortos utiliza créditos adquiridos en paquetes separados. Los créditos tienen una vigencia de un año desde su acreditación; los recursos creados continúan funcionando y sus destinos pueden modificarse gratuitamente. La eliminación de un recurso no reintegra el crédito utilizado. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de la compra de créditos y no otorgan funciones ni beneficios adicionales.")}</p>
+              <h2>{tr("4. Herramientas gratuitas, planes y cupos")}</h2><p>{tr("La generación de QR estáticos y todas sus opciones de personalización son gratuitas. Cada plan (Gratis, Premium y Pro) permite tener una cantidad máxima de QR dinámicos y enlaces cortos activos al mismo tiempo; al eliminar un recurso, su cupo se libera para crear otro. Los cupos extra comprados son permanentes y se suman al plan vigente. Si un plan vence, los recursos ya creados siguen funcionando y sus destinos pueden modificarse gratuitamente, pero no se pueden crear nuevos hasta quedar dentro del cupo disponible. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de las compras y no otorgan funciones ni beneficios adicionales.")}</p>
               <h2>{tr("5. Disponibilidad de funciones")}</h2><p>{tr("Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. fastqr comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.")}</p>
               <h2>{tr("6. Disponibilidad y cambios")}</h2><p>{tr("Buscamos mantener fastqr disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.")}</p>
               <h2>{tr("7. Propiedad intelectual")}</h2><p>{tr("La marca, el diseño y los componentes propios de fastqr pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.")}</p>

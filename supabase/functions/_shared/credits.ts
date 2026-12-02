@@ -53,6 +53,8 @@ export function errorResponse(req:Request,error:unknown):Response {
     INSUFFICIENT_SHORT_LINK_CREDITS:{status:402,message:"No tenés créditos disponibles."},
     INSUFFICIENT_UNIFIED_CREDITS:{status:402,message:"No tenés créditos disponibles. Esperá la próxima recarga o comprá un paquete de créditos."},
     DAILY_CREDIT_GRANT_FAILED:{status:500,message:"No se pudo actualizar tu recarga diaria."},
+    PLAN_LIMIT_REACHED_DYNAMIC_QR:{status:403,message:"Llegaste al máximo de QR dinámicos de tu plan. Borrá uno que no uses, pasate a un plan superior o sumá cupos extra."},
+    PLAN_LIMIT_REACHED_SHORT_LINK:{status:403,message:"Llegaste al máximo de enlaces cortos de tu plan. Borrá uno que no uses, pasate a un plan superior o sumá cupos extra."},
     INSUFFICIENT_DYNAMIC_QR_CREDITS:{status:402,message:"No tenés créditos disponibles para crear QR dinámicos."},
     INVALID_DESTINATION_URL:{status:400,message:"Ingresá una URL HTTP o HTTPS válida."},
     LOCAL_DESTINATIONS_NOT_ALLOWED:{status:400,message:"No se permiten direcciones locales."},

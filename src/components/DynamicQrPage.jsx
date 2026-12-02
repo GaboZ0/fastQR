@@ -5,6 +5,7 @@ import {tx,translateText} from "../i18n";
 import {BarChart3,CalendarDays,Copy,Download,ExternalLink,Globe2,LoaderCircle,Monitor,RefreshCw,Smartphone,Tablet,Bot,Trash2,WandSparkles,X} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
+import {fetchPlanUsage,functionErrorMessage,notifyUsageChanged} from "../lib/planUsage";
 const BASE="https://www.fastqr.com.ar";
 const number=(value)=>new Intl.NumberFormat("es-AR").format(Number(value||0));
 const dateTime=(value)=>new Date(value).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
@@ -64,10 +65,10 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
   if(!user){setItems([]);setBalance(null);setUnlimited(false);setLoading(false);return;}setLoading(true);
   const [{data,error:listError},{data:credits,error:creditError}]=await Promise.all([
    supabase.from("dynamic_qrs").select("id,slug,destination_url,title,click_count,is_active,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
-   supabase.functions.invoke("credits-get-balance",{body:{}})
+   fetchPlanUsage().then(data=>({data,error:null}),error=>({data:null,error}))
   ]);
   if(listError)setError(tr("No pudimos cargar tus QR dinámicos.","We couldn't load your dynamic QR codes."));else{setItems(data||[]);setError("");}
-  if(!creditError&&credits?.success){setBalance(Number(credits.totalBalance??credits.balance?.unified??0));setUnlimited(credits.unlimited===true);}setLoading(false);
+  if(!creditError&&credits){setBalance({used:Number(credits.dynamicUsed||0),limit:credits.dynamicLimit});setUnlimited(credits.unlimited===true);}setLoading(false);
  },[user]);
  useEffect(()=>{loadData();},[loadData]);
  const loadAnalytics=async(id,days=range)=>{
@@ -82,9 +83,9 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
   try{normalized=normalizeUrl(destination);}catch(err){setError(translateText(language,err.message));return;}
   setCreating(true);
   try{const {data,error:invokeError}=await supabase.functions.invoke("credits-create-dynamic-qr",{body:{destinationUrl:normalized,title:title.trim(),requestId:crypto.randomUUID()}});
-   if(invokeError)throw new Error(friendlyError(data?.error||invokeError,"No pudimos crear el QR dinámico."));if(!data?.success||!data.qr)throw new Error(friendlyError(data?.error,"No pudimos crear el QR dinámico."));
-   setDestination("");setTitle("");setNotice(tr("¡QR dinámico creado correctamente!","Dynamic QR code created successfully!"));notify?.(T("¡QR dinámico creado correctamente!"),"success");await loadData();
-  }catch(err){const message=translateText(language,friendlyError(err,"No pudimos crear el QR dinámico."));setError(message);notify?.(message,"error");}finally{setCreating(false);}
+   if(invokeError)throw new Error(await functionErrorMessage(invokeError,data,"No pudimos crear el QR dinámico."));if(!data?.success||!data.qr)throw new Error(friendlyError(data?.error,"No pudimos crear el QR dinámico."));
+   setDestination("");setTitle("");setNotice(tr("¡QR dinámico creado correctamente!","Dynamic QR code created successfully!"));notify?.(T("¡QR dinámico creado correctamente!"),"success");await loadData();notifyUsageChanged();
+  }catch(err){const message=translateText(language,err?.message||"No pudimos crear el QR dinámico.");setError(message);notify?.(message,"error");}finally{setCreating(false);}
  };
  const updateDestination=async(item)=>{
   let normalized;try{normalized=normalizeUrl(editingDestination);}catch(err){setError(translateText(language,err.message));return;}
@@ -95,17 +96,17 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
   }catch(err){const message=translateText(language,friendlyError(err,"No pudimos actualizar el destino."));setError(message);notify?.(message,"error");}finally{setBusyId("");}
  };
  const deleteQr=async(item)=>{
-  if(!window.confirm(T("¿Eliminar este QR dinámico? Dejará de redirigir y el crédito utilizado no se reintegra.")))return;
+  if(!window.confirm(T("¿Eliminar este QR dinámico? Dejará de redirigir y se liberará su cupo.")))return;
   setBusyId(item.id);setError("");const {error:deleteError}=await supabase.from("dynamic_qrs").delete().eq("id",item.id).eq("user_id",user.id);
   if(deleteError){const message=translateText(language,friendlyError(deleteError,"No pudimos eliminar el QR dinámico."));setError(message);notify?.(message,"error");}
-  else{setItems(cur=>cur.filter(x=>x.id!==item.id));if(analyticsId===item.id){setAnalyticsId("");setAnalytics(null);}notify?.(T("QR dinámico eliminado. El crédito no se reintegra."),"success");}setBusyId("");
+  else{setItems(cur=>cur.filter(x=>x.id!==item.id));if(analyticsId===item.id){setAnalyticsId("");setAnalytics(null);}notify?.(T("QR dinámico eliminado. Se liberó un cupo."),"success");setBalance(b=>b?{...b,used:Math.max(0,b.used-1)}:b);notifyUsageChanged();}setBusyId("");
  };
  const copyUrl=async(slug)=>{try{await navigator.clipboard.writeText(`${BASE}/d/${slug}`);setNotice(tr("Enlace del QR copiado.","QR link copied."));}catch{const message="No se pudo copiar el enlace. Seleccionalo manualmente.";setError(message);notify?.(message,"warning");}};
  return <main className="shortener-page">
   <section className="shortener-intro"><span className="eyebrow">{tr("HERRAMIENTA fastqr","fastqr TOOL")}</span><h1>{tr("QR dinámicos.","Dynamic QR codes.")}</h1><p>{tr("Creá un QR cuyo destino podés cambiar cuando quieras, sin modificar el código que ya compartiste o imprimiste.","Create a QR code whose destination you can change at any time, without modifying the code you've already shared or printed.")}</p></section>
-  <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><BarChart3 size={22}/></span><div><h2>{tr("Crear QR dinámico","Create dynamic QR code")}</h2><p>{tr("Cada QR dinámico consume 60 créditos. El destino se puede modificar gratis.","Each dynamic QR code uses 60 credits. You can change its destination for free.")}</p></div></div>
+  <section className="shortener-panel"><div className="shortener-panel-heading"><span className="shortener-icon"><BarChart3 size={22}/></span><div><h2>{tr("Crear QR dinámico","Create dynamic QR code")}</h2><p>{tr("Cada QR dinámico usa un cupo de tu plan. Cambiar el destino es gratis y si lo borrás, el cupo se libera.","Each dynamic QR code uses one slot of your plan. Changing its destination is free, and deleting it frees the slot.")}</p></div></div>
    {!user?<div className="shortener-login"><p>{tr("Iniciá sesión para crear y administrar tus QR dinámicos.","Sign in to create and manage your dynamic QR codes.")}</p><button type="button" className="shortener-primary" onClick={onRequireAuth}>{tr("Ingresar o registrarme","Sign in or create an account")}</button></div>:
-   <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">{tr("Nombre (opcional)","Name (optional)")}</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder={tr("Ej. Menú del local","e.g. Store menu")}/><label htmlFor="dynamic-qr-destination">{tr("URL de destino","Destination URL")}</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":T("Crear QR")}</button></div><small>{balance===null?T("Consultando créditos disponibles..."):(unlimited?T("Acceso ilimitado habilitado para tu cuenta CEO."):`Créditos unificados disponibles: ${balance}`)}</small></form>}
+   <form className="shortener-form" onSubmit={createQr}><label htmlFor="dynamic-qr-title">{tr("Nombre (opcional)","Name (optional)")}</label><input id="dynamic-qr-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} placeholder={tr("Ej. Menú del local","e.g. Store menu")}/><label htmlFor="dynamic-qr-destination">{tr("URL de destino","Destination URL")}</label><div className="shortener-input-row"><input id="dynamic-qr-destination" inputMode="url" value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2048} placeholder="https://ejemplo.com" required/><button type="submit" className="shortener-primary" disabled={creating}>{creating?<LoaderCircle className="loading-spinner" size={17}/>:<WandSparkles size={17}/>} {creating?"Creando...":T("Crear QR")}</button></div><small>{balance===null?tr("Consultando tu plan...","Checking your plan..."):(unlimited?T("Acceso ilimitado habilitado para tu cuenta CEO."):tr(`Usás ${balance.used} de ${balance.limit} QR dinámicos de tu plan.`,`You're using ${balance.used} of ${balance.limit} dynamic QR codes in your plan.`))}</small></form>}
    {error&&<p className="shortener-feedback error" role="alert">{error}</p>}{notice&&<p className="shortener-feedback success" role="status">{notice}</p>}
   </section>
   <section className="shortener-list-section"><div className="shortener-list-heading"><div><h2>{tr("Mis QR dinámicos","My dynamic QR codes")}</h2><p>{user?`${items.length} QR dinámico${items.length===1?"":"s"} `:T("Tus QR aparecerán acá cuando inicies sesión.")}</p></div>{user&&<button type="button" className="shortener-refresh" onClick={loadData}><RefreshCw size={14}/> Actualizar</button>}</div>
@@ -118,6 +119,6 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
     </>}
     {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading} onClose={()=>setAnalyticsId("")} language={language}/>}</div>
    </article>;return analyticsId===item.id?createPortal(card,document.body,item.id):card;})}</div>}
-  </section><p className="shortener-disclaimer">{tr("Los QR dinámicos continúan funcionando aunque se agoten o venzan tus créditos. El crédito se consume únicamente al crearlos.","Dynamic QR codes keep working even if your credits run out or expire. Credits are only used when you create them.")}</p>
+  </section><p className="shortener-disclaimer">{tr("Tus QR dinámicos siguen funcionando aunque tu plan venza. El cupo se usa al crearlos y se libera al borrarlos.","Your dynamic QR codes keep working even if your plan expires. A slot is used when you create one and freed when you delete it.")}</p>
  </main>;
 }
