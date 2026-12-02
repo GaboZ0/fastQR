@@ -15,25 +15,8 @@ const SLOT_PACKS = [
   { code: "slots_links_50", amount: 50, kind: "links", price: 1.99 }
 ];
 
-function FeatureList({ items, language }) {
-  return <ul className="fq-billing-features">{items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{language === "en" ? ({
-    "500 créditos diarios para crear QR dinámicos y enlaces cortos": "500 daily credits for creating dynamic QR codes and short links",
-    "Hasta 5.000 créditos diarios acumulados": "Up to 5,000 accumulated daily credits",
-    "Personalización avanzada y opciones Premium": "Advanced customization and Premium options",
-    "QR dinámicos editables y enlaces cortos": "Editable dynamic QR codes and short links",
-    "Créditos comprados separados y sin vencimiento": "Separate purchased credits that never expire",
-    "Administración de tus creaciones desde tu cuenta": "Manage your creations from your account",
-    "500 créditos diarios": "500 daily credits",
-    "Hasta 5.000 acumulados": "Up to 5,000 accumulated",
-    "Renovación automática": "Automatic renewal",
-    "Cancelación de renovación disponible": "Renewal can be canceled",
-    "Todas las ventajas Premium": "All Premium benefits",
-    "6 meses de acceso": "6 months of access",
-    "Pago único anticipado": "One-time upfront payment",
-    "Sin cargos recurrentes": "No recurring charges",
-    "12 meses de acceso": "12 months of access",
-    "Sin renovación automática": "No automatic renewal"
-  }[item] || item) : item}</span></li>)}</ul>;
+function FeatureList({ items }) {
+  return <ul className="fq-billing-features">{items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{item}</span></li>)}</ul>;
 }
 
 export default function BillingPage({language = "es",  user, notify, onBack, onRequireAuth }) {
@@ -240,7 +223,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
             <span className="fq-plan-period">{tr("PARA EMPEZAR", "TO GET STARTED")}</span><h3>{tr("Gratis", "Free")}</h3>
             <div className="fq-plan-price"><strong>USD 0</strong><span>{tr("/ siempre", "/ forever")}</span></div>
             <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.free.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.free.links}</b> {tr("enlaces cortos activos", "active short links")}</li></ul>
-            <FeatureList items={[tr("Generador de QR completo y gratis", "Full free QR generator"), tr("Plantillas, logos, colores y formas", "Templates, logos, colors and shapes"), tr("Descargas PNG, SVG, PDF y WEBP", "PNG, SVG, PDF and WEBP downloads")]} language={language} />
+            <FeatureList items={[tr("Generador de QR completo y gratis", "Full free QR generator"), tr("Plantillas, logos, colores y formas", "Templates, logos, colors and shapes"), tr("Descargas PNG, SVG, PDF y WEBP", "PNG, SVG, PDF and WEBP downloads")]} />
             {!user && <button type="button" className="fq-plan-button fq-plan-button-secondary" onClick={() => onRequireAuth?.()}>{tr("Crear cuenta gratis", "Create a free account")}</button>}
           </article>
 
@@ -249,7 +232,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
             <span className="fq-plan-period">{tr("PARA EMPRENDEDORES", "FOR SMALL BUSINESSES")}</span><h3>fastqr Pro</h3>
             <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(3.99)}</del>}<strong>{formatUsd(discountedPrice(3.99))}</strong><span>{tr("/ mes", "/ month")}</span></div>
             <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.premium.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.premium.links}</b> {tr("enlaces cortos activos", "active short links")}</li><li className="fq-tier-unit">{tr("≈ USD 0,16 por QR al mes", "≈ USD 0.16 per QR per month")}</li></ul>
-            <FeatureList items={[tr("Estadísticas de escaneos", "Scan statistics"), tr("Cambiá el destino cuando quieras", "Change destinations anytime"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} language={language} />
+            <FeatureList items={[tr("Estadísticas de escaneos", "Scan statistics"), tr("Cambiá el destino cuando quieras", "Change destinations anytime"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} />
             <div className="fq-tier-options">
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={subscribe}><span><b>{tr("Mensual", "Monthly")}</b><small>{promotion?.active ? tr("Primer mes con descuento, después USD 3,99", "First month discounted, then USD 3.99") : tr("Renovación automática, cancelás cuando quieras", "Auto-renews, cancel anytime")}</small></span><strong>{formatUsd(discountedPrice(3.99))}</strong></button>
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("premium_6m")}><span><b>{tr("6 meses", "6 months")}</b><small>{tr("Pago único · ahorrás 16%", "One-time payment · save 16%")}</small></span><strong>{formatUsd(discountedPrice(19.99))}</strong></button>
@@ -262,7 +245,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
             <span className="fq-plan-period">{tr("SIN LÍMITES PARA CRECER", "ROOM TO GROW")}</span><h3>fastqr Premium</h3>
             <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(9.99)}</del>}<strong>{formatUsd(discountedPrice(9.99))}</strong><span>{tr("/ mes", "/ month")}</span></div>
             <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.pro.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.pro.links}</b> {tr("enlaces cortos activos", "active short links")}</li><li className="fq-tier-unit">{tr("≈ USD 0,10 por QR al mes", "≈ USD 0.10 per QR per month")}</li></ul>
-            <FeatureList items={[tr("Todo lo de fastqr Pro", "Everything in fastqr Pro"), tr("Ideal para varios locales o clientes", "Great for multiple stores or clients"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} language={language} />
+            <FeatureList items={[tr("Todo lo de fastqr Pro", "Everything in fastqr Pro"), tr("Ideal para varios locales o clientes", "Great for multiple stores or clients"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} />
             <div className="fq-tier-options">
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("pro_1m")}><span><b>{tr("1 mes", "1 month")}</b><small>{tr("Pago único, sin renovación", "One-time payment, no renewal")}</small></span><strong>{formatUsd(discountedPrice(9.99))}</strong></button>
               <button type="button" className="fq-tier-option" disabled={!!busy} onClick={() => buyPremium("pro_6m")}><span><b>{tr("6 meses", "6 months")}</b><small>{tr("Pago único · ahorrás 17%", "One-time payment · save 17%")}</small></span><strong>{formatUsd(discountedPrice(49.99))}</strong></button>

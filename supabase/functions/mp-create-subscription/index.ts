@@ -148,7 +148,7 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", "X-Idempotency-Key": row.id },
       body: JSON.stringify({
-        reason: coupon ? "FastQR Premium mensual · primer mes promocional" : "FastQR Premium mensual",
+        reason: coupon ? "fastqr Pro mensual · primer mes promocional" : "fastqr Pro mensual",
         external_reference: row.id,
         payer_email: payerEmail,
         back_url: `${origin}/pagos/mercadopago/suscripcion/resultado`,

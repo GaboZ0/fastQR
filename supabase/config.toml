@@ -440,11 +440,6 @@ entrypoint = "./functions/admin-users/index.ts"
 # static_files = [ "./functions/admin-users/*.html" ]
 
 
-[functions.credits-get-balance]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/credits-get-balance/index.ts"
-
 [functions.credits-create-short-link]
 enabled = true
 verify_jwt = true
@@ -459,11 +454,6 @@ entrypoint = "./functions/credits-create-dynamic-qr/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/credits-update-resource/index.ts"
-
-[functions.credits-get-quote]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/credits-get-quote/index.ts"
 
 [functions.credits-request-refund]
 enabled = true
