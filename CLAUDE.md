@@ -22,7 +22,10 @@ npm run test:e2e                           # Playwright (Chromium); levanta Vite
 npx playwright test e2e/billing.spec.js    # un solo spec E2E
 npm run lint:tests                         # lint de tests y configuración (lo que exige el CI)
 npx supabase functions deploy NOMBRE --project-ref iilapyilhqqlckwswrii
+npm run seo:generar                        # regenera las landings nuevas de public/ y public/sitemap.xml
 ```
+
+**SEO.** Las landings `crear-qr-*` / `en/create-*-qr` nuevas (YouTube, Facebook, TikTok, LinkedIn, Google Maps, menú) salen de `scripts/seo/paginas.mjs` + `plantilla.mjs`; no se editan a mano. Las seis originales (WhatsApp, enlace, Wi-Fi, Instagram, PDF, contacto) siguen siendo HTML escrito a mano. `public/sitemap.xml` se genera leyendo el `canonical` y los `hreflang` de cada `index.html` de `public/`, con `lastmod` tomado de git: después de sumar o cambiar una landing corré `npm run seo:generar` y commiteá el resultado (un test falla si quedan desfasados). El CTA de cada landing usa `?tipo=`, que `App.jsx` solo acepta para `url`, `whatsapp`, `wifi`, `instagram`, `pdf` y `vcard`.
 
 **Tests.** Los unitarios viven junto al módulo (`*.test.js[x]`) y los E2E en `e2e/`. Ni unos ni otros tocan servicios reales: Vitest mockea `src/lib/supabase`, y los E2E usan `e2e/fixtures.js`, que bloquea automáticamente todo pedido fuera de localhost (Supabase, PayPal, Mercado Pago). Para ejercitar un flujo de pago, mockeá `supabase.functions.invoke` en vez de llamar a las funciones. `PLAN_LIMITS` y los precios de los cupos extra están fijados en tests a propósito: si cambian, hay que actualizar también la base de datos o las edge functions.
 

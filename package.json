@@ -10,6 +10,7 @@
     "lint:tests": "eslint e2e src/test \"src/**/*.test.{js,jsx}\" playwright.config.js vite.config.js",
     "preview": "vite preview",
     "test": "vitest run",
+    "seo:generar": "node scripts/generar-seo.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test"
