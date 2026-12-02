@@ -24,6 +24,10 @@ export default defineConfig({
         'src/i18n.js',
         'src/utils/friendlyError.js',
         'src/components/BillingPage.jsx',
+        // Páginas extraídas de App.jsx en la Fase 3.
+        'src/components/HistoryPage.jsx',
+        'src/components/AdminPage.jsx',
+        'src/components/LegalPages.jsx',
       ],
       thresholds: { lines: 80, statements: 80, functions: 80 },
     },

@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Analytics } from "@vercel/analytics/react";
 import QRCodeStyling from "qr-code-styling";
 import { supabase } from "./lib/supabase";
-import ShortenerPage from "./components/ShortenerPage";
-import DynamicQrPage from "./components/DynamicQrPage";
-import CreditsAdminPage from "./components/CreditsAdminPage";
-import DonationPage from "./components/DonationPage";
-import CreditsWalletPage from "./components/CreditsWalletPage";
-import BillingPage from "./components/BillingPage";
+import PageLoading from "./components/PageLoading";
+// Páginas pesadas: se descargan recién cuando la persona entra a ellas.
+const ShortenerPage = lazy(() => import("./components/ShortenerPage"));
+const DynamicQrPage = lazy(() => import("./components/DynamicQrPage"));
+const CreditsAdminPage = lazy(() => import("./components/CreditsAdminPage"));
+const DonationPage = lazy(() => import("./components/DonationPage"));
+const CreditsWalletPage = lazy(() => import("./components/CreditsWalletPage"));
+const BillingPage = lazy(() => import("./components/BillingPage"));
+const HistoryPage = lazy(() => import("./components/HistoryPage"));
+const AdminPage = lazy(() => import("./components/AdminPage"));
+const PrivacyPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.TermsPage })));
+const ContactPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.ContactPage })));
 import DashboardCredits from "./components/DashboardCredits";
 import QrPresetGallery from "./components/QrPresetGallery";
 import friendlyError from "./utils/friendlyError";
@@ -37,7 +44,6 @@ import {
 
   Zap,
 
-  LoaderCircle,
 
   Sun,
 
@@ -56,15 +62,10 @@ import {
   Lock,
   LogOut,
   History,
-  Trash2,
-  RotateCcw,
   ShieldCheck,
   Users,
-  Search,
   RefreshCw,
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   CheckCircle2,
@@ -3842,243 +3843,12 @@ function App() {
       ) : (
         <main className="legal-main">
           <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>{tr("← Volver al generador")}</button>
-          {activePage === "admin" && (
-            ["ceo", "admin"].includes(authProfile?.role) ? (
-              <section className="admin-page">
-                <div className="admin-page-heading">
-                  <div>
-                    <span className="eyebrow">{tr("fastqr · CONTROL INTERNO")}</span>
-                    <h1>{tr("Panel administrativo")}</h1>
-                    <p>{tr("Administrá y consultá la actividad de las cuentas registradas.")}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-refresh-button"
-                    onClick={loadAdminPanel}
-                    disabled={adminLoading}
-                  >
-                    <RefreshCw size={16} className={adminLoading ? "admin-spinning" : ""} />
-                    Actualizar
-                  </button>
-                </div>
+          {activePage === "admin" && <Suspense fallback={<PageLoading language={language} />}><AdminPage language={language} adjustPremiumDays={adjustPremiumDays} adminActionBusy={adminActionBusy} adminError={adminError} adminLoading={adminLoading} adminNotice={adminNotice} adminOffset={adminOffset} adminSearch={adminSearch} adminStats={adminStats} adminTotal={adminTotal} adminUsers={adminUsers} auditError={auditError} auditLoading={auditLoading} auditLogs={auditLogs} auditOffset={auditOffset} auditTotal={auditTotal} authProfile={authProfile} changeUserRole={changeUserRole} loadAdminPanel={loadAdminPanel} loadAuditLogs={loadAuditLogs} navigateToPage={navigateToPage} setAdminOffset={setAdminOffset} setAdminSearch={setAdminSearch} setAuditOffset={setAuditOffset} setUserSuspension={setUserSuspension} /></Suspense>}
 
-                {adminError && <p className="admin-feedback error" role="alert">{adminError}</p>}
-                {adminNotice && <p className="admin-feedback success" role="status">{adminNotice}</p>}
-
-                {authProfile.role === "ceo" && adminStats && (
-                  <div className="admin-stats-grid">
-                    <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><Users size={19} /></span>
-                      <span className="admin-stat-label">{tr("Usuarios registrados")}</span>
-                      <strong>{adminStats.totalUsers}</strong>
-                    </article>
-                    <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><Heart size={19} /></span>
-                      <span className="admin-stat-label">{tr("Cuentas con plan legado")}</span>
-                      <strong>{adminStats.premiumUsers}</strong>
-                    </article>
-                    <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><User size={19} /></span>
-                      <span className="admin-stat-label">{tr("Cuentas Estándar")}</span>
-                      <strong>{adminStats.standardUsers}</strong>
-                    </article>
-                    <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><ShieldCheck size={19} /></span>
-                      <span className="admin-stat-label">{tr("CEO y administradores")}</span>
-                      <strong>{adminStats.totalAdmins}</strong>
-                    </article>
-                    <article className="admin-stat-card">
-                      <span className="admin-stat-icon"><QrCode size={19} /></span>
-                      <span className="admin-stat-label">{tr("QR guardados")}</span>
-                      <strong>{adminStats.totalQrs}</strong>
-                    </article>
-                  </div>
-                )}
-
-                <section className="admin-users-section">
-                  <div className="admin-users-heading">
-                    <div>
-                      <h2><Users size={19} /> {tr("Usuarios")}</h2>
-                      <p>{adminTotal} cuentas registradas</p>
-                    </div>
-                    <label className="admin-search">
-                      <Search size={16} />
-                      <input
-                        type="search"
-                        value={adminSearch}
-                        onChange={(event) => setAdminSearch(event.target.value)}
-                        placeholder="Buscar por nombre o correo"
-                        aria-label="Buscar usuarios por nombre o correo"
-                      />
-                    </label>
-                  </div>
-
-                  {adminLoading ? (
-                    <div className="admin-empty"><LoaderCircle className="loading-spinner" size={27} /> {tr("Cargando información...")}</div>
-                  ) : adminUsers.length === 0 ? (
-                    <div className="admin-empty">{tr("No se encontraron usuarios.")}</div>
-                  ) : (
-                    <div className="admin-table-wrap">
-                      <table className="admin-table">
-                        <thead>
-                          <tr>
-                            <th>{tr("Usuario")}</th>
-                            <th>{tr("Rol")}</th>
-                            <th>{tr("Estado")}</th>
-                            <th>{tr("Plan")}</th>
-                            <th>{tr("Fecha de registro")}</th>
-                            {authProfile.role === "ceo" && <th>{tr("Acciones")}</th>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {adminUsers
-                            .filter((user) => {
-                              const query = adminSearch.trim().toLowerCase();
-                              return !query ||
-                                (user.full_name || "").toLowerCase().includes(query) ||
-                                (user.email || "").toLowerCase().includes(query);
-                            })
-                            .map((user) => (
-                              <tr key={user.id}>
-                                <td>
-                                  <strong>{user.full_name || "Sin nombre"}</strong>
-                                  <span>{user.email || "Sin correo"}</span>
-                                </td>
-                                <td><span className={`admin-role-badge role-${user.role}`}>{user.role === "ceo" ? "CEO" : user.role === "admin" ? "ADMIN" : "USER"}</span></td>
-                                <td><span className={`admin-account-status ${user.is_suspended ? "suspended" : "active"}`}>{user.is_suspended ? "Suspendida" : "Activa"}</span></td>
-                                <td>
-                                  <span className={`admin-plan-badge plan-${user.plan}`}>{user.plan === "premium" ? "Premium" : "Gratuita"}</span>
-                                  {user.plan === "premium" && user.premium_until && <span className="admin-user-premium-expiry">Hasta {new Date(user.premium_until).toLocaleDateString("es-AR")}</span>}
-                                </td>
-                                <td>{user.created_at ? new Date(user.created_at).toLocaleDateString("es-AR") : "—"}</td>
-                                {authProfile.role === "ceo" && (
-                                  <td>
-                                    {user.role === "ceo" ? (
-                                      <span className="admin-protected-label"><ShieldCheck size={14} /> {tr("Protegido")}</span>
-                                    ) : (
-                                      <div className="admin-user-actions">
-                                        <button
-                                          type="button"
-                                          className={`admin-role-action ${user.role === "admin" ? "remove" : "promote"}`}
-                                          onClick={() => changeUserRole(user)}
-                                          disabled={adminActionBusy === user.id || Boolean(adminActionBusy) || adminLoading}
-                                        >
-                                          {adminActionBusy === user.id ? "Guardando..." : user.role === "admin" ? "Quitar ADMIN" : "Promover a ADMIN"}
-                                        </button>
-                                        <button
-                                          type="button"
-                                          className="admin-role-action promote"
-                                          onClick={() => adjustPremiumDays(user, "grant_premium_days")}
-                                          disabled={Boolean(adminActionBusy) || adminLoading}
-                                        >
-                                          {adminActionBusy === user.id ? "Guardando..." : "+ Días Premium"}
-                                        </button>
-                                        {user.plan === "premium" && user.premium_until && new Date(user.premium_until).getTime() > Date.now() && (
-                                          <button
-                                            type="button"
-                                            className="admin-role-action remove"
-                                            onClick={() => adjustPremiumDays(user, "remove_premium_days")}
-                                            disabled={Boolean(adminActionBusy) || adminLoading}
-                                          >
-                                            − Días Premium
-                                          </button>
-                                        )}
-                                        <button
-                                          type="button"
-                                          className={`admin-suspension-action ${user.is_suspended ? "reactivate" : "suspend"}`}
-                                          onClick={() => setUserSuspension(user)}
-                                          disabled={adminActionBusy === user.id || Boolean(adminActionBusy) || adminLoading}
-                                        >
-                                          {adminActionBusy === user.id ? "Guardando..." : user.is_suspended ? "Reactivar" : "Suspender"}
-                                        </button>
-                                      </div>
-                                    )}
-                                  </td>
-                                )}
-                              </tr>
-                            ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                  <div className="admin-pagination">
-                    <span>Mostrando {adminUsers.length ? adminOffset + 1 : 0}–{Math.min(adminOffset + adminUsers.length, adminTotal)} de {adminTotal}</span>
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => setAdminOffset((offset) => Math.max(0, offset - 50))}
-                        disabled={adminOffset === 0 || adminLoading}
-                        aria-label="Página anterior"
-                      ><ChevronLeft size={17} /> {tr("Anterior")}</button>
-                      <button
-                        type="button"
-                        onClick={() => setAdminOffset((offset) => offset + 50)}
-                        disabled={adminOffset + 50 >= adminTotal || adminLoading}
-                        aria-label="Página siguiente"
-                      >{tr("Siguiente")} <ChevronRight size={17} /></button>
-                    </div>
-                  </div>
-                </section>
-
-                {authProfile.role === "ceo" && (
-                  <section className="admin-audit-section">
-                    <div className="admin-audit-heading">
-                      <div>
-                        <h2><ClipboardList size={19} /> {tr("Registro de auditoría")}</h2>
-                        <p>Historial de acciones administrativas · {auditTotal} registros</p>
-                      </div>
-                      <button type="button" className="admin-refresh-button" onClick={loadAuditLogs} disabled={auditLoading}>
-                        <RefreshCw size={15} className={auditLoading ? "admin-spinning" : ""} /> {tr("Actualizar historial")}
-                      </button>
-                    </div>
-                    {auditError && <p className="admin-feedback error" role="alert">{auditError}</p>}
-                    {auditLoading ? (
-                      <div className="admin-empty"><LoaderCircle className="loading-spinner" size={24} /> {tr("Cargando auditoría...")}</div>
-                    ) : auditLogs.length === 0 ? (
-                      <div className="admin-empty">{tr("Todavía no hay acciones registradas.")}</div>
-                    ) : (
-                      <div className="admin-table-wrap">
-                        <table className="admin-table admin-audit-table">
-                          <thead><tr><th>{tr("Acción")}</th><th>{tr("Administrador")}</th><th>{tr("Usuario afectado")}</th><th>{tr("Detalles")}</th><th>{tr("Fecha y hora")}</th></tr></thead>
-                          <tbody>
-                            {auditLogs.map((log) => (
-                              <tr key={log.id}>
-                                <td><span className="admin-audit-action">{log.action === "promote_to_admin" ? "Promoción a ADMIN" : log.action === "remove_admin" ? "Retiro de ADMIN" : log.action}</span></td>
-                                <td><strong>{log.actor?.full_name || "Sin nombre"}</strong><span>{log.actor?.email || log.actor_user_id || "—"}</span></td>
-                                <td><strong>{log.target?.full_name || "Sin nombre"}</strong><span>{log.target?.email || log.target_user_id || "—"}</span></td>
-                                <td>{log.details?.previous_role && log.details?.new_role ? `${String(log.details.previous_role).toUpperCase()} → ${String(log.details.new_role).toUpperCase()}` : "—"}</td>
-                                <td>{log.created_at ? new Date(log.created_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "—"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    <div className="admin-pagination">
-                      <span>Mostrando {auditLogs.length ? auditOffset + 1 : 0}–{Math.min(auditOffset + auditLogs.length, auditTotal)} de {auditTotal}</span>
-                      <div>
-                        <button type="button" onClick={() => setAuditOffset((offset) => Math.max(0, offset - 25))} disabled={auditOffset === 0 || auditLoading}><ChevronLeft size={17} /> {tr("Anterior")}</button>
-                        <button type="button" onClick={() => setAuditOffset((offset) => offset + 25)} disabled={auditOffset + 25 >= auditTotal || auditLoading}>{tr("Siguiente")} <ChevronRight size={17} /></button>
-                      </div>
-                    </div>
-                  </section>
-                )}
-              </section>
-            ) : (
-              <section className="admin-denied">
-                <ShieldCheck size={35} />
-                <h1>{tr("Acceso restringido")}</h1>
-                <p>{tr("Esta sección está disponible únicamente para el equipo administrativo de fastqr.")}</p>
-                <button type="button" className="generate-button" onClick={() => navigateToPage("home")}>{tr("Volver al generador")}</button>
-              </section>
-            )
-          )}
-
-          {activePage === "billing" && <BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} onRequireAuth={() => openAuthModal("login")} />}
+          {activePage === "billing" && <Suspense fallback={<PageLoading language={language} />}><BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} onRequireAuth={() => openAuthModal("login")} /></Suspense>}
 
           {activePage === "credits" && (
-            authUser ? <><DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} /><CreditsWalletPage language={language} user={authUser} notify={notify} /></> : (
+            authUser ? <><DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} /><Suspense fallback={<PageLoading language={language} />}><CreditsWalletPage language={language} user={authUser} notify={notify} /></Suspense></> : (
               <section className="shortener-page">
                 <h1>{tr("Iniciá sesión para consultar tus compras.")}</h1>
                 <button type="button" className="shortener-primary" onClick={() => openAuthModal("login")}>{tr("Ingresar")}</button>
@@ -4086,11 +3856,12 @@ function App() {
             )
           )}
 
-          {activePage === "donate" && <DonationPage language={language} />}
+          {activePage === "donate" && <Suspense fallback={<PageLoading language={language} />}><DonationPage language={language} /></Suspense>}
 
           {activePage === "dynamic-qr" && (
             <>
               {authUser && <DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} />}
+              <Suspense fallback={<PageLoading language={language} />}>
               <DynamicQrPage
               language={language}
               notify={notify}
@@ -4104,16 +3875,19 @@ function App() {
                 navigateToPage("home");
               }}
               />
+              </Suspense>
             </>
           )}
 
           {activePage === "credits-admin" && (
             ["ceo", "admin"].includes(authProfile?.role) ? (
-              <CreditsAdminPage
-                language={language}
-                user={authUser}
-                notify={notify}
-              />
+              <Suspense fallback={<PageLoading language={language} />}>
+                <CreditsAdminPage
+                  language={language}
+                  user={authUser}
+                  notify={notify}
+                />
+              </Suspense>
             ) : (
               <section className="admin-access-denied">
                 <ShieldCheck size={38} />
@@ -4127,6 +3901,7 @@ function App() {
           {activePage === "shortener" && (
             <>
               {authUser && <DashboardCredits language={language} user={authUser} focus="links" onOpenBilling={() => navigateToPage("billing")} />}
+              <Suspense fallback={<PageLoading language={language} />}>
               <ShortenerPage
               language={language}
               notify={notify}
@@ -4140,6 +3915,7 @@ function App() {
                 navigateToPage("home");
               }}
               />
+              </Suspense>
             </>
           )}
 
@@ -4249,117 +4025,10 @@ function App() {
             )
           )}
 
-          {activePage === "history" && (
-            <section className="qr-history-page">
-              <div className="qr-history-heading">
-                <div>
-                  <span className="eyebrow">{tr("TU COLECCIÓN")}</span>
-                  <h1>{tr("Mis códigos QR")}</h1>
-                  <p>{tr("Consultá y recuperá tus últimos 10 códigos generados.")}</p>
-                </div>
-                {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> {tr("Vaciar historial")}</button>}
-              </div>
-              <div className="history-account-note">{authUser ? tr("Historial sincronizado con tu cuenta.") : tr("Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos.")}</div>
-              {historyItems.length > 0 && (
-                <div className="history-tools">
-                  <label className="history-search">
-                    <Search size={17} aria-hidden="true" />
-                    <input
-                      type="search"
-                      value={historySearch}
-                      onChange={(event) => setHistorySearch(event.target.value)}
-                      placeholder={tr("Buscar por nombre o contenido...")}
-                      aria-label={tr("Buscar códigos QR")}
-                    />
-                  </label>
-                  <div className="history-filter-group" role="group" aria-label={tr("Filtrar códigos QR")}>
-                    <button type="button" className={historyFilter === "all" ? "active" : ""} onClick={() => setHistoryFilter("all")}>{tr("Todos")}</button>
-                    <button type="button" className={historyFilter === "url" ? "active" : ""} onClick={() => setHistoryFilter("url")}>{tr("Enlaces")}</button>
-                    <button type="button" className={historyFilter === "whatsapp" ? "active" : ""} onClick={() => setHistoryFilter("whatsapp")}>{tr("WhatsApp")}</button>
-                  </div>
-                </div>
-              )}
-              {historyError && <p className="history-feedback error">{historyError}</p>}
-              {historyBusy ? <div className="history-empty"><LoaderCircle className="loading-spinner" size={28} /> {tr("Cargando tu historial...")}</div> : historyItems.length === 0 ? (
-                <div className="history-empty"><QrCode size={48} /><h2>{tr("Todavía no tenés códigos guardados")}</h2><p>{tr("Generá tu primer QR y aparecerá automáticamente acá.")}</p><button type="button" className="generate-button history-create-button" onClick={() => navigateToPage("home")}>{tr("Crear mi primer QR")}</button></div>
-              ) : (
-                <>
-                  <div className="history-results-note">{filteredHistoryItems.length} resultado(s)</div>
-                  {filteredHistoryItems.length === 0 ? (
-                    <div className="history-empty"><Search size={30} /><p>{tr("No encontramos códigos con esos filtros.")}</p></div>
-                  ) : (
-                    <div className="history-grid">
-                      {filteredHistoryItems.map((item) => (
-                        <article className="history-card" key={item.id}>
-                          <div className="history-card-icon"><QrCode size={34} /></div>
-                          <div className="history-card-content">
-                            <h2>{item.name || (item.qr_type === "whatsapp" ? tr("Código de WhatsApp") : tr("Página web"))}</h2>
-                            <p title={item.content}>{item.content}</p>
-                            <div className="history-card-meta"><span>{item.qr_type === "whatsapp" ? "WhatsApp" : "Enlace"}</span><time>{new Date(item.created_at).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</time></div>
-                            <div className="history-card-actions">
-                              <button type="button" onClick={() => restoreHistoryItem(item)}><RotateCcw size={15} /> {tr("Recuperar diseño")}</button>
-                              <button type="button" className="history-delete-button" onClick={() => deleteHistoryItem(item.id)} aria-label={`Eliminar ${item.name || tr("código QR")}`}><Trash2 size={15} /> {tr("Eliminar")}</button>
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
-          )}
-          {activePage === "privacy" && (
-            <article className="legal-document">
-              <span className="eyebrow">{tr("INFORMACIÓN LEGAL")}</span><h1>{tr("Política de privacidad")}</h1>
-              <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
-              <p>{tr("En fastqr nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.")}</p>
-              <h2>{tr("1. Responsable y contacto")}</h2><p>{tr("fastqr es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-              <h2>{tr("2. Información que podemos tratar")}</h2>
-              <ul><li><strong>{tr("Datos de cuenta:")}</strong> {tr("correo electrónico, nombre y datos técnicos necesarios para autenticarte y mantener tu perfil.")}</li><li><strong>{tr("Contenido para generar QR:")}</strong> {tr("el contenido se procesa en tu navegador. Si utilizás el historial, los datos del QR y su configuración se guardan en Supabase cuando iniciás sesión, o en el almacenamiento local de tu navegador si no tenés una cuenta.")}</li><li><strong>{tr("Mensajes de contacto:")}</strong> {tr("nombre, correo, asunto y contenido que incluyas al comunicarte con nosotros.")}</li><li><strong>{tr("Analíticas de QR dinámicos:")}</strong> {(language === "en" ? "When a dynamic QR code is scanned, we record the date and time, an estimated device category, browser and operating system, the country code when provided by the infrastructure, the referring domain (without path or parameters), and whether the user agent appears to be a bot. We do not store the IP address or the full referrer URL. This data is used to show analytics to the QR code owner." : "cuando se escanea un QR dinámico, registramos la fecha y hora, una categoría estimada de dispositivo, navegador y sistema operativo, el código de país cuando lo proporciona la infraestructura, el dominio de referencia (sin ruta ni parámetros) y si el agente parece ser un bot. No almacenamos la dirección IP ni la URL completa de referencia. Estos datos se utilizan para mostrar estadísticas al propietario del QR.")}</li>
-    <li><strong>{tr("Datos técnicos:")}</strong> {tr("los proveedores de alojamiento, autenticación e infraestructura pueden procesar información técnica necesaria para operar y proteger el servicio.")}</li></ul>
-              <h2>{tr("3. Finalidades")}</h2><p>{tr("La información se utiliza para proporcionar y mantener fastqr, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.")}</p>
-              <h2>{tr("4. Almacenamiento y proveedores")}</h2><p>{tr("La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.")}</p>
-              <h2>{tr("5. Conservación y seguridad")}</h2><p>{tr("Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.")}</p>
-              <h2>{tr("6. Tus derechos")}</h2><p>{tr("Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-              <h2>{tr("7. Servicios de terceros")}</h2><p>{tr("fastqr utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.")}</p>
-              <h2>{tr("8. Cambios en esta política")}</h2><p>{tr("Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.")}</p>
-              <p className="legal-note">{tr("Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.")}</p>
-            </article>
-          )}
-          {activePage === "terms" && (
-            <article className="legal-document">
-              <span className="eyebrow">{tr("INFORMACIÓN LEGAL")}</span><h1>{tr("Términos y condiciones")}</h1>
-              <p className="legal-updated">{tr("Última actualización: 17 de noviembre de 2026")}</p>
-              <p>{tr("Estos términos regulan el acceso y uso de fastqr. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.")}</p>
-              <h2>{tr("1. Sobre fastqr")}</h2><p>{tr("fastqr es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.")}</p>
-              <h2>{tr("2. Uso permitido")}</h2><p>{tr("Te comprometés a utilizar fastqr de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.")}</p>
-              <h2>{tr("3. Cuentas")}</h2><p>{tr("Algunas funciones pueden requerir una cuenta. Debés proporcionar información correcta, mantener la confidencialidad de tus credenciales y avisarnos si detectás un uso no autorizado.")}</p>
-              <h2>{tr("4. Herramientas gratuitas, planes y cupos")}</h2><p>{tr("La generación de QR estáticos y todas sus opciones de personalización son gratuitas. Cada plan (Gratis, fastqr Pro y fastqr Premium) permite tener una cantidad máxima de QR dinámicos y enlaces cortos activos al mismo tiempo; al eliminar un recurso, su cupo se libera para crear otro. Los cupos extra comprados son permanentes y se suman al plan vigente. Si un plan vence, los recursos ya creados siguen funcionando y sus destinos pueden modificarse gratuitamente, pero no se pueden crear nuevos hasta quedar dentro del cupo disponible. Las solicitudes de devolución de dinero se revisan administrativamente y no generan un reembolso automático. Las donaciones son voluntarias, independientes de las compras y no otorgan funciones ni beneficios adicionales.")}</p>
-              <h2>{tr("5. Disponibilidad de funciones")}</h2><p>{tr("Las funciones que se encuentran en desarrollo no están disponibles para su contratación ni generan cargos. fastqr comunicará oportunamente cualquier cambio en la disponibilidad de sus servicios y sus condiciones.")}</p>
-              <h2>{tr("6. Disponibilidad y cambios")}</h2><p>{tr("Buscamos mantener fastqr disponible, pero no garantizamos un servicio ininterrumpido ni libre de errores. Podemos realizar mantenimiento, corregir fallas, modificar funciones o discontinuar características.")}</p>
-              <h2>{tr("7. Propiedad intelectual")}</h2><p>{tr("La marca, el diseño y los componentes propios de fastqr pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.")}</p>
-              <h2>{tr("8. Responsabilidad")}</h2><p>{tr("Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.")}</p>
-              <h2>{tr("9. Privacidad")}</h2><p>{tr("El tratamiento de datos personales se describe en nuestra")} <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
-              <h2>{tr("10. Ley aplicable y contacto")}</h2><p>{tr("Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-              <p className="legal-note">{tr("Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.")}</p>
-            </article>
-          )}
-          {activePage === "contact" && (
-            <article className="legal-document contact-document">
-              <span className="eyebrow">{tr("ESTAMOS PARA AYUDARTE")}</span><h1>{tr("Contactate con fastqr")}</h1>
-              <p className="legal-lead">{tr("¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.")}</p>
-              <div className="contact-email-card"><Mail size={22} /><div><span>{tr("Correo de soporte")}</span><a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a></div></div>
-              <h2>{tr("Enviá tu consulta")}</h2><p>{tr("Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.")}</p>
-              <form className="contact-form" onSubmit={handleContactSubmit}>
-                <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder={tr("Tu nombre")} /></label>
-                <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder={language === "en" ? "you@email.com" : "tu@email.com"} /></label>
-                <label>{tr("Motivo de contacto")}<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>{tr("Cuenta y acceso")}</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>{tr("Privacidad y datos personales")}</option><option>Sugerencia</option></select></label>
-                <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder={tr("Contanos cómo podemos ayudarte...")} /></label>
-                <button type="submit" className="contact-submit"><Mail size={17} /> {tr("Preparar correo")}</button>
-              </form>
-            </article>
-          )}
+          {activePage === "history" && <Suspense fallback={<PageLoading language={language} />}><HistoryPage language={language} authUser={authUser} clearHistory={clearHistory} deleteHistoryItem={deleteHistoryItem} filteredHistoryItems={filteredHistoryItems} historyBusy={historyBusy} historyError={historyError} historyFilter={historyFilter} historyItems={historyItems} historySearch={historySearch} navigateToPage={navigateToPage} restoreHistoryItem={restoreHistoryItem} setHistoryFilter={setHistoryFilter} setHistorySearch={setHistorySearch} /></Suspense>}
+          {activePage === "privacy" && <Suspense fallback={<PageLoading language={language} />}><PrivacyPage language={language} /></Suspense>}
+          {activePage === "terms" && <Suspense fallback={<PageLoading language={language} />}><TermsPage language={language} navigateToPage={navigateToPage} /></Suspense>}
+          {activePage === "contact" && <Suspense fallback={<PageLoading language={language} />}><ContactPage language={language} contactName={contactName} setContactName={setContactName} contactEmail={contactEmail} setContactEmail={setContactEmail} contactSubject={contactSubject} setContactSubject={setContactSubject} contactMessage={contactMessage} setContactMessage={setContactMessage} handleContactSubmit={handleContactSubmit} /></Suspense>}
         </main>
       )}
 
