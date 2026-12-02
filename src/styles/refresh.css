@@ -1187,3 +1187,31 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   color: var(--brand-ink) !important;
 }
 :root[data-theme="light"] .app main a:not([class]) { color: var(--brand-ink); }
+
+/* ---------- Barra de herramientas: nombres visibles cuando hay espacio ---------- */
+:root[data-theme] .app .primary-tools-nav { container-type: inline-size; container-name: tools; }
+@container tools (min-width: 420px) {
+  :root[data-theme] .app .primary-tool-link span {
+    display: inline !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    overflow: visible !important;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  :root[data-theme] .app .primary-tool-link { gap: 8px; flex-direction: row !important; }
+}
+/* En celulares chicos, el nombre se acomoda en dos líneas en vez de cortarse */
+@media (max-width: 420px) {
+  :root[data-theme] .app .primary-tool-link span {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: 11px !important;
+    line-height: 1.15;
+    text-align: center;
+  }
+}
