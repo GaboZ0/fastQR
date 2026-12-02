@@ -1034,3 +1034,11 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @media (min-width: 981px) {
   :root[data-theme] .app .preview { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 }
+
+/* La primera fila reparte el ancho según cuántos botones haya (1, 2 o 3). */
+:root[data-theme] .app .preview-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+:root[data-theme] .app .preview-actions > .preview-refresh-button,
+:root[data-theme] .app .preview-actions > .qr-quick-actions > .qr-quick-action { grid-column: span 2; }
+:root[data-theme] .app .preview-actions:not(:has(.qr-quick-action + .qr-quick-action)) > .preview-refresh-button,
+:root[data-theme] .app .preview-actions:not(:has(.qr-quick-action + .qr-quick-action)) > .qr-quick-actions > .qr-quick-action { grid-column: span 3; }
+:root[data-theme] .app .preview-actions:not(:has(.qr-quick-action)) > .preview-refresh-button { grid-column: 1 / -1; }
