@@ -5,7 +5,7 @@ import { crearCacheEstado, manejar } from "./handler";
 
 const PREFIJO = "a1b2c3d4";
 const CLAVE = `fqr_live_${PREFIJO}_${"A".repeat(43)}`;
-const URL_SECRETA = "https://ministerio.gob.ar/analitico/EXPEDIENTE-SECRETO-123";
+const URL_SECRETA = "https://organismo.gob.ar/analitico/EXPEDIENTE-SECRETO-123";
 const aHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 interface Opciones {
@@ -297,7 +297,7 @@ describe("la URL del cliente no sale en ninguna parte", () => {
     expect(enviados[0]).toContain("ERROR_INTERNO");
     expect(enviados[0]).toContain("render");
     expect(enviados[0]).not.toContain("SECRETO");
-    expect(enviados[0]).not.toContain("ministerio");
+    expect(enviados[0]).not.toContain("organismo");
     expect(salidaConsola()).not.toContain("SECRETO");
   });
 

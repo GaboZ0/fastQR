@@ -20,13 +20,13 @@ rechazada y revocada son finales
 
 Suspender hace que el cliente deje de poder usar la API (las claves siguen existiendo). Revocar suspende al cliente y **revoca todas sus claves** en la misma transacción; no tiene vuelta atrás. Todo cambio, salvo la primera aprobación, exige un motivo escrito.
 
-## 1. Registrar la solicitud (ejemplo: SIPROCEF)
+## 1. Registrar la solicitud (ejemplo)
 
 Cuando llega el pedido por correo, registralo. Devuelve el `id` de la solicitud:
 
 ```sql
 select public.api_admin_registrar_solicitud(
-  p_organizacion => 'SIPROCEF',
+  p_organizacion => 'Organismo Ejemplo',
   p_contacto_nombre => 'Nombre y apellido de la persona de contacto',
   p_contacto_email => 'contacto@organismo.gob.ar',
   p_cuit => '30-00000000-0',
@@ -34,7 +34,7 @@ select public.api_admin_registrar_solicitud(
   p_uso_previsto => 'QR estáticos con la URL de cada analítico de la remesa',
   p_volumen_dia => 9000,
   p_volumen_mes => 200000,
-  p_servidor_origen => 'api.siprocef.ejemplo.gob.ar',
+  p_servidor_origen => 'api.organismo.ejemplo.gob.ar',
   p_formatos_pedidos => array['svg','png','pdf'],
   p_necesita_lote => true,
   p_acepto_condiciones_version => '2026-12-v1',   -- versión de las condiciones aceptadas

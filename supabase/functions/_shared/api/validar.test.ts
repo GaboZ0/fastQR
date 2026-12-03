@@ -160,21 +160,21 @@ describe("validarQr: colores", () => {
 });
 
 describe("los errores nunca contienen el contenido enviado", () => {
-  const secreto = "https://ministerio.gob.ar/expediente/SECRETO-12345";
+  const secreto = "https://organismo.gob.ar/expediente/SECRETO-12345";
   const cuerpos: unknown[] = [
     { ...OK, contenido: secreto, formato: "zip" },
     { ...OK, contenido: secreto, correccion: "Z" },
     { ...OK, contenido: secreto, color: "#767676" },
     { ...OK, contenido: secreto, estatico: false },
     { ...OK, contenido: secreto + " con espacio" },
-    { ...OK, contenido: "https://u:p@ministerio.gob.ar/SECRETO-12345" },
+    { ...OK, contenido: "https://u:p@organismo.gob.ar/SECRETO-12345" },
     { ...OK, contenido: secreto, SECRETO: 1 },
   ];
   for (const [i, c] of cuerpos.entries()) {
     it(`caso ${i + 1}`, () => {
       const r = validarQr(c);
       expect(r.ok).toBe(false);
-      expect(JSON.stringify(r)).not.toMatch(/SECRETO|ministerio/i);
+      expect(JSON.stringify(r)).not.toMatch(/SECRETO|organismo/i);
     });
   }
 });
