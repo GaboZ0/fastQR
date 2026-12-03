@@ -5,6 +5,11 @@
 --  * Las funciones api_admin_* las corre el dueño a mano desde el SQL Editor (rol postgres); nadie más puede ejecutarlas.
 --  * Ninguna tabla guarda contenido de los QR (URL o imagen) ni direcciones IP: solo contadores y datos de la solicitud.
 -- La migración es idempotente: se puede volver a correr sin duplicar nada.
+-- ANTES DE APLICAR en producción (admin_audit_logs se creó a mano y no está en el repo), verificar que no tiene
+-- un check sobre action ni columnas obligatorias que rompan las inserciones de api_admin_*:
+--   select pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.admin_audit_logs'::regclass;
+--   select column_name, is_nullable from information_schema.columns where table_name = 'admin_audit_logs';
+-- Acciones que se escriben: api_solicitud_<estado>, api_clave_creada, api_clave_revocada.
 
 -- gen_random_bytes vive en pgcrypto (esquema extensions en Supabase).
 create extension if not exists pgcrypto with schema extensions;
@@ -50,7 +55,7 @@ create table if not exists public.api_usage_daily (
   key_id uuid references public.api_keys(id),
   dia date not null,
   formato text not null default 'ninguno' check (formato in ('svg', 'png', 'pdf', 'ninguno')),
-  resultado text not null check (char_length(resultado) between 1 and 32),
+  resultado text not null check (resultado ~ '^[a-z0-9_]{1,32}$'),
   pedidos integer not null default 0 check (pedidos >= 0),
   unidades integer not null default 0 check (unidades >= 0)
 );
@@ -58,6 +63,7 @@ create table if not exists public.api_usage_daily (
 create unique index if not exists api_usage_daily_uidx on public.api_usage_daily
   (coalesce(key_id, '00000000-0000-0000-0000-000000000000'::uuid), dia, formato, resultado);
 create index if not exists api_usage_daily_dia_idx on public.api_usage_daily (dia);
+create index if not exists api_usage_daily_key_dia_idx on public.api_usage_daily (key_id, dia);
 
 -- Contadores de las ventanas de cupo. ventana es el inicio (UTC) del minuto, del día o del mes.
 create table if not exists public.api_rate_counters (
@@ -67,6 +73,7 @@ create table if not exists public.api_rate_counters (
   usado integer not null default 0 check (usado >= 0),
   constraint api_rate_counters_pkey primary key (key_id, alcance, ventana)
 );
+create index if not exists api_rate_counters_ventana_idx on public.api_rate_counters (ventana);
 
 -- Solicitud de acceso. Contiene datos personales del solicitante: sin políticas, nunca a logs ni a Sentry.
 create table if not exists public.api_access_requests (
@@ -124,8 +131,11 @@ alter table public.api_request_events enable row level security;
 
 revoke all on public.api_clients, public.api_keys, public.api_usage_daily, public.api_rate_counters,
   public.api_access_requests, public.api_request_events from anon, authenticated;
-grant all on public.api_clients, public.api_keys, public.api_usage_daily, public.api_rate_counters,
-  public.api_access_requests to service_role;
+-- Mínimo privilegio: la Edge Function solo lee claves y clientes; los contadores y el uso se escriben
+-- únicamente a través de las funciones security definer de más abajo.
+revoke all on public.api_clients, public.api_keys, public.api_usage_daily, public.api_rate_counters,
+  public.api_access_requests from service_role;
+grant select on public.api_clients, public.api_keys to service_role;
 -- El historial solo se agrega y se lee, tampoco desde service_role.
 revoke all on public.api_request_events from service_role;
 grant select, insert on public.api_request_events to service_role;
@@ -190,6 +200,9 @@ begin
     raise exception 'SOLICITUD_NO_ENCONTRADA' using errcode = 'P0002';
   end if;
   -- Todo cambio de estado, salvo la primera aprobación, necesita un motivo escrito.
+  if v_req.estado = p_a then
+    raise exception 'TRANSICION_INVALIDA: % -> %', v_req.estado, p_a using errcode = 'P0001';
+  end if;
   if not (v_req.estado = 'pendiente' and p_a = 'aprobada') and char_length(btrim(coalesce(p_motivo, ''))) = 0 then
     raise exception 'MOTIVO_REQUERIDO' using errcode = 'P0001';
   end if;
@@ -228,6 +241,7 @@ revoke execute on function public.api_transicionar_solicitud(uuid, text, text) f
 create or replace function public.api_estado() returns integer
 language sql stable security definer set search_path = '' as $$ select 1 $$;
 
+-- OJO: el campo alcance de la salida mezcla alcances ('min','dia','mes') y motivos ('clave','lote_excede').
 -- Consume cupo de forma atómica en las tres ventanas (minuto, día y mes, en UTC) con los límites del cliente.
 -- Si alguna ventana se pasa NO consume nada y devuelve permitido = false con el tiempo de espera más largo
 -- entre las ventanas excedidas. Un candado por clave serializa los pedidos concurrentes de la misma clave.
@@ -253,6 +267,12 @@ begin
    where k.id = p_key_id and k.revocada_en is null and c.estado = 'activo';
   if not found then
     return query select false, 0, 'clave'::text;  -- clave inexistente, revocada o cliente suspendido
+    return;
+  end if;
+
+  -- Un pedido más grande que el límite nunca podría pasar: no tiene sentido reintentar (la función responde 422).
+  if p_pedidos > v_lim_min or p_pedidos > v_lim_dia or p_pedidos > v_lim_mes then
+    return query select false, 0, 'lote_excede'::text;
     return;
   end if;
 
@@ -312,7 +332,8 @@ create or replace function public.api_registrar_uso(p_key_id uuid, p_formato tex
 returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_formato text := case when p_formato in ('svg', 'png', 'pdf') then p_formato else 'ninguno' end;
-  v_resultado text := left(coalesce(nullif(btrim(p_resultado), ''), 'desconocido'), 32);
+  -- Cardinalidad cerrada: lo que no tenga forma de código corto se anota como 'otro'.
+  v_resultado text := case when p_resultado ~ '^[a-z0-9_]{1,32}$' then p_resultado else 'otro' end;
   v_unidades integer := greatest(coalesce(p_unidades, 0), 0);
 begin
   insert into public.api_usage_daily as u (key_id, dia, formato, resultado, pedidos, unidades)
