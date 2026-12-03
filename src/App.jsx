@@ -10,6 +10,7 @@ const DynamicQrPage = lazy(() => import("./components/DynamicQrPage"));
 const CreditsAdminPage = lazy(() => import("./components/CreditsAdminPage"));
 const DonationPage = lazy(() => import("./components/DonationPage"));
 const CreditsWalletPage = lazy(() => import("./components/CreditsWalletPage"));
+const BulkQrPage = lazy(() => import("./components/BulkQrPage"));
 const BillingPage = lazy(() => import("./components/BillingPage"));
 const HistoryPage = lazy(() => import("./components/HistoryPage"));
 const AdminPage = lazy(() => import("./components/AdminPage"));
@@ -24,6 +25,7 @@ import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSaved
 import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
 import QrTypeFields from "./components/QrTypeFields";
+import { captureError } from "./lib/monitoring";
 import { buildQrData, hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
 import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
@@ -753,6 +755,28 @@ function App() {
     } finally { setPremiumSubscriptionBusy(false); }
   };
 
+  const handlePremiumSubscriptionReactivate = async () => {
+    if (!premiumSubscription || premiumSubscriptionBusy) return;
+    const isPayPal = premiumSubscription.provider === "paypal";
+    setPremiumSubscriptionBusy(true);
+    try {
+      // Una suscripción cancelada no se puede reabrir en el proveedor: se crea una nueva que empieza cuando termina el período pagado.
+      const { data, error } = await supabase.functions.invoke(isPayPal ? "paypal-create-subscription" : "mp-create-subscription", { body: { reactivate: true } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "No se pudo reactivar la renovación.");
+      const destination = isPayPal ? data.approvalUrl : (data.initPoint || data.init_point);
+      const host = new URL(destination).hostname.toLowerCase();
+      const allowed = isPayPal ? ["www.paypal.com", "www.sandbox.paypal.com"].includes(host) : (host === "mercadopago.com.ar" || host.endsWith(".mercadopago.com.ar") || host === "mercadopago.com" || host.endsWith(".mercadopago.com"));
+      if (!allowed) throw new Error("El proveedor no devolvió un enlace válido.");
+      sessionStorage.setItem(isPayPal ? "fastqr_pending_subscription" : "fastqr_pending_mp_subscription", JSON.stringify({ ...data, provider: isPayPal ? "paypal" : "mercadopago" }));
+      window.location.assign(destination);
+    } catch (error) {
+      console.error("Error al reactivar Premium:", error);
+      notify(error?.message || "No se pudo reactivar la renovación. Intentá nuevamente.", "error");
+      setPremiumSubscriptionBusy(false);
+    }
+  };
+
   const loadAdminPanel = useCallback(async () => {
     if (!authUser || !["ceo", "admin"].includes(authProfile?.role)) {
       setAdminError(tr("No tenés permisos para acceder al panel administrativo."));
@@ -1423,6 +1447,9 @@ function App() {
 
   // Premium se determina por la fecha de vencimiento validada en el perfil.
   const isPremiumActive = authProfile?.role === "ceo" || Boolean(authProfile?.premium_until && new Date(authProfile.premium_until).getTime() > Date.now());
+  const premiumCancelled = Boolean(premiumSubscription && (premiumSubscription.cancel_at_period_end || ["cancelled", "canceled"].includes(String(premiumSubscription.status).toLowerCase())));
+  const renewalDateRaw = premiumCancelled ? premiumSubscription?.current_period_end : (premiumSubscription?.next_payment_date || premiumSubscription?.current_period_end);
+  const renewalDate = renewalDateRaw && !Number.isNaN(Date.parse(renewalDateRaw)) ? new Date(renewalDateRaw).toLocaleDateString(language === "en" ? "en-US" : "es-AR") : "";
   const isProActive = Boolean(authProfile?.pro_until && new Date(authProfile.pro_until).getTime() > Date.now());
   // Todas las funciones del generador principal (estático) son gratuitas para todos.
   // Premium y los créditos aplican solo a QR dinámicos, enlaces cortos y otros servicios.
@@ -2095,6 +2122,7 @@ function App() {
       await saveQrToHistory();
       notify(tr("¡QR descargado y guardado en Mis QR!"), "success");
     } catch (historySaveError) {
+      captureError(historySaveError, { where: "guardar-mis-qr", qrType });
       const message = "El QR se descargó, pero no pudimos guardarlo en tu historial: " + (historySaveError.message || "error desconocido");
       setError(message);
       notify(message, "warning");
@@ -3117,6 +3145,10 @@ function App() {
               })}
             </div>
 
+            <p className="bulk-entry">
+              <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
+            </p>
+
             {qrType === "wifi" ? (
               <div className="wifi-qr-fields">
                 <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
@@ -3902,6 +3934,8 @@ function App() {
             )
           )}
 
+          {activePage === "bulk-qr" && <Suspense fallback={<PageLoading language={language} />}><BulkQrPage language={language} notify={notify} /></Suspense>}
+
           {activePage === "donate" && <Suspense fallback={<PageLoading language={language} />}><DonationPage language={language} /></Suspense>}
 
           {activePage === "dynamic-qr" && (
@@ -4001,7 +4035,7 @@ function App() {
                         <div className="profile-subscription-management">
                           {premiumSubscriptionLoading ? <p className="profile-subscription-status">{tr("Consultando tu suscripción…")}</p> : premiumSubscription ? <>
                             <div className="profile-subscription-meta"><span>{tr("Proveedor")}</span><strong>{premiumSubscription.provider === "paypal" ? "PayPal" : tr("Mercado Pago")}</strong><span>{tr("Estado")}</span><strong>{premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? tr("Renovación cancelada") : "Activa"}</strong></div>
-                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">{tr("La renovación automática está cancelada.")}</p> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? tr("Cancelando renovación…") : tr("Cancelar renovación automática")}</button>}
+                            {premiumSubscription.cancel_at_period_end || ["cancelled","canceled"].includes(String(premiumSubscription.status).toLowerCase()) ? <p className="profile-subscription-status is-cancelled">{tr("La renovación automática está cancelada.")}{renewalDate ? ` ${tr("Tu acceso sigue hasta el")} ${renewalDate}.` : ""}</p> : <p className="profile-subscription-status">{renewalDate ? `${tr("Próxima renovación:")} ${renewalDate}` : ""}</p>}{premiumCancelled ? <button type="button" className="profile-subscription-reactivate" onClick={handlePremiumSubscriptionReactivate} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? tr("Preparando…") : tr("Reactivar renovación")}</button> : <button type="button" className="profile-subscription-cancel" onClick={handlePremiumSubscriptionCancel} disabled={premiumSubscriptionBusy}>{premiumSubscriptionBusy ? tr("Cancelando renovación…") : tr("Cancelar renovación automática")}</button>}
                           </> : <p className="profile-subscription-status">{tr("No encontramos una suscripción recurrente vinculada.")}</p>}
                           <button type="button" className="profile-plan-manage-button profile-plan-manage-secondary" onClick={() => navigateToPage("billing")}>{tr("Ver planes y pagos")}</button>
                         </div>

@@ -78,3 +78,27 @@
   opacity: .65;
   cursor: not-allowed;
 }
+
+/* Generación masiva de QR desde un CSV (BulkQrPage) */
+.bulk-panel { display:flex; flex-direction:column; gap:10px; max-width:760px; margin:0 auto; }
+.bulk-privacy { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:8px; background:var(--surface-soft); color:var(--muted); font-size:12px; line-height:1.5; }
+.bulk-privacy svg { flex:0 0 auto; margin-top:2px; color:var(--primary); }
+.bulk-text { width:100%; box-sizing:border-box; padding:11px; border:1px solid var(--border); border-radius:9px; color:var(--text); background:var(--surface); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; resize:vertical; }
+.bulk-help { margin:0; text-align:left; }
+.bulk-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.bulk-file { display:inline-flex; align-items:center; gap:6px; }
+.bulk-limit { color:var(--muted); font-size:11px; }
+.bulk-colors { display:flex; flex-wrap:wrap; gap:18px; font-size:12px; }
+.bulk-colors label { display:flex; align-items:center; gap:8px; }
+.bulk-subtitle { display:flex; align-items:center; gap:7px; margin:0 0 10px; font-size:15px; }
+.bulk-errors { margin:0; padding-left:18px; font-size:12px; line-height:1.7; color:var(--text); }
+.bulk-table-wrap { max-height:320px; overflow:auto; border:1px solid var(--border); border-radius:10px; }
+.bulk-table { width:100%; border-collapse:collapse; font-size:12px; }
+.bulk-table th,.bulk-table td { padding:7px 10px; text-align:left; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.bulk-table th { position:sticky; top:0; background:var(--surface-soft); }
+.bulk-footer { display:flex; flex-wrap:wrap; align-items:center; gap:14px; max-width:760px; margin:22px auto 0; }
+.bulk-footer .shortener-primary:disabled { opacity:.5; cursor:not-allowed; }
+.bulk-progress { margin:0; font-size:12px; color:var(--muted); }
+.bulk-entry { margin:-8px 0 16px; font-size:12px; }
+.bulk-entry-link { padding:0; border:0; background:none; color:var(--muted); font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.bulk-entry-link:hover { color:var(--primary); }

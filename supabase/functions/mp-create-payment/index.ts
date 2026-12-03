@@ -1,3 +1,5 @@
+import { reserveCoupon } from "../_shared/coupons.ts";
+import { releaseCouponByRef } from "../_shared/coupons-release.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -21,25 +23,6 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
   status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 const fmt = (value: number) => Number(value.toFixed(2));
-async function getActiveCoupon(admin: any, userId: string) {
-  const now = new Date();
-  const { data: coupons, error } = await admin.from("user_promotion_coupons")
-    .select("id, campaign_id, expires_at")
-    .eq("user_id", userId).gt("expires_at", now.toISOString())
-    .order("activated_at", { ascending: false }).limit(5);
-  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
-  for (const coupon of coupons ?? []) {
-    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
-      .select("discount_percent, active, starts_at, ends_at")
-      .eq("id", coupon.campaign_id).maybeSingle();
-    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
-    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
-        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
-      return { id: coupon.id, percent: Number(campaign.discount_percent) };
-    }
-  }
-  return null;
-}
 
 
 async function authenticate(req: Request) {
@@ -99,6 +82,7 @@ function fail(req: Request, error: unknown) {
 }
 
 Deno.serve(async (req: Request) => {
+  const couponRef = crypto.randomUUID();
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors(req) });
   if (req.method !== "POST") return json(req, { success: false, error: "Método no permitido." }, 405);
   try {
@@ -130,7 +114,7 @@ Deno.serve(async (req: Request) => {
       const selected = packages[code];
       const quantity = Number(body.packageQuantity ?? 1);
       if (!selected || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) throw new Error("INVALID_REQUEST");
-      const coupon = await getActiveCoupon(admin, user.id);
+      const coupon = await reserveCoupon(admin, user.id, couponRef);
       const discountFactor = coupon ? 1 - coupon.percent / 100 : 1;
       const originalAmountUsd = fmt(selected.priceUsd * quantity);
       const amountUsd = fmt(originalAmountUsd * discountFactor);
@@ -160,7 +144,7 @@ Deno.serve(async (req: Request) => {
       const code = typeof body.planCode === "string" ? body.planCode : "";
       const plan = plans[code];
       if (!plan) throw new Error("INVALID_REQUEST");
-      const coupon = await getActiveCoupon(admin, user.id);
+      const coupon = await reserveCoupon(admin, user.id, couponRef);
       const discountFactor = coupon ? 1 - coupon.percent / 100 : 1;
       const discountedUsd = fmt(plan.usd * discountFactor);
       amountArs = fmt(discountedUsd * rateInfo.rate);
@@ -209,6 +193,7 @@ Deno.serve(async (req: Request) => {
     if (updateError) throw new Error("ORDER_UPDATE_FAILED");
     return json(req, { success: true, recordId, preferenceId: preference.id, initPoint: preference.init_point, amountArs, currency: "ARS", ...metadata });
   } catch (error) {
+    await releaseCouponByRef(couponRef);
     return fail(req, error);
   }
 });

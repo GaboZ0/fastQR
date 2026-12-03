@@ -1,4 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1";
+import { reportError } from "../_shared/sentry.ts";
 
 const MP_API = "https://api.mercadopago.com";
 
@@ -715,6 +716,7 @@ export default {
       return await processAuthorizedSubscriptionPayment(dataId, accessToken, ctx);
     } catch (error) {
       console.error("Error en mp-webhook:", error);
+      reportError(error, { function: "mp-webhook" });
       return jsonResponse({
         success: false,
         error: "Error interno procesando la notificación.",

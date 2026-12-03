@@ -539,35 +539,6 @@ verify_jwt = true
 import_map = "./functions/mp-cancel-subscription/deno.json"
 entrypoint = "./functions/mp-cancel-subscription/index.ts"
 
-# Mercado Pago TEST — isolated preview checkout
-[functions.mp-test-create-payment]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/mp-test-create-payment/index.ts"
-
-[functions.mp-test-create-subscription]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/mp-test-create-subscription/index.ts"
-
-[functions.mp-test-webhook]
-enabled = true
-verify_jwt = false
-import_map = "./functions/mp-test-webhook/deno.json"
-entrypoint = "./functions/mp-test-webhook/index.ts"
-
-[functions.mp-test-reconcile-subscriptions]
-enabled = true
-verify_jwt = false
-import_map = "./functions/mp-test-reconcile-subscriptions/deno.json"
-entrypoint = "./functions/mp-test-reconcile-subscriptions/index.ts"
-
-[functions.mp-test-cancel-subscription]
-enabled = true
-verify_jwt = true
-import_map = "./functions/mp-test-cancel-subscription/deno.json"
-entrypoint = "./functions/mp-test-cancel-subscription/index.ts"
-
 # Funciones desplegadas que no estaban registradas en este archivo.
 # verify_jwt coincide con la configuración actual en producción.
 [functions.claim-promotion]
@@ -605,3 +576,9 @@ entrypoint = "./functions/donation-capture-order/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/delete-account/index.ts"
+
+# Correos transaccionales (recibos y avisos de vencimiento). Protegida con EMAIL_DISPATCH_SECRET.
+[functions.email-dispatch]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/email-dispatch/index.ts"

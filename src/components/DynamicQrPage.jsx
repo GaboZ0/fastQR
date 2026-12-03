@@ -5,6 +5,7 @@ import {tx,translateText} from "../i18n";
 import {BarChart3,CalendarDays,Copy,Download,ExternalLink,Globe2,LoaderCircle,Monitor,RefreshCw,Smartphone,Tablet,Bot,Trash2,WandSparkles,X} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
+import {buildAnalyticsCsv,csvFileName} from "../lib/statsCsv";
 import {fetchPlanUsage,functionErrorMessage,notifyUsageChanged} from "../lib/planUsage";
 const BASE="https://www.fastqr.com.ar";
 const number=(value)=>new Intl.NumberFormat("es-AR").format(Number(value||0));
@@ -33,11 +34,18 @@ function Breakdown({title,items,empty,language="es"}){
  const max=Math.max(1,...(items||[]).map(x=>Number(x.value||0)));
  return <section className="dynamic-analytics-breakdown"><h4>{title}</h4>{!items?.length?<p className="dynamic-analytics-muted">{empty}</p>:items.map((item,i)=><div className="dynamic-analytics-breakdown-row" key={item.name||i}><div><span>{item.name||"Desconocido"}</span><strong>{number(item.value)}</strong></div><div className="dynamic-analytics-track"><i style={{width:`${Math.max(2,Number(item.value||0)/max*100)}%`}}/></div></div>)}</section>;
 }
-function AnalyticsPanel({data,range,onRangeChange,loading,onClose,language="es"}){
+function downloadCsv(text,fileName){
+ const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),0);
+}
+function AnalyticsPanel({data,range,onRangeChange,loading,onClose,language="es",qrName="",period=null}){
  const T=(v)=>translateText(language,v);
+ const canExport=!loading&&!!data&&!!period;
+ const exportCsv=()=>{if(!canExport)return;downloadCsv(buildAnalyticsCsv(data,{qrName,from:period.from,to:period.to,language}),csvFileName(qrName,period.from,period.to));};
  const daily=data?.daily||[],max=Math.max(1,...daily.map(x=>Number(x.human||0)+Number(x.bots||0)));
  return <section className="dynamic-analytics-panel">
-  <div className="dynamic-analytics-heading"><div><span className="eyebrow">{T("ANÁLISIS DE RENDIMIENTO")}</span><h3>{T("Estadísticas del QR")}</h3><p>{T("Escaneos registrados por el servidor en el período seleccionado")}</p></div><div className="dynamic-analytics-heading-actions"><label className="dynamic-analytics-range"><CalendarDays size={15}/><select value={range} onChange={e=>onRangeChange(e.target.value)}><option value="7">{T("Últimos 7 días")}</option><option value="30">{T("Últimos 30 días")}</option><option value="90">{T("Últimos 90 días")}</option><option value="365">{T("Último año")}</option></select></label><button type="button" className="dynamic-analytics-close" onClick={onClose} aria-label={T("Cerrar estadísticas")} title="Cerrar"><X size={18}/></button></div></div>
+  <div className="dynamic-analytics-heading"><div><span className="eyebrow">{T("ANÁLISIS DE RENDIMIENTO")}</span><h3>{T("Estadísticas del QR")}</h3><p>{T("Escaneos registrados por el servidor en el período seleccionado")}</p></div><div className="dynamic-analytics-heading-actions"><button type="button" className="dynamic-analytics-export" onClick={exportCsv} disabled={!canExport}><Download size={15}/> {tx(language,"Exportar CSV","Export CSV")}</button><label className="dynamic-analytics-range"><CalendarDays size={15}/><select value={range} onChange={e=>onRangeChange(e.target.value)}><option value="7">{T("Últimos 7 días")}</option><option value="30">{T("Últimos 30 días")}</option><option value="90">{T("Últimos 90 días")}</option><option value="365">{T("Último año")}</option></select></label><button type="button" className="dynamic-analytics-close" onClick={onClose} aria-label={T("Cerrar estadísticas")} title="Cerrar"><X size={18}/></button></div></div>
   {loading?<div className="dynamic-analytics-loading"><LoaderCircle className="loading-spinner" size={24}/> {T("Calculando estadísticas...")}</div>:!data?<div className="dynamic-analytics-empty">{T("No se pudieron cargar las estadísticas. Volvé a intentarlo.")}</div>:<>
    <div className="dynamic-analytics-kpis">
     <article><span>{T("Escaneos totales")}</span><strong>{number(data.total)}</strong><small>Incluye personas y bots</small></article>
@@ -58,7 +66,7 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
  const tr=(es,en)=>tx(language,es,en);
  const T = (value) => translateText(language, value);
  const [destination,setDestination]=useState(""),[title,setTitle]=useState(""),[items,setItems]=useState([]),[balance,setBalance]=useState(null),[unlimited,setUnlimited]=useState(false),[loading,setLoading]=useState(true),[creating,setCreating]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busyId,setBusyId]=useState(""),[editingId,setEditingId]=useState(""),[editingDestination,setEditingDestination]=useState("");
- const [analyticsId,setAnalyticsId]=useState(""),[analytics,setAnalytics]=useState(null),[analyticsLoading,setAnalyticsLoading]=useState(false),[range,setRange]=useState("30");
+ const [analyticsId,setAnalyticsId]=useState(""),[analytics,setAnalytics]=useState(null),[analyticsLoading,setAnalyticsLoading]=useState(false),[range,setRange]=useState("30"),[analyticsPeriod,setAnalyticsPeriod]=useState(null);
  const analyticsCardRef=useRef(null);
  useEffect(()=>{if(!analyticsId)return;const handlePointerDown=event=>{if(analyticsCardRef.current&&!analyticsCardRef.current.contains(event.target))setAnalyticsId("");};const handleKeyDown=event=>{if(event.key==="Escape")setAnalyticsId("");};document.addEventListener("pointerdown",handlePointerDown);document.addEventListener("keydown",handleKeyDown);return()=>{document.removeEventListener("pointerdown",handlePointerDown);document.removeEventListener("keydown",handleKeyDown);};},[analyticsId]);
  const loadData=useCallback(async()=>{
@@ -72,9 +80,9 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
  },[user]);
  useEffect(()=>{loadData();},[loadData]);
  const loadAnalytics=async(id,days=range)=>{
-  setAnalyticsId(id);setAnalytics(null);setAnalyticsLoading(true);
+  setAnalyticsId(id);setAnalytics(null);setAnalyticsPeriod(null);setAnalyticsLoading(true);
   try{const to=new Date(),from=new Date(to.getTime()-Number(days)*86400000);const {data,error:invokeError}=await supabase.functions.invoke("credits-dynamic-qr-analytics",{body:{qrId:id,from:from.toISOString(),to:to.toISOString()}});
-   if(invokeError||!data?.success)throw new Error(data?.error||invokeError?.message||"No se pudieron consultar las estadísticas.");setAnalytics(data.analytics);
+   if(invokeError||!data?.success)throw new Error(data?.error||invokeError?.message||"No se pudieron consultar las estadísticas.");setAnalytics(data.analytics);setAnalyticsPeriod({from:from.toISOString(),to:to.toISOString()});
   }catch(err){setAnalytics(null);notify?.(friendlyError(err,"No se pudieron cargar las estadísticas."),"error");}
   finally{setAnalyticsLoading(false);}
  };
@@ -117,7 +125,7 @@ export default function DynamicQrPage({language="es",user,onRequireAuth,onCreate
      <div className="dynamic-qr-destination"><span>{T("DESTINO ACTUAL")}</span><a href={item.destination_url} target="_blank" rel="noreferrer" title={item.destination_url}>{item.destination_url}<ExternalLink size={13}/></a></div>
      <div className="shortener-link-actions dynamic-qr-actions"><button type="button" onClick={()=>onCreateQr?.(url)}><Download size={15}/> {tr("Descargar QR","Download QR")}</button><button type="button" className="dynamic-qr-change-button" onClick={()=>{setEditingId(item.id);setEditingDestination(item.destination_url);}}>{tr("Cambiar destino","Change destination")}</button><button type="button" className={analyticsId===item.id?"active":""} onClick={()=>analyticsId===item.id?setAnalyticsId(""):loadAnalytics(item.id)}><BarChart3 size={15}/> {analyticsId===item.id?T("Ocultar estadísticas"):T("Estadísticas")}</button><button type="button" className="danger" onClick={()=>deleteQr(item)} disabled={busyId===item.id}>{busyId===item.id?<LoaderCircle className="loading-spinner" size={15}/>:<Trash2 size={15}/>} Eliminar</button></div>
     </>}
-    {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading} onClose={()=>setAnalyticsId("")} language={language}/>}</div>
+    {analyticsId===item.id&&<AnalyticsPanel data={analytics} range={range} onRangeChange={v=>{setRange(v);loadAnalytics(item.id,v);}} loading={analyticsLoading} onClose={()=>setAnalyticsId("")} language={language} qrName={item.title||""} period={analyticsPeriod}/>}</div>
    </article>;return analyticsId===item.id?createPortal(card,document.body,item.id):card;})}</div>}
   </section><p className="shortener-disclaimer">{tr("Tus QR dinámicos siguen funcionando aunque tu plan venza. El cupo se usa al crearlos y se libera al borrarlos.","Your dynamic QR codes keep working even if your plan expires. A slot is used when you create one and freed when you delete it.")}</p>
  </div>;
