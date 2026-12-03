@@ -34,29 +34,8 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         <div className="editor-scroll" ref={editorScrollRef}>
 
-        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
-
-        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
-
-        <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
-          {types.map((type) => {
-            const Icon = type.icon;
-            return (
-              <button key={type.id}
-                className={`type-option ${qrType === type.id ? "selected" : ""}`}
-                onClick={() => changeType(type.id)} type="button"
-                aria-pressed={qrType === type.id}>
-                <Icon size={18} />
-                <span>{tr(type.name)}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="bulk-entry">
-          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
-        </p>
-
+        {/* Campo principal: lo primero que se completa, arriba de la barra de secciones y de los tipos. */}
+        <div className="main-field editor-anchor" id="editor-content">
         {qrType === "wifi" ? (
           <div className="wifi-qr-fields">
             <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
@@ -100,11 +79,35 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
               {qrType === "whatsapp" ? tr("Número de WhatsApp") : qrType === "instagram" ? tr("Usuario o enlace de Instagram") : qrType === "pdf" ? tr("Enlace público al PDF o archivo") : tr("Dirección de la página o enlace")}
             </label>
             <input id="qr-content" type="text" value={content} onChange={(e) => updateContent(e.target.value)}
-              placeholder={qrType === "whatsapp" ? "5492641234567" : qrType === "instagram" ? "@tuusuario" : "https://ejemplo.com/archivo.pdf"} />
+              placeholder={qrType === "whatsapp" ? "5492641234567" : qrType === "instagram" ? "@tuusuario" : qrType === "pdf" ? "https://ejemplo.com/archivo.pdf" : "https://ejemplo.com"} />
             {qrType === "whatsapp" && <p className="field-help">{tr("Ingresá el número con código de país, sin espacios ni símbolos.")}</p>}
             {qrType === "pdf" && <p className="field-help">{tr("El archivo debe estar alojado en una dirección pública para que pueda abrirse al escanear.")}</p>}
           </>
         )}
+        </div>
+
+        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
+
+        <label className="field-label">{tr("Tipo de contenido")}</label>
+
+        <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
+          {types.map((type) => {
+            const Icon = type.icon;
+            return (
+              <button key={type.id}
+                className={`type-option ${qrType === type.id ? "selected" : ""}`}
+                onClick={() => changeType(type.id)} type="button"
+                aria-pressed={qrType === type.id}>
+                <Icon size={18} />
+                <span>{tr(type.name)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="bulk-entry">
+          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
+        </p>
 
         <div className="design-section">
 

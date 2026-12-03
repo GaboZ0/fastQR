@@ -1378,3 +1378,24 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme] .app .qr-logo-lock { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.2; text-align: center; }
 .qr-template-meta{flex-wrap:wrap}
 .qr-template-rubro{flex-basis:100%;color:var(--muted);font-size:.7rem;line-height:1.2}
+
+/* ---------- Campo principal del generador (arriba de los tipos de contenido) ---------- */
+:root[data-theme] .app .main-field { margin: 0 0 16px; }
+:root[data-theme] .app .main-field .field-label { margin-top: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+:root[data-theme] .app .editor .main-field :is(input, textarea):not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]):first-of-type {
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 500;
+}
+:root[data-theme] .app .editor .main-field textarea:first-of-type { min-height: 120px; }
+:root[data-theme] .app .editor .main-field :is(input, textarea):first-of-type:focus {
+  border-color: var(--brand);
+  outline: 3px solid color-mix(in oklab, var(--brand) 25%, transparent);
+  outline-offset: 0;
+}
+:root[data-theme] .app .main-field :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
