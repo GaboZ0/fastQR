@@ -22,63 +22,42 @@ const PrivacyPage = lazy(() => import("./components/LegalPages").then((m) => ({ 
 const TermsPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.TermsPage })));
 const ContactPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.ContactPage })));
 import DashboardCredits from "./components/DashboardCredits";
-import QrPresetGallery from "./components/QrPresetGallery";
-import { shouldSuggestType } from "./components/editor/rubroTemplates";
 import friendlyError from "./utils/friendlyError";
-import { DesignToolbar, SavedStyles, QrInsights, SwatchRow, EditorSectionNav } from "./components/editor/EditorTools";
 import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSavedStyles, MAX_SAVED_STYLES } from "./components/editor/qrDesign";
 import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
-import QrTypeFields from "./components/QrTypeFields";
 import { captureError } from "./lib/monitoring";
 import { LANDING_TYPES } from "./lib/landingTypes";
 import { buildQrData,hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
 import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
 import {
-
   QrCode,
-
-  Download,
-
   Link,
-
   MessageCircle,
   Wifi,
   Camera,
   FileText,
   Contact,
   Type,
-  MessageSquare, Phone, MapPin, CalendarDays, Play, Music2, Briefcase, Send, AtSign,
-
-
+  MessageSquare,
+  Phone,
+  MapPin,
+  CalendarDays,
+  Play,
+  Music2,
+  Briefcase,
+  Send,
+  AtSign,
   Heart,
-
   Zap,
-
-
-  Sun,
-
-  Moon,
-
-  Monitor,
-
-  ImagePlus,
-
   X,
-
-  Menu,
-  User,
   UserRound,
   Mail,
-  Lock,
   LogOut,
   History,
   ShieldCheck,
   Users,
-  RefreshCw,
-  BarChart3,
-  ChevronDown,
   ChevronUp,
   CheckCircle2,
   AlertCircle,
@@ -86,9 +65,7 @@ import {
   Info,
   ClipboardList,
   Wallet,
-  SlidersHorizontal,
-  Copy,
-  Share2
+  SlidersHorizontal
 } from "lucide-react";
 
 // Estilos del acortador, compartidos por QR dinámicos, billetera, donaciones y admin: van en la hoja inicial
