@@ -77,6 +77,31 @@ test('«Ver todos» despliega la grilla y todos los tipos quedan alcanzables', a
   await expect(page.getByRole('button', { name: 'Ver todos' })).toHaveAttribute('aria-expanded', 'false')
 })
 
+// En celulares y tablets (hasta 900px) el panel no tiene scroll propio: usa el de la página.
+for (const [width, height] of [[390, 844], [768, 1024], [900, 600]]) {
+  test(`el panel no tiene scroll propio en ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    const panel = page.locator('.editor-scroll')
+    const estilo = await panel.evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return { overflowY: cs.overflowY, maxHeight: cs.maxHeight, desborda: el.scrollHeight > el.clientHeight + 1 }
+    })
+    expect(estilo.overflowY).toBe('visible')
+    expect(estilo.maxHeight).toBe('none')
+    expect(estilo.desborda).toBe(false)
+    await expect(panel).not.toHaveClass(/has-more-below/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+  })
+}
+
+test('en escritorio ancho el panel conserva su scroll interno', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  const overflowY = await page.locator('.editor-scroll').evaluate((el) => getComputedStyle(el).overflowY)
+  expect(overflowY).toBe('auto')
+})
+
 // Pistas de scroll: degradé cuando hay más contenido abajo (panel) o a los costados (pestañas).
 test('el panel muestra un degradé abajo mientras queda contenido y lo saca al llegar al final', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })

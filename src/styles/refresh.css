@@ -1460,6 +1460,22 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 }
 .type-picker-toggle:hover { background: var(--surface-hover); }
 
+/* ---------- Celulares y tablets: el panel usa el scroll de la página, sin scroll anidado ---------- */
+@media (max-width: 900px) {
+  :root[data-theme] .app .editor .editor-scroll {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    scrollbar-gutter: auto;
+    overscroll-behavior: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 /* ---------- Pistas de scroll: degradé donde hay más contenido ---------- */
 .editor-scroll.has-more-below {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
