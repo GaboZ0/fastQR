@@ -19,6 +19,7 @@
     "@sentry/react": "^11.23.0",
     "@supabase/supabase-js": "^2.119.0",
     "@vercel/analytics": "^2.0.1",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.74.0",
     "qr-code-styling": "^1.9.2",
     "react": "^19.3.1",

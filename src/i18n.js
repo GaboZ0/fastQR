@@ -656,6 +656,7 @@ const phraseTranslations = {
   "Seguridad de la red": "Network security",
   "WPA / WPA2 / WPA3": "WPA / WPA2 / WPA3",
   "Sin contraseña": "No password",
+  "Crear varios QR desde un CSV": "Create many QR codes from a CSV",
   "Contraseña de Wi-Fi": "Wi-Fi password",
   "Ej.: Mi Wi-Fi": "e.g. My Wi-Fi",
   "Ingresá la contraseña de la red": "Enter the network password",
