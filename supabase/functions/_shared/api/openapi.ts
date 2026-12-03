@@ -43,6 +43,7 @@ function erroresComunes(lote: boolean): Json {
     "405": { $ref: "#/components/responses/R405" },
     "413": respuestaError(413, ["CUERPO_DEMASIADO_GRANDE"]),
     "415": respuestaError(415, ["TIPO_CONTENIDO_INVALIDO"]),
+    "422": respuestaError(422, ["LOTE_EXCEDE_LIMITE"]),
     "429": respuestaError(429, ["LIMITE_MINUTO_EXCEDIDO", "LIMITE_DIA_EXCEDIDO", "LIMITE_MES_EXCEDIDO"], { headers: RETRY_AFTER }),
     "500": respuestaError(500, ["ERROR_INTERNO"]),
     "503": respuestaError(503, ["SERVICIO_NO_DISPONIBLE"]),

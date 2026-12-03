@@ -36,6 +36,7 @@ describe("respuestaError", () => {
     ["CUERPO_DEMASIADO_GRANDE", 413],
     ["TIPO_CONTENIDO_INVALIDO", 415],
     ["LOTE_NO_PERMITIDO", 403],
+    ["LOTE_EXCEDE_LIMITE", 422],
     ["LIMITE_MINUTO_EXCEDIDO", 429],
     ["LIMITE_DIA_EXCEDIDO", 429],
     ["LIMITE_MES_EXCEDIDO", 429],
@@ -59,6 +60,10 @@ describe("respuestaError", () => {
     expect(respuestaError({ codigo: "LIMITE_DIA_EXCEDIDO" }, ID, { retryAfter: 12.3 }).headers.get("Retry-After")).toBe("13");
     expect(respuestaError({ codigo: "LIMITE_MES_EXCEDIDO" }, ID, { retryAfter: 0 }).headers.get("Retry-After")).toBe("1");
     expect(respuestaError({ codigo: "NO_AUTORIZADO" }, ID).headers.get("Retry-After")).toBeNull();
+  });
+
+  it("422 LOTE_EXCEDE_LIMITE no lleva Retry-After", () => {
+    expect(respuestaError({ codigo: "LOTE_EXCEDE_LIMITE" }, ID, { retryAfter: 30 }).headers.get("Retry-After")).toBeNull();
   });
 
   it("conserva campo e índice y usa el mensaje de validación", async () => {
@@ -105,7 +110,7 @@ describe("errorDesdeExcepcion", () => {
 describe("CODIGOS_API", () => {
   it("lista cada código del catálogo con su estado HTTP", () => {
     const lista = catalogoErrores();
-    expect(lista.length).toBe(20);
+    expect(lista.length).toBe(21);
     expect(lista.find((c) => c.codigo === "SERVICIO_NO_DISPONIBLE")?.status).toBe(503);
     expect(new Set(lista.map((c) => c.codigo)).size).toBe(lista.length);
   });

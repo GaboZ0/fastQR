@@ -100,6 +100,7 @@ async function pedirCupo(c: Contexto): Promise<Response | null> {
   const cupo = await consumirCupo(c.admin, c.keyId!, 1);
   if (cupo.tipo === "ok") return null;
   if (cupo.tipo === "limite") return await rechazar(c, { codigo: cupo.codigo }, { retryAfter: cupo.retryAfter });
+  if (cupo.tipo === "lote_excede") return await rechazar(c, { codigo: "LOTE_EXCEDE_LIMITE" });
   if (cupo.tipo === "clave_invalida") return await rechazar({ ...c, keyId: null }, { codigo: "NO_AUTORIZADO" });
   return await rechazar(c, { codigo: "SERVICIO_NO_DISPONIBLE" });
 }

@@ -89,6 +89,13 @@ describe("generarOpenApi: coherencia con los límites y códigos reales", () => 
     expect(lote.description).toMatch(/256 KB/);
     expect(doc.paths["/qr"].post.description).toMatch(/64 KB/);
   });
+  it("documenta el 422 LOTE_EXCEDE_LIMITE sin Retry-After", () => {
+    for (const ruta of ["/qr", "/qr/lote"]) {
+      const r422 = doc.paths[ruta].post.responses["422"];
+      expect(codigosDe(r422)).toEqual(["LOTE_EXCEDE_LIMITE"]);
+      expect(r422.headers?.["Retry-After"]).toBeUndefined();
+    }
+  });
   it("las respuestas 200 de /qr cubren los tres tipos de imagen", () => {
     expect(Object.keys(doc.paths["/qr"].post.responses["200"].content).sort()).toEqual(["application/pdf", "image/png", "image/svg+xml"]);
   });

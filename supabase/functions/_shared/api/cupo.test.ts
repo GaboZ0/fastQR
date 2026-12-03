@@ -18,6 +18,16 @@ describe("consumirCupo", () => {
     const a = fakeAdmin({}, { api_consumir_cupo: () => ({ data: [{ permitido: false, retry_after: 0, alcance: "clave" }] }) });
     expect(await consumirCupo(a, "k1")).toEqual({ tipo: "clave_invalida" });
   });
+  it("alcance lote_excede es un tipo propio: no es límite (429) ni clave inválida", async () => {
+    const a = fakeAdmin({}, { api_consumir_cupo: () => ({ data: [{ permitido: false, retry_after: 0, alcance: "lote_excede" }] }) });
+    expect(await consumirCupo(a, "k1", 50)).toEqual({ tipo: "lote_excede" });
+  });
+  it("alcance clave nunca se traduce a un límite 429", async () => {
+    const a = fakeAdmin({}, { api_consumir_cupo: () => ({ data: [{ permitido: false, retry_after: 0, alcance: "clave" }] }) });
+    const r = await consumirCupo(a, "k1");
+    expect(r.tipo).not.toBe("limite");
+    expect(r.tipo).toBe("clave_invalida");
+  });
   it("error de la RPC, respuesta vacía, alcance desconocido o excepción son error", async () => {
     for (const rpcs of [
       { api_consumir_cupo: () => ({ error: { message: "boom https://secreto.gob.ar" } }) },

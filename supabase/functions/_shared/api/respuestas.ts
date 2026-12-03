@@ -15,6 +15,7 @@ export type CodigoApi =
   | "CLIENTE_SUSPENDIDO"
   | "FORMATO_NO_PERMITIDO"
   | "LOTE_NO_PERMITIDO"
+  | "LOTE_EXCEDE_LIMITE"
   | "RUTA_NO_ENCONTRADA"
   | "METODO_NO_PERMITIDO"
   | "CUERPO_DEMASIADO_GRANDE"
@@ -44,6 +45,7 @@ const CATALOGO: Record<CodigoApi, { status: number; mensaje: string }> = {
   CLIENTE_SUSPENDIDO: { status: 403, mensaje: "El acceso a la API está suspendido." },
   FORMATO_NO_PERMITIDO: { status: 403, mensaje: "El formato pedido no está habilitado para esta clave." },
   LOTE_NO_PERMITIDO: { status: 403, mensaje: "Los lotes no están habilitados para esta clave." },
+  LOTE_EXCEDE_LIMITE: { status: 422, mensaje: "El pedido pide más unidades que el límite de la clave; reducí el tamaño del lote." },
   RUTA_NO_ENCONTRADA: { status: 404, mensaje: "La ruta no existe." },
   METODO_NO_PERMITIDO: { status: 405, mensaje: "Método no permitido para esta ruta." },
   CUERPO_DEMASIADO_GRANDE: { status: 413, mensaje: "El cuerpo del pedido supera el tamaño máximo." },

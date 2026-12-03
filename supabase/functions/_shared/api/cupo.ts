@@ -6,6 +6,7 @@ export type ResultadoCupo =
   | { tipo: "ok" }
   | { tipo: "limite"; codigo: CodigoApi; retryAfter: number }
   | { tipo: "clave_invalida" }
+  | { tipo: "lote_excede" }
   | { tipo: "error" };
 
 const POR_ALCANCE: Record<string, CodigoApi> = {
@@ -20,6 +21,7 @@ export async function consumirCupo(admin: AdminLike, keyId: string, pedidos = 1)
     const fila = Array.isArray(data) ? data[0] : null;
     if (error || !fila) return { tipo: "error" };
     if (fila.permitido === true) return { tipo: "ok" };
+    if (fila.alcance === "lote_excede") return { tipo: "lote_excede" };
     if (fila.alcance === "clave") return { tipo: "clave_invalida" };
     const codigo = POR_ALCANCE[String(fila.alcance)];
     if (!codigo) return { tipo: "error" };

@@ -174,6 +174,14 @@ describe("cupo", () => {
       expect((await r.json()).codigo).toBe(codigo);
     });
   }
+  it("422 LOTE_EXCEDE_LIMITE sin Retry-After cuando el pedido nunca podría pasar", async () => {
+    const { deps, admin } = await armar({ cupo: { permitido: false, retry_after: 0, alcance: "lote_excede" } });
+    const r = await manejar(post("/qr", cuerpoQr()), deps);
+    expect(r.status).toBe(422);
+    expect(r.headers.get("Retry-After")).toBeNull();
+    expect((await r.json()).codigo).toBe("LOTE_EXCEDE_LIMITE");
+    expect(admin.rpcCalls.filter((c) => c.fn === "api_consumir_cupo")).toHaveLength(1);
+  });
   it("503 genérico si la RPC de cupo falla", async () => {
     const { deps } = await armar({ cupo: "error" });
     const r = await manejar(post("/qr", cuerpoQr()), deps);
