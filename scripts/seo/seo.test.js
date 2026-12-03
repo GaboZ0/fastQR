@@ -4,9 +4,21 @@ import { join } from 'node:path'
 import { PAGINAS, TIPOS_VALIDOS } from './paginas.mjs'
 import { renderPagina, rutaPagina, urlPagina } from './plantilla.mjs'
 import { buildSitemap } from './sitemap.mjs'
+import { LANDING_TYPES } from '../../src/lib/landingTypes.js'
 
 const RAIZ = join(import.meta.dirname, '..', '..')
 const PUBLIC = join(RAIZ, 'public')
+
+const NUEVAS_DETALLE = [
+  ['texto', 'text', 'crear-qr-texto', 'create-text-qr'],
+  ['correo', 'email', 'crear-qr-correo', 'create-email-qr'],
+  ['sms', 'sms', 'crear-qr-sms', 'create-sms-qr'],
+  ['evento', 'event', 'crear-qr-evento', 'create-event-qr'],
+  ['ubicacion', 'location', 'crear-qr-ubicacion', 'create-location-qr'],
+  ['telegram', 'telegram', 'crear-qr-telegram', 'create-telegram-qr'],
+  ['x', 'x', 'crear-qr-x', 'create-x-qr'],
+]
+const NUEVAS = NUEVAS_DETALLE.map((d) => d[0])
 
 describe('paginas.mjs', () => {
   it('tiene slugs únicos y tipos que el generador soporta', () => {
@@ -27,7 +39,55 @@ describe('paginas.mjs', () => {
   it('incluye las 6 landings originales (WhatsApp, enlace, Wi-Fi, Instagram, PDF y contacto)', () => {
     const ids = PAGINAS.map((p) => p.id)
     for (const id of ['whatsapp', 'enlace', 'wifi', 'instagram', 'pdf', 'contacto']) expect(ids).toContain(id)
-    expect(PAGINAS).toHaveLength(12)
+    expect(PAGINAS).toHaveLength(19)
+  })
+
+  it('incluye las 7 landings de los tipos nuevos', () => {
+    const ids = PAGINAS.map((p) => p.id)
+    for (const id of NUEVAS) expect(ids).toContain(id)
+  })
+
+  it('los tipos válidos coinciden con los que acepta App.jsx', () => {
+    expect([...TIPOS_VALIDOS].sort()).toEqual([...LANDING_TYPES].sort())
+  })
+
+  it('las landings nuevas usan el patrón de URL existente y su propio tipo', () => {
+    for (const [id, tipo, es, en] of NUEVAS_DETALLE) {
+      const p = PAGINAS.find((x) => x.id === id)
+      expect(p.tipo, id).toBe(tipo)
+      expect(p.es.slug).toBe(es)
+      expect(p.en.slug).toBe(en)
+    }
+  })
+
+  it('título SEO, description, H1, intro y preguntas no se repiten entre páginas', () => {
+    for (const lang of ['es', 'en']) {
+      for (const campo of ['seoTitulo', 'descripcion', 'titulo', 'intro', 'explicacion']) {
+        const valores = PAGINAS.map((p) => p[lang][campo]).filter(Boolean)
+        expect(new Set(valores).size, `${lang}.${campo}`).toBe(valores.length)
+      }
+      // Las landings viejas comparten algunas preguntas genéricas; las nuevas deben tener las suyas.
+      const preguntas = PAGINAS.filter((p) => NUEVAS.includes(p.id)).flatMap((p) => p[lang].faqs.map((f) => f.p))
+      expect(new Set(preguntas).size, `${lang} preguntas`).toBe(preguntas.length)
+    }
+  })
+
+  it('title y description tienen largos razonables para buscadores', () => {
+    for (const p of PAGINAS) {
+      for (const lang of ['es', 'en']) {
+        expect(p[lang].seoTitulo.length, p.id).toBeLessThanOrEqual(70)
+        expect(p[lang].descripcion.length, p.id).toBeLessThanOrEqual(165)
+        expect(p[lang].descripcion.length, p.id).toBeGreaterThanOrEqual(70)
+      }
+    }
+  })
+
+  it('cada landing nueva tiene 3 relacionadas y recibe enlaces de otras landings', () => {
+    for (const id of NUEVAS) {
+      const entrantes = PAGINAS.filter((p) => p.id !== id && p.es.relacionadas.includes(id))
+      expect(entrantes.length, id).toBeGreaterThanOrEqual(1)
+      for (const lang of ['es', 'en']) expect(PAGINAS.find((p) => p.id === id)[lang].relacionadas).toHaveLength(3)
+    }
   })
 
   it('conserva las URLs que ya estaban indexadas', () => {

@@ -107,7 +107,7 @@ export const BASE = [
         { p: '¿Puedo usarlo en un folleto o cartel?', r: 'Sí. Descargalo con buena calidad y dejá suficiente espacio alrededor para facilitar el escaneo.' },
         { p: '¿Puedo cambiar el destino después?', r: 'El contenido de un QR estático no se puede editar una vez generado. Para cambiar el destino sin reemplazar el código impreso, necesitás utilizar un QR dinámico.' },
       ],
-      relacionadas: ['whatsapp', 'wifi', 'pdf'],
+      relacionadas: ['whatsapp', 'texto', 'pdf'],
     },
     en: {
       slug: 'create-link-qr',
@@ -136,7 +136,7 @@ export const BASE = [
         { p: 'Can I print it on a flyer or sign?', r: 'Yes. Download it in good quality and leave enough clear space around it to make scanning easier.' },
         { p: 'Can I change the destination later?', r: 'The destination stored in a static QR code cannot be edited after it is generated. To change a destination without replacing a printed code, you need a dynamic QR code.' },
       ],
-      relacionadas: ['whatsapp', 'wifi', 'pdf'],
+      relacionadas: ['whatsapp', 'texto', 'pdf'],
     },
   },
   {
@@ -301,7 +301,7 @@ export const BASE = [
         'Descargá el código en PNG, SVG o PDF y probalo antes de compartirlo.',
       ],
       faqs: faqsSimplesEs,
-      relacionadas: ['wifi', 'whatsapp', 'enlace'],
+      relacionadas: ['correo', 'sms', 'texto'],
     },
     en: {
       slug: 'create-contact-qr',
@@ -320,7 +320,7 @@ export const BASE = [
         'Download your code as PNG, SVG, or PDF and test it before sharing.',
       ],
       faqs: faqsSimplesEn,
-      relacionadas: ['wifi', 'whatsapp', 'enlace'],
+      relacionadas: ['correo', 'sms', 'texto'],
     },
   },
 ]
