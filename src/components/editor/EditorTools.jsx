@@ -224,7 +224,7 @@ export function EditorSectionNav({ language, scrollRootRef }) {
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
       )}
-      <div className="editor-section-track" ref={trackRef} onScroll={measure}>
+      <div className={`editor-section-track${edges.overflow && !edges.atStart ? " fade-start" : ""}${edges.overflow && !edges.atEnd ? " fade-end" : ""}`} ref={trackRef} onScroll={measure}>
         {SECTIONS.map(({ id, icon: Icon, es, en }) => (
           <button key={id} type="button" className={active === id ? "active" : ""} onClick={() => go(id)} aria-current={active === id ? "true" : undefined}>
             <Icon size={14} /><span>{tx(language, es, en)}</span>

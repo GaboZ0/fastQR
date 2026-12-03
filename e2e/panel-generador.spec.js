@@ -77,6 +77,30 @@ test('«Ver todos» despliega la grilla y todos los tipos quedan alcanzables', a
   await expect(page.getByRole('button', { name: 'Ver todos' })).toHaveAttribute('aria-expanded', 'false')
 })
 
+// Pistas de scroll: degradé cuando hay más contenido abajo (panel) o a los costados (pestañas).
+test('el panel muestra un degradé abajo mientras queda contenido y lo saca al llegar al final', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+  const panel = page.locator('.editor-scroll')
+  await expect(panel).toHaveClass(/has-more-below/)
+  const mascara = await panel.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)
+  expect(mascara).not.toBe('none')
+  await panel.evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(panel).not.toHaveClass(/has-more-below/)
+  await expect(panel).toHaveClass(/has-more-above/)
+})
+
+test('la barra de pestañas marca que hay más a la derecha y a la izquierda al deslizar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const pista = page.locator('.editor-section-track')
+  await expect(pista).toHaveClass(/fade-end/)
+  await expect(pista).not.toHaveClass(/fade-start/)
+  await pista.evaluate((el) => { el.scrollLeft = el.scrollWidth })
+  await expect(pista).toHaveClass(/fade-start/)
+  await expect(pista).not.toHaveClass(/fade-end/)
+})
+
 test('cambiar de tipo sigue funcionando y deja visible el seleccionado', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Ver todos' }).click()

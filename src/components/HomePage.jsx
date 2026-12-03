@@ -5,6 +5,7 @@ import { shouldSuggestType } from "../components/editor/rubroTemplates";
 import { DesignToolbar, SavedStyles, QrInsights, EditorSectionNav } from "../components/editor/EditorTools";
 import QrTypeFields from "../components/QrTypeFields";
 import QrTypePicker from "./QrTypePicker";
+import useScrollHints from "./editor/useScrollHints";
 import { isExtraType } from "../lib/qrFormats";
 import { QrCode, Download, Heart, ImagePlus, X, Lock, RefreshCw, CheckCircle2, Copy, Share2 } from "lucide-react";
 import { translateText } from "../i18n";
@@ -12,6 +13,7 @@ import { translateText } from "../i18n";
 // Extraído de App.jsx sin cambios de comportamiento. Recibe por props el estado que usa.
 export default function HomePage({ language, applyDesign, authUser, backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientRotation, backgroundGradientType, backgroundMode, canCopyImage, canShareFiles, changeType, color, content, copyQrImage, cornerDotStyle, cornerSquareStyle, customCornerDotColor, customCornerDotColorEnabled, customCornerSquareColor, customCornerSquareColorEnabled, customDotsColor, customDotsColorEnabled, deleteSavedStyle, designHistory, dotStyle, downloadQR, downloadQrAs, editorScrollRef, error, errorCorrectionLevel, extra, generated, generatorUnlocked, goPremium, handleLogoUpload, hasRenderedQr, loading, logoBackgroundKeyColor, logoError, logoFileName, logoForQr, logoInputRef, logoIsOfficial, logoPresetId, logoRemoveAllWhites, logoRemoveWhiteBackground, logoSize, logoWhiteBackground, logoWhiteTolerance, navigateToPage, qrAnalysis, qrColorMode, qrContainerRef, qrGradientColor1, qrGradientColor2, qrGradientRotation, qrGradientType, qrResolution, qrSuccessVisible, qrType, quietZone, removeLogo, saveCurrentStyle, savedStyles, setBackgroundColor, setBackgroundGradientColor1, setBackgroundGradientColor2, setBackgroundGradientRotation, setBackgroundGradientType, setBackgroundMode, setColor, setCornerDotStyle, setCornerSquareStyle, setCustomCornerDotColor, setCustomCornerDotColorEnabled, setCustomCornerSquareColor, setCustomCornerSquareColorEnabled, setCustomDotsColor, setCustomDotsColorEnabled, setDotStyle, setError, setErrorCorrectionLevel, setExtra, setGenerated, setLogoData, setLogoError, setLogoFileName, setLogoForQr, setLogoIsOfficial, setLogoPresetId, setLogoRemoveAllWhites, setLogoRemoveWhiteBackground, setLogoSize, setLogoWhiteBackground, setManualRefreshKey, setQrColorMode, setQrGradientColor1, setQrGradientColor2, setQrGradientRotation, setQrGradientType, setQrResolution, setQuietZone, setTransparentBackground, setVcardEmail, setVcardName, setVcardOrganization, setVcardPhone, setWifiHidden, setWifiName, setWifiPassword, setWifiSecurity, shareQrImage, shuffleDesign, swapDesignColors, toggleLogoRemoveAllWhites, toggleLogoWhiteBackground, toggleLogoWhiteRemoval, transparentBackground, types, updateContent, updateLogoBackgroundKeyColor, updateLogoWhiteTolerance, vcardEmail, vcardName, vcardOrganization, vcardPhone, wifiHidden, wifiName, wifiPassword, wifiSecurity }) {
   const tr = (value) => translateText(language, value);
+  const scrollHints = useScrollHints(editorScrollRef);
   return (
   <main className="main" id="main-content" tabIndex="-1">
 
@@ -33,7 +35,7 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         </div>
 
-        <div className="editor-scroll" ref={editorScrollRef}>
+        <div className={`editor-scroll${scrollHints.hasMoreEnd ? " has-more-below" : ""}${scrollHints.hasMoreStart ? " has-more-above" : ""}`} ref={editorScrollRef}>
 
         {/* Campo principal: lo primero que se completa, arriba de la barra de secciones y de los tipos. */}
         <div className="main-field editor-anchor" id="editor-content">
