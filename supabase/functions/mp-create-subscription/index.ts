@@ -1,3 +1,4 @@
+import { readReactivateFlag, reactivationStart } from "../_shared/reactivation.ts";
 import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
@@ -80,6 +81,8 @@ Deno.serve(async (req: Request) => {
     if (!payerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmail)) throw new Error("PAYER_EMAIL_REQUIRED");
     
     const origin = originFor(req);
+    const reactivating = await readReactivateFlag(req);
+    const startDate = reactivating ? await reactivationStart(admin, user.id, "mercadopago") : null;
 
     const { data: existing, error: lookupError } = await admin.from("premium_subscriptions")
       .select("id,provider_subscription_id,status")
@@ -115,7 +118,7 @@ Deno.serve(async (req: Request) => {
         Number.isNaN(Date.parse(updated)) || Date.now() - Date.parse(updated) > 96 * 3600000 ||
         Date.parse(updated) - Date.now() > 300000) throw new Error("RATE_UNAVAILABLE");
 
-    const coupon = await reserveCoupon(admin, user.id, couponRef);
+    const coupon = reactivating ? null : await reserveCoupon(admin, user.id, couponRef);
     const standardAmountArs = Math.round(3.99 * rate * 100) / 100;
     const amountArs = Math.round((coupon ? 3.99 * (1 - coupon.percent / 100) : 3.99) * rate * 100) / 100;
     const { data: row, error: insertError } = await admin.from("premium_subscriptions").insert({
@@ -137,7 +140,7 @@ Deno.serve(async (req: Request) => {
         external_reference: row.id,
         payer_email: payerEmail,
         back_url: `${origin}/pagos/mercadopago/suscripcion/resultado`,
-        auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: amountArs, currency_id: "ARS" },
+        auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: amountArs, currency_id: "ARS", ...(startDate ? { start_date: startDate } : {}) },
         status: "pending",
       }),
       signal: AbortSignal.timeout(20000),

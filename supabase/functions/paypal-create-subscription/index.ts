@@ -1,3 +1,4 @@
+import { readReactivateFlag, reactivationStart } from "../_shared/reactivation.ts";
 import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"",ANON=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??"",SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
@@ -16,10 +17,12 @@ Deno.serve(async(req:Request)=>{
  let localId:string|undefined;
  try{
   const {user,db}=await auth(req),access=await token(),origin=siteOrigin(req);
+  const reactivating=await readReactivateFlag(req);
+  const startTime=reactivating?await reactivationStart(db,user.id,"paypal"):null;
   const {data:existing,error:existingError}=await db.from("premium_subscriptions").select("id,provider_subscription_id,status").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment",providerEnvironment).in("status",["pending","authorized","active","past_due","paused"]).limit(1).maybeSingle();
   if(existingError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(existing?.provider_subscription_id)return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
-  const coupon=await reserveCoupon(db, user.id, couponRef);
+  const coupon=reactivating?null:await reserveCoupon(db, user.id, couponRef);
   let {data:catalog,error:catalogError}=await db.from("paypal_catalog").select("product_id,monthly_standard_plan_id,monthly_promo_plan_id").eq("environment",metadataEnvironment).maybeSingle();
   if(catalogError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(!catalog){
@@ -64,7 +67,7 @@ Deno.serve(async(req:Request)=>{
   if(insertError||!row?.id)throw Error("SUBSCRIPTION_RECORD_FAILED");
   localId=row.id;
   const sub=await paypal(access,"/v1/billing/subscriptions","POST",{
-   plan_id:selectedPlanId,custom_id:localId,
+   plan_id:selectedPlanId,custom_id:localId,...(startTime?{start_time:startTime}:{}),
    application_context:{brand_name:"FastQR",user_action:"SUBSCRIBE_NOW",return_url:origin+"/pagos/suscripcion/resultado",cancel_url:origin+"/pagos/suscripcion/cancelada"}
   },localId);
   if(typeof sub.id!=="string")throw Error("PAYPAL_SUBSCRIPTION_API_FAILED");
