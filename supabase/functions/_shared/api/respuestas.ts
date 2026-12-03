@@ -110,7 +110,7 @@ export function respuestaImagen(resultado: ResultadoQr, requestId: string): Resp
   };
   // Un SVG abierto directo en el navegador no debe poder ejecutar nada ni cargar recursos.
   if (resultado.extension === "svg") extra["Content-Security-Policy"] = "default-src 'none'; sandbox";
-  return new Response(resultado.bytes, { status: 200, headers: cabeceras(requestId, extra) });
+  return new Response(resultado.bytes as unknown as BodyInit, { status: 200, headers: cabeceras(requestId, extra) });
 }
 
 /** Convierte cualquier excepción en un error de la API sin copiar su mensaje. */
