@@ -19,6 +19,7 @@ const TermsPage = lazy(() => import("./components/LegalPages").then((m) => ({ de
 const ContactPage = lazy(() => import("./components/LegalPages").then((m) => ({ default: m.ContactPage })));
 import DashboardCredits from "./components/DashboardCredits";
 import QrPresetGallery from "./components/QrPresetGallery";
+import { shouldSuggestType } from "./components/editor/rubroTemplates";
 import friendlyError from "./utils/friendlyError";
 import { DesignToolbar, SavedStyles, QrInsights, SwatchRow, EditorSectionNav } from "./components/editor/EditorTools";
 import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSavedStyles, MAX_SAVED_STYLES } from "./components/editor/qrDesign";
@@ -3227,6 +3228,9 @@ function App() {
                   setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false);
                   setCustomCornerDotColorEnabled(false); setQuietZone(16);
                   setErrorCorrectionLevel("H"); setGenerated(false);
+                  // Las plantillas por rubro sugieren el tipo, solo si no hay nada escrito.
+                  const suggested = shouldSuggestType(preset, { qrType, content, wifiName, vcardName });
+                  if (suggested) changeType(suggested);
                 }}
                 onSelectLogo={(logo) => {
                   if (!generatorUnlocked) return;
