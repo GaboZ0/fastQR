@@ -7268,3 +7268,6 @@ button,a,[role=button]{touch-action:manipulation}
 @keyframes qrStudioEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){.qr-studio-gallery{padding:15px}.qr-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qr-logo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.qr-studio-gallery,.qr-template-card,.qr-logo-option,.qr-studio-tabs button{animation:none!important;transition:none!important}}
+
+.profile-subscription-reactivate { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #0f766e; color: #fff; font-weight: 700; cursor: pointer; }
+.profile-subscription-reactivate:disabled { opacity: .6; cursor: wait; }
