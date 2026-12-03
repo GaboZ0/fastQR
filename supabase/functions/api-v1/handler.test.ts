@@ -273,3 +273,106 @@ describe("la URL del cliente no sale en ninguna parte", () => {
     expect(salidaConsola()).not.toContain("SECRETO");
   });
 });
+
+const itemLote = (id: string, extra: Record<string, unknown> = {}) => ({ id, ...cuerpoQr(), ...extra });
+const lote = (items: unknown[]) => ({ items });
+const aBase64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+
+describe("POST /qr/lote", () => {
+  it("200 con items {id, formato, mime, base64} y un solo pedido de cupo", async () => {
+    const { deps, admin } = await armar();
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b", { formato: "png" }), itemLote("c", { formato: "pdf" })])), deps);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toMatch(/^application\/json/);
+    seguras(r);
+    const { items } = await r.json();
+    expect(items.map((i: { id: string }) => i.id)).toEqual(["a", "b", "c"]);
+    expect(items.map((i: { formato: string }) => i.formato)).toEqual(["svg", "png", "pdf"]);
+    expect(items.map((i: { mime: string }) => i.mime)).toEqual(["image/svg+xml", "image/png", "application/pdf"]);
+    expect(Object.keys(items[0]).sort()).toEqual(["base64", "formato", "id", "mime"]);
+    // El primer ítem es idéntico al QR individual.
+    const solo = new Uint8Array(await (await manejar(post("/qr", cuerpoQr()), deps)).arrayBuffer());
+    expect(items[0].base64).toBe(aBase64(solo));
+    const cupos = admin.rpcCalls.filter((c) => c.fn === "api_consumir_cupo");
+    expect(cupos[0].args).toEqual({ p_key_id: "key-1", p_pedidos: 1 });
+    expect(admin.rpcCalls.find((c) => c.fn === "api_registrar_uso")?.args).toEqual({ p_key_id: "key-1", p_formato: "ninguno", p_resultado: "ok", p_unidades: 3 });
+  });
+  it("403 LOTE_NO_PERMITIDO sin consumir cupo", async () => {
+    const { deps, admin } = await armar({ lote: false });
+    const r = await manejar(post("/qr/lote", lote([itemLote("a")])), deps);
+    expect(r.status).toBe(403);
+    expect((await r.json()).codigo).toBe("LOTE_NO_PERMITIDO");
+    expect(admin.rpcCalls.some((c) => c.fn === "api_consumir_cupo")).toBe(false);
+  });
+  it("400 con el índice del ítem inválido y sin consumir cupo", async () => {
+    const { deps, admin } = await armar();
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b", { contenido: "nope" })])), deps);
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ codigo: "CONTENIDO_INVALIDO", indice: 1 });
+    expect(admin.rpcCalls.some((c) => c.fn === "api_consumir_cupo")).toBe(false);
+  });
+  it("400 por más de 50 ítems, ids repetidos o lista vacía", async () => {
+    const { deps } = await armar();
+    const muchos = Array.from({ length: 51 }, (_, i) => itemLote(`i${i}`));
+    expect((await (await manejar(post("/qr/lote", lote(muchos)), deps)).json()).codigo).toBe("LOTE_DEMASIADO_GRANDE");
+    expect((await (await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("a")])), deps)).json()).codigo).toBe("ID_DUPLICADO");
+    expect((await manejar(post("/qr/lote", lote([])), deps)).status).toBe(400);
+  });
+  it("acepta 50 ítems", async () => {
+    const { deps } = await armar();
+    const r = await manejar(post("/qr/lote", lote(Array.from({ length: 50 }, (_, i) => itemLote(`i${i}`)))), deps);
+    expect(r.status).toBe(200);
+    expect((await r.json()).items).toHaveLength(50);
+  });
+  it("403 FORMATO_NO_PERMITIDO con índice", async () => {
+    const { deps } = await armar({ formatos: ["svg"] });
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b", { formato: "pdf" })])), deps);
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ codigo: "FORMATO_NO_PERMITIDO", indice: 1 });
+  });
+  it("tope de 256 KB: acepta más de 64 KB y rechaza más de 256 KB con 413", async () => {
+    const { deps } = await armar();
+    const medio = JSON.stringify({ ...lote([itemLote("a")]), relleno: "x".repeat(100 * 1024) });
+    expect((await manejar(post("/qr/lote", medio), deps)).status).toBe(400); // pasó el tope; la validación rechaza la clave extra
+    const grande = JSON.stringify({ ...lote([itemLote("a")]), relleno: "x".repeat(260 * 1024) });
+    expect((await manejar(post("/qr/lote", grande, { "Content-Length": "5" }), deps)).status).toBe(413);
+  });
+  it("415 sin JSON y 401 sin clave", async () => {
+    const { deps } = await armar();
+    expect((await manejar(post("/qr/lote", lote([itemLote("a")]), { "Content-Type": "text/plain" }), deps)).status).toBe(415);
+    expect((await manejar(post("/qr/lote", lote([itemLote("a")]), { Authorization: "" }), deps)).status).toBe(401);
+  });
+  it("429 y 503 como en el QR individual", async () => {
+    const limite = await manejar(post("/qr/lote", lote([itemLote("a")])), (await armar({ cupo: { permitido: false, retry_after: 5, alcance: "dia" } })).deps);
+    expect(limite.status).toBe(429);
+    expect(limite.headers.get("Retry-After")).toBe("5");
+    expect((await manejar(post("/qr/lote", lote([itemLote("a")])), (await armar({ cupo: "error" })).deps)).status).toBe(503);
+  });
+  it("si un ítem falla al generarse, falla todo el lote con su índice y sin copiar el error", async () => {
+    const { admin } = await armar();
+    let n = 0;
+    const render = () => { if (n++ === 2) throw new Error(`falló ${URL_SECRETA}`); return { bytes: Uint8Array.of(1), contentType: "image/svg+xml", extension: "svg" as const }; };
+    const reportes: string[] = [];
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b"), itemLote("c")])), { admin, render, reportar: (c, e) => { reportes.push(`${c}/${e}`); } });
+    expect(r.status).toBe(500);
+    const texto = await r.text();
+    expect(JSON.parse(texto)).toMatchObject({ codigo: "ERROR_INTERNO", indice: 2 });
+    expect(texto).not.toContain("SECRETO");
+    expect(reportes).toEqual(["ERROR_INTERNO/render"]);
+  });
+});
+
+describe("GET /openapi.json", () => {
+  it("es público y devuelve el documento OpenAPI 3.1", async () => {
+    const { deps, admin } = await armar();
+    const r = await manejar(get("/openapi.json"), deps);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Content-Type")).toMatch(/^application\/json/);
+    seguras(r);
+    expect((await r.json()).openapi).toBe("3.1.0");
+    expect(admin.rpcCalls).toEqual([]);
+  });
+  it("405 con POST", async () => {
+    expect((await manejar(post("/openapi.json", {}), (await armar()).deps)).status).toBe(405);
+  });
+});

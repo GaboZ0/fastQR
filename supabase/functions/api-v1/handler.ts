@@ -14,7 +14,8 @@ import {
   type CodigoApi,
   type ErrorApi,
 } from "../_shared/api/respuestas.ts";
-import { MAX_BYTES_CUERPO, validarContentType, validarQr } from "../_shared/api/validar.ts";
+import { generarOpenApi } from "../_shared/api/openapi.ts";
+import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, validarContentType, validarLote, validarQr } from "../_shared/api/validar.ts";
 
 export interface Dependencias {
   admin: AdminLike;
@@ -119,6 +120,45 @@ async function crearQr(c: Contexto): Promise<Response> {
   return respuestaImagen(resultado, c.id);
 }
 
+function aBase64(bytes: Uint8Array): string {
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
+}
+
+async function crearLote(c: Contexto): Promise<Response> {
+  const prep = await prepararPedido(c, MAX_BYTES_CUERPO_LOTE);
+  if ("respuesta" in prep) return prep.respuesta;
+  if (!prep.cliente.lotePermitido) return await rechazar(c, { codigo: "LOTE_NO_PERMITIDO" });
+  c.etapa = "validacion";
+  const v = validarLote(prep.json);
+  if (!v.ok) return await rechazar(c, v.error);
+  const noPermitido = v.valor.findIndex((i) => !prep.cliente.formatos.includes(i.formato));
+  if (noPermitido >= 0) return await rechazar(c, { codigo: "FORMATO_NO_PERMITIDO", indice: noPermitido });
+  const sinCupo = await pedirCupo(c);
+  if (sinCupo) return sinCupo;
+  c.etapa = "render";
+  const items = [];
+  for (const [indice, item] of v.valor.entries()) {
+    try {
+      const { id, ...parametros } = item;
+      const r = c.render(parametros);
+      items.push({ id, formato: r.extension, mime: r.contentType, base64: aBase64(r.bytes) });
+    } catch (e) {
+      // Falla todo el lote: se informa el índice y nunca el error original.
+      const error = errorDesdeExcepcion(e);
+      if (error.codigo === "ERROR_INTERNO") c.reportar("ERROR_INTERNO", c.etapa);
+      return await rechazar(c, { ...error, indice });
+    }
+  }
+  await registrarUso(c.admin, c.keyId, null, "ok", items.length);
+  return respuestaJson({ items }, 200, c.id);
+}
+
+function openapi(c: Contexto): Promise<Response> {
+  return Promise.resolve(respuestaJson(generarOpenApi(), 200, c.id));
+}
+
 async function estado(c: Contexto): Promise<Response> {
   c.etapa = "estado";
   try {
@@ -132,8 +172,13 @@ async function estado(c: Contexto): Promise<Response> {
 
 const RUTAS: Ruta[] = [
   { ruta: "/qr", metodo: "POST", manejador: crearQr },
+  { ruta: "/qr/lote", metodo: "POST", manejador: crearLote },
   { ruta: "/estado", metodo: "GET", manejador: estado },
+  { ruta: "/openapi.json", metodo: "GET", manejador: openapi },
 ];
+
+/** Rutas que atiende el handler (la documentación OpenAPI se contrasta contra esta lista). */
+export const RUTAS_DECLARADAS: ReadonlyArray<{ ruta: string; metodo: string }> = RUTAS.map(({ ruta, metodo }) => ({ ruta, metodo }));
 
 /** Quita el prefijo de la función (`/functions/v1/api-v1`) y la barra final. */
 export function rutaInterna(pathname: string): string {
