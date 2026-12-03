@@ -3,6 +3,7 @@ const friendlyError = (error, fallback = "No pudimos completar la operación. In
   const message = String(raw).toLowerCase();
   if (/insufficient[_ ]credits|no[_ ]credits|not enough credits|insufficient balance|sin créditos|sin creditos/.test(message)) return "No tenés créditos disponibles para esta acción. Consultá tu saldo en «Mis créditos».";
   if (/payer is associated with a different site|different site/.test(message)) return "La cuenta Buyer de prueba pertenece a un sitio distinto del vendedor. Usá el correo de la cuenta Buyer de prueba creada para Argentina (MLA).";
+  if (/ya tenés una suscripción activa|ya tenes una suscripcion activa|subscription_already_active/.test(message)) return "Ya tenés una suscripción activa. Cancelá la renovación actual antes de crear otra.";
   if (/payer_email_required/.test(message)) return "Falta el correo del pagador para crear la suscripción.";
   if (/unauthorized|jwt|token.*expired|session.*expired|not authenticated/.test(message)) return "Tu sesión venció. Volvé a iniciar sesión para continuar.";
   if (/forbidden|permission denied|not allowed|row-level security|rls/.test(message)) return "No tenés permisos para realizar esta acción.";

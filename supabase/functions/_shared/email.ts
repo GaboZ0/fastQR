@@ -52,3 +52,26 @@ export async function sendEmail(to: string, mail: Mail): Promise<{ ok: boolean; 
     return { ok: false, error: "RESEND_NETWORK" };
   }
 }
+
+export interface PastDueInput { provider: string; reminder: boolean }
+
+export function pastDueMail(i: PastDueInput): Mail {
+  const subject = i.reminder
+    ? "Recordatorio: no pudimos cobrar tu renovación / Reminder: we couldn't charge your renewal"
+    : "No pudimos cobrar tu renovación de fastqr / We couldn't charge your fastqr renewal";
+  const link = `${SITE}/pagos`;
+  const body = `<p>El cobro de tu suscripción en <b>${escapeHtml(i.provider)}</b> no pudo procesarse. ${escapeHtml(i.provider)} va a reintentarlo, pero para no perder tu plan conviene actualizar el medio de pago en tu cuenta de ${escapeHtml(i.provider)}. Podés ver el estado de tu plan en <a href="${link}">fastqr</a>.</p>` +
+    `<p>The charge for your <b>${escapeHtml(i.provider)}</b> subscription could not be processed. ${escapeHtml(i.provider)} will retry, but to keep your plan, update your payment method in your ${escapeHtml(i.provider)} account. You can check your plan status on <a href="${link}">fastqr</a>.</p>`;
+  const text = `El cobro en ${i.provider} falló. Actualizá tu medio de pago en ${i.provider} / Please update your payment method in ${i.provider}: ${link}`;
+  return { subject, html: shell(subject, body), text };
+}
+
+export interface DuplicateAlertInput { userId: string; provider: string; subscriptionId: string; stage: string }
+
+export function duplicateSubscriptionMail(i: DuplicateAlertInput): Mail {
+  const subject = "Alerta fastqr: intento de segunda suscripción activa";
+  const rows = [["Usuario", i.userId], ["Proveedor", i.provider], ["Suscripción", i.subscriptionId], ["Etapa", i.stage]];
+  const html = shell(subject, `<p>Un usuario con una suscripción viva intentó activar otra. Revisá en el proveedor si hay que cancelar la sobrante o reembolsar.</p><table>` +
+    rows.map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#666">${k}</td><td>${escapeHtml(v)}</td></tr>`).join("") + `</table>`);
+  return { subject, html, text: `${subject}\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}` };
+}

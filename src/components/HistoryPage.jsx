@@ -1,20 +1,31 @@
 import { Trash2, Search, LoaderCircle, QrCode, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import { translateText } from "../i18n";
+import HistoryLibrary from "./HistoryLibrary";
 
 // Página extraída de App.jsx sin cambios de comportamiento. Recibe por props el estado que usa.
 export default function HistoryPage({ language, authUser, clearHistory, deleteHistoryItem, filteredHistoryItems, historyBusy, historyError, historyFilter, historyItems, historySearch, navigateToPage, restoreHistoryItem, setHistoryFilter, setHistorySearch }) {
   const tr = (value) => translateText(language, value);
+  // Al vaciar el historial se remonta la biblioteca para que vuelva a leer de la base.
+  const [libraryKey, setLibraryKey] = useState(0);
+  const clearAndRefresh = async () => { if ((await clearHistory()) === true) setLibraryKey((n) => n + 1); };
   return (
       <section className="qr-history-page">
         <div className="qr-history-heading">
           <div>
             <span className="eyebrow">{tr("TU COLECCIÓN")}</span>
             <h1>{tr("Mis códigos QR")}</h1>
-            <p>{tr("Consultá y recuperá tus últimos 10 códigos generados.")}</p>
+            <p>{authUser ? tr("Organizá tus QR en carpetas, recuperalos y exportalos.") : tr("Consultá y recuperá tus últimos 10 códigos generados.")}</p>
           </div>
-          {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearHistory}><Trash2 size={16} /> {tr("Vaciar historial")}</button>}
+          {historyItems.length > 0 && <button type="button" className="history-clear-button" onClick={clearAndRefresh}><Trash2 size={16} /> {tr("Vaciar historial")}</button>}
         </div>
         <div className="history-account-note">{authUser ? tr("Historial sincronizado con tu cuenta.") : tr("Historial guardado en este navegador. Iniciá sesión para sincronizar tus QR entre dispositivos.")}</div>
+        {authUser ? (
+          <>
+            {historyError && <p className="history-feedback error">{historyError}</p>}
+            <HistoryLibrary key={libraryKey} language={language} authUser={authUser} deleteHistoryItem={deleteHistoryItem} historyFilter={historyFilter} historySearch={historySearch} restoreHistoryItem={restoreHistoryItem} setHistoryFilter={setHistoryFilter} setHistorySearch={setHistorySearch} />
+          </>
+        ) : (<>
         {historyItems.length > 0 && (
           <div className="history-tools">
             <label className="history-search">
@@ -62,6 +73,7 @@ export default function HistoryPage({ language, authUser, clearHistory, deleteHi
             )}
           </>
         )}
+        </>)}
       </section>
   );
 }

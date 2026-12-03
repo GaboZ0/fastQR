@@ -1,4 +1,6 @@
 import { readReactivateFlag, reactivationStart } from "../_shared/reactivation.ts";
+import { alertDuplicateSubscription, findLiveSubscription } from "../_shared/subscriptions.ts";
+import { reportError } from "../_shared/sentry.ts";
 import { reserveCoupon } from "../_shared/coupons.ts";
 import { releaseCouponByRef } from "../_shared/coupons-release.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
@@ -62,6 +64,7 @@ function fail(req: Request, error: unknown) {
     RATE_UNAVAILABLE: [503, "No pudimos obtener una cotización actualizada."],
     SUBSCRIPTION_RECORD_FAILED: [500, "No se pudo registrar la suscripción."],
     PROMOTION_LOOKUP_FAILED: [500, "No se pudo validar el beneficio promocional."],
+    SUBSCRIPTION_ALREADY_ACTIVE: [409, "Ya tenés una suscripción activa. Cancelá la renovación actual antes de crear otra."],
     MP_SUBSCRIPTION_FAILED: [502, "Mercado Pago no pudo crear la suscripción."],
   };
   const [status, message] = messages[code] ?? [500, "No se pudo iniciar la suscripción con Mercado Pago."];
@@ -108,6 +111,13 @@ Deno.serve(async (req: Request) => {
       const { error } = await admin.from("premium_subscriptions").update({ status: "cancelled", updated_at: new Date().toISOString() })
         .eq("id", existing.id).eq("status", "pending");
       if (error) throw new Error("SUBSCRIPTION_RECORD_FAILED");
+    }
+
+    const liveElsewhere = await findLiveSubscription(admin, user.id, "production");
+    if (liveElsewhere) {
+      // Misma cuenta con su propia suscripción (por ejemplo past_due): se bloquea con mensaje claro, sin alertar al admin.
+      if (liveElsewhere.provider !== "mercadopago") await alertDuplicateSubscription(admin, { userId: user.id, provider: "mercadopago", subscriptionId: String(liveElsewhere.provider_subscription_id ?? liveElsewhere.id), stage: "create-subscription" }, { report: reportError });
+      throw new Error("SUBSCRIPTION_ALREADY_ACTIVE");
     }
 
     const rateResponse = await fetch("https://dolarapi.com/v1/dolares/bolsa", {

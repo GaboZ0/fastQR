@@ -22,7 +22,7 @@ Notas:
 ```powershell
 npx supabase secrets set RESEND_API_KEY=re_xxx EMAIL_DISPATCH_SECRET=<cadena-larga-aleatoria> --project-ref iilapyilhqqlckwswrii
 ```
-Opcional: `EMAIL_FROM="fastqr <avisos@fastqr.com.ar>"` (debe ser del dominio verificado).
+Opcional: `EMAIL_FROM="fastqr <avisos@fastqr.com.ar>"` (debe ser del dominio verificado). Para las alertas de suscripción duplicada: `ADMIN_ALERT_EMAIL=tu@correo`.
 
 ## 3. Despliegue
 Primero la migración `email_outbox` y luego `npx supabase functions deploy email-dispatch --project-ref iilapyilhqqlckwswrii`.

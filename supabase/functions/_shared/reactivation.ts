@@ -11,7 +11,7 @@ export async function reactivationStart(admin: any, userId: string, provider: st
     .eq("user_id", userId).eq("provider_environment", environment)
     .in("status", ["pending", "authorized", "active", "past_due", "paused"]).limit(1);
   if (liveError) throw new Error("SUBSCRIPTION_RECORD_FAILED");
-  if (live?.length) throw new Error("INVALID_REQUEST");
+  if (live?.length) throw new Error("SUBSCRIPTION_ALREADY_ACTIVE");
   const { data, error } = await admin.from("premium_subscriptions")
     .select("current_period_end")
     .eq("user_id", userId).eq("provider", provider).eq("provider_environment", environment).eq("status", "cancelled").eq("cancel_at_period_end", true)
