@@ -193,6 +193,8 @@ const phraseTranslations = {
   "PLAN ACTUAL": "CURRENT PLAN",
   "Consultando tu suscripción…": "Checking your subscription…",
   "Proveedor": "Provider",
+  "Organizá tus QR en carpetas, recuperalos y exportalos.": "Organize your QR codes in folders, recover them and export them.",
+  "Ya tenés una suscripción activa. Cancelá la renovación actual antes de crear otra.": "You already have an active subscription. Cancel the current renewal before creating another one.",
   "La renovación automática está cancelada.": "Automatic renewal is canceled.",
   "Tu acceso sigue hasta el": "Your access continues until",
   "Próxima renovación:": "Next renewal:",
