@@ -2553,7 +2553,7 @@ function App() {
         .eq("user_id", authUser.id);
       if (deleteError) {
         setHistoryError("No se pudo eliminar el QR: " + deleteError.message);
-        return;
+        return false;
       }
       setHistoryItems((items) => items.filter((item) => item.id !== itemId));
     } else {
@@ -2563,24 +2563,27 @@ function App() {
         setHistoryItems(updated);
       } catch {
         setHistoryError(tr("No se pudo actualizar el historial de este navegador."));
+        return false;
       }
     }
+    return true;
   };
 
   const clearHistory = async () => {
-    if (!window.confirm(tr("¿Querés eliminar todos los QR de tu historial? Esta acción no se puede deshacer."))) return;
+    if (!window.confirm(tr("¿Querés eliminar todos los QR de tu historial? Esta acción no se puede deshacer."))) return false;
     setHistoryError("");
     if (authUser) {
       const { error: deleteError } = await supabase.from("qr_history").delete().eq("user_id", authUser.id);
       if (deleteError) {
         setHistoryError("No se pudo vaciar el historial: " + deleteError.message);
-        return;
+        return false;
       }
     } else {
       try { localStorage.removeItem(HISTORY_STORAGE_KEY); }
-      catch { setHistoryError(tr("No se pudo vaciar el historial del navegador.")); return; }
+      catch { setHistoryError(tr("No se pudo vaciar el historial del navegador.")); return false; }
     }
     setHistoryItems([]);
+    return true;
   };
 
   const restoreHistoryItem = (item) => {
