@@ -62,7 +62,7 @@ Verificar si los logs de Supabase guardan la cabecera `Authorization`; si es as�
 8. Versión completa (formulario, `api-admin`, panel, correos): ~5,5 días más (total ~12).
 
 ## Decisiones cerradas (3 de diciembre de 2026)
-- Ruta: `fastqr.com.ar/api/v1` (por Vercel). Alcance inicial: **versión mínima sin panel** (aprobación con funciones SQL); la versión completa queda para después.
+- Ruta: `www.fastqr.com.ar/api/v1` (el dominio sin www redirige con 308 y algunos clientes pierden la cabecera Authorization) (por Vercel). Alcance inicial: **versión mínima sin panel** (aprobación con funciones SQL); la versión completa queda para después.
 - Límites por clave, medidos en **pedidos** (cada pedido es un QR o un lote de hasta 50): **9.000 pedidos por día** (hasta 450.000 QR), **60 pedidos por minuto**, y un **tope mensual propio de 300.000 pedidos** para dejar al menos 200.000 invocaciones al resto de fastqr (plan Free de Supabase: 500.000 por mes). Aviso por correo al 80 % del tope diario y mensual. Aumentos a pedido, con 48 h de aviso.
 - Lotes: hasta 50 QR por pedido; se recomienda SVG para lotes (el más liviano). Si el lote de PNG de 2048 px en nivel H se acerca a 1 s de CPU, bajar el tope de PNG a 20.
 - Mecánica para SIPROCEF (va en la documentación para ellos): agrupar los analíticos de la remesa en pedidos de hasta 50; el lote sale al llenarse, al terminar la remesa o a los 2 minutos como máximo; ante 429, error o 5 s sin respuesta usan su generador interno al instante (sin cola ni demora artificial); guardan la imagen junto al analítico. Cualquier ventana de espera adicional es decisión del Ministerio, no la impone la API.
