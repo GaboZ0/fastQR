@@ -18,7 +18,10 @@ export function useFolders({ userId, language = "es" }) {
   const queryKey = `${userId}|${kind}|${folderFilter}|${reloadTick}`;
   const loading = loadedKey !== queryKey;
 
-  const fail = useCallback((err) => { setError(folderErrorMessage(err, language)); return false; }, [language]);
+  // El idioma va en una ref para que cambiarlo no recree `fail` ni dispare una recarga de la primera página.
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const fail = useCallback((err) => { setError(folderErrorMessage(err, languageRef.current)); return false; }, []);
 
   useEffect(() => {
     if (!userId) return undefined;
