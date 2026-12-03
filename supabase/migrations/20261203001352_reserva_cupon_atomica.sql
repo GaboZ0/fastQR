@@ -31,7 +31,11 @@ as $$
        and (k.starts_at is null or k.starts_at <= now())
        and (k.ends_at is null or k.ends_at > now())
        and (c.reserved_until is null or c.reserved_until <= now() or c.reserved_by_ref = p_ref)
-     order by c.activated_at desc
+       and not exists (
+         select 1 from public.user_promotion_coupons o
+          where o.user_id = p_user and o.redeemed_at is null and o.reserved_until > now()
+            and o.reserved_by_ref is distinct from p_ref)
+     order by (c.reserved_by_ref = p_ref) desc nulls last, c.activated_at desc
      limit 1
      for update of c skip locked
   ), reserved as (
