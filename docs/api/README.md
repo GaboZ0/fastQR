@@ -40,7 +40,7 @@ Devuelve la imagen del QR en el formato pedido. Requiere `Content-Type: applicat
 | `estatico` | `true` | sí | | Tiene que ser `true`: la API solo genera QR estáticos. |
 | `correccion` | `L`, `M`, `Q`, `H` | no | `M` | Nivel de corrección de errores. |
 | `margen_modulos` | entero 0 a 16 | no | `0` | Margen (zona silenciosa) en módulos. |
-| `tamano_px` | entero 128 a 2048 | no | `512` | Lado del PNG en píxeles. SVG y PDF son vectoriales. |
+| `tamano_px` | entero 128 a 2048 | no | `512` | Lado del PNG en píxeles. Si el QR no entra con 1 px por módulo como mínimo, el PNG sale más grande que lo pedido (la escala por módulo es un entero). SVG y PDF son vectoriales. |
 | `color` | `#RRGGBB` | no | `#000000` | Color de los módulos. |
 | `fondo` | `#RRGGBB` | no | `#FFFFFF` | Color de fondo. |
 
@@ -128,7 +128,7 @@ if ($estado !== 200) { /* $imagen trae el JSON de error */ }
 
 ## POST /qr/lote
 
-Hasta **50** QR en un solo pedido; **cuenta como un único pedido** para los límites. Cuerpo de hasta **256 KB**. Requiere que tu clave tenga los lotes habilitados (si no, `LOTE_NO_PERMITIDO`).
+Hasta **50** QR en un solo pedido (**20** si algún ítem es `png`, que es el formato más costoso de generar); **cuenta como un único pedido** para los límites. Cuerpo de hasta **256 KB**. Requiere que tu clave tenga los lotes habilitados (si no, `LOTE_NO_PERMITIDO`).
 
 Cuerpo: `{ "items": [ ... ] }`, donde cada ítem lleva los mismos campos que `/qr` más un `id` obligatorio y único dentro del lote (`^[A-Za-z0-9_-]{1,64}$`). Cada ítem puede tener su propio `formato`.
 
@@ -137,6 +137,8 @@ Respuesta 200 (`application/json`), en el mismo orden del pedido:
 ```json
 { "items": [ { "id": "a1", "formato": "svg", "mime": "image/svg+xml", "base64": "PHN2Zy..." } ] }
 ```
+
+**Presupuesto de CPU.** Si generar el lote lleva más de **1500 ms** de CPU, la API corta y responde **503** `SERVICIO_NO_DISPONIBLE` con `Retry-After: 5`, sin devolver resultados parciales. El pedido **ya está cobrado** (cuenta contra tus límites): reenviá el lote en partes más chicas o en SVG.
 
 Si un ítem es inválido o falla, **falla todo el lote** y el error incluye `indice` (posición del ítem, desde 0). No se devuelve nada parcial.
 
@@ -217,8 +219,8 @@ curl_close($ch);
 
 ## Otras rutas
 
-- `GET /estado`: sin autenticación y sin consumir cupo. Responde `200 {"estado":"ok"}` si el servicio y su base responden, o `503 SERVICIO_NO_DISPONIBLE`. Pensado para monitoreo externo.
-- `GET /openapi.json`: el documento OpenAPI 3.1, sin autenticación.
+- `GET /estado`: sin autenticación y sin consumir cupo. Responde `200 {"estado":"ok"}` si el servicio y su base responden, o `503 SERVICIO_NO_DISPONIBLE`. El resultado se cachea 15 segundos en el servidor, así que no refleja cambios más rápidos que eso. Pensado para monitoreo externo.
+- `GET /openapi.json`: el documento OpenAPI 3.1, sin autenticación. Es **cacheable**: responde `Cache-Control: public, max-age=3600` (las demás respuestas son `no-store`).
 
 ## Límites
 
@@ -230,7 +232,7 @@ Se miden por clave, en **pedidos** (un QR o un lote de hasta 50 cuentan como uno
 | Por día | 9.000 pedidos (hasta 450.000 QR en lotes de 50) |
 | Por mes | 300.000 pedidos |
 
-Los límites de cada clave pueden ser distintos si así se acordó. Al superar uno, la API responde **429** con la cabecera `Retry-After` (segundos a esperar, entero, mínimo 1) y el código `LIMITE_MINUTO_EXCEDIDO`, `LIMITE_DIA_EXCEDIDO` o `LIMITE_MES_EXCEDIDO`. Un pedido rechazado por límite no consume cupo. Un pedido que pide más unidades que el límite de la clave responde **422** `LOTE_EXCEDE_LIMITE`, sin `Retry-After` (reintentar no sirve: hay que achicarlo). Se avisa por correo al llegar al 80 % del tope diario y mensual. Los aumentos se piden por correo con 48 horas de aviso.
+Los límites de cada clave pueden ser distintos si así se acordó. Al superar uno, la API responde **429** con la cabecera `Retry-After` (segundos a esperar, entero, mínimo 1) y el código `LIMITE_MINUTO_EXCEDIDO`, `LIMITE_DIA_EXCEDIDO` o `LIMITE_MES_EXCEDIDO`. Un pedido rechazado por límite no consume cupo. En cambio, **un pedido autenticado que supera la validación barata (tipos, rangos, colores, formato y lote permitidos) consume cupo aunque después falle**, por ejemplo con `CONTENIDO_DEMASIADO_LARGO` (400) o con el 503 por presupuesto de CPU; los rechazos de validación previos (contenido inválido, formato no permitido, JSON mal formado, 413, 415) no lo consumen. Los pedidos sin clave válida (401) no se anotan. Un pedido que pide más unidades que el límite de la clave responde **422** `LOTE_EXCEDE_LIMITE`, sin `Retry-After` (reintentar no sirve: hay que achicarlo). Se avisa por correo al llegar al 80 % del tope diario y mensual. Los aumentos se piden por correo con 48 horas de aviso.
 
 ## Errores
 
@@ -239,11 +241,11 @@ Siempre JSON: `{ "codigo": "...", "mensaje": "...", "campo": "...", "indice": 0 
 | HTTP | Código | Significado |
 |---|---|---|
 | 400 | `CONTENIDO_INVALIDO` | El contenido no es una URL http o https válida (ver reglas arriba). |
-| 400 | `CONTENIDO_DEMASIADO_LARGO` | No entra en un QR con la corrección pedida; probá con una menor. |
+| 400 | `CONTENIDO_DEMASIADO_LARGO` | No entra en un QR con la corrección pedida; probá con una menor. Se detecta al generar, **después** de consumir el cupo. |
 | 400 | `COLOR_SIN_CONTRASTE` | `color` no es más oscuro que `fondo` o el contraste es menor a 7:1. |
 | 400 | `PARAMETRO_INVALIDO` | Parámetro desconocido o fuera de rango (incluye `id` inválido y `estatico` distinto de `true`). |
 | 400 | `CUERPO_INVALIDO` | El cuerpo no es un JSON válido en UTF-8 o no tiene la forma esperada. |
-| 400 | `LOTE_DEMASIADO_GRANDE` | Más de 50 ítems. |
+| 400 | `LOTE_DEMASIADO_GRANDE` | Más de 50 ítems, o más de 20 si el lote incluye algún PNG. |
 | 400 | `ID_DUPLICADO` | Hay ids repetidos en el lote. |
 | 401 | `NO_AUTORIZADO` | Falta la clave, es inválida, está revocada o no vino por `Authorization: Bearer`. |
 | 403 | `CLIENTE_SUSPENDIDO` | El acceso está suspendido. |
@@ -261,3 +263,4 @@ Siempre JSON: `{ "codigo": "...", "mensaje": "...", "campo": "...", "indice": 0 
 | 503 | `SERVICIO_NO_DISPONIBLE` | El servicio no está disponible por el momento; reintentá más tarde. |
 
 Recomendación: tratá cualquier 429, 5xx o falta de respuesta como una falla transitoria y tené un plan alternativo. El servicio gratuito no tiene SLA (ver las condiciones de uso).
+| 503 | `SERVICIO_NO_DISPONIBLE` | El servicio o su base no responden, o el lote superó el presupuesto de CPU (en ese caso con `Retry-After: 5`). |

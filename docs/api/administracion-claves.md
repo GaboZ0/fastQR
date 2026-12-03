@@ -92,6 +92,15 @@ El hash guardado es el SHA-256 del texto completo de la clave (UTF-8). El prefij
 2. Mandá la clave por ese canal. En el correo de aviso, si hay uno, solo se informa que la clave fue emitida y el **prefijo**, nunca la clave.
 3. Pedí confirmación de recepción y que la guarden como secreto del servidor (variable de entorno o gestor de secretos), nunca en el código ni en el navegador.
 
+## 4 bis. Antes de entregar la clave
+
+Checklist previo a la primera entrega (el dueño lo hace a mano; nada de esto lo crea el código):
+
+1. **Rate limit en Vercel.** Crear en Vercel Firewall (Project > Firewall > Custom Rules) una regla de rate limit para `/api/v1/*`, por ejemplo **30 pedidos por minuto por IP, sin importar la clave**, con acción *Deny* (429). La API limita por clave, pero un 401 o un 404 no pasa por ese cupo: sin esta regla alguien sin clave puede generar invocaciones de la función sin tope.
+2. **Logs sin la clave.** Hacer un pedido de prueba con una clave de prueba y buscar en los logs de la función y de la API de Supabase (Dashboard > Logs) que **no aparezca la cabecera `Authorization`** ni la clave. Si aparece, no entregar la clave hasta resolverlo.
+3. **Ruta con path traversal.** Probar `curl -i "https://fastqr.com.ar/api/v1/%2e%2e%2f"` (y variantes como `/api/v1/..%2f`) y confirmar que Vercel responde un error o 404 sin exponer otra función ni el SPA con datos; no debe llegar a una ruta distinta de `/api/v1/*`.
+4. **Invocaciones.** `GET /api/v1/estado` y `GET /api/v1/openapi.json` **no consumen cupo pero sí cuentan como invocaciones** de la Edge Function y de Vercel (`/openapi.json` es cacheable una hora; `/estado` cachea 15 s la consulta a la base). Tenerlo en cuenta en la regla de rate limit y en el monitoreo del consumo.
+
 ## 5. Rotar una clave (dos claves conviviendo)
 
 1. Creá la clave nueva: `select public.api_admin_crear_clave('<client_id>', 'producción 2027');`
@@ -134,11 +143,7 @@ select * from public.api_admin_uso('<client_id>');
 select * from public.api_admin_uso('<client_id>', '2026-12-01', '2026-12-31');
 ```
 
-Los pedidos rechazados por clave desconocida (401) se anotan sin clave y no aparecen en esta consulta; se ven así:
-
-```sql
-select dia, resultado, pedidos from public.api_usage_daily where key_id is null order by dia desc;
-```
+Los pedidos sin clave válida (401: falta la clave, formato incorrecto, clave inexistente, revocada o con hash incorrecto) **no se anotan**: no escriben nada en la base, para que no sirvan de vector de abuso. Se ven solo en el WAF/firewall de Vercel. Sí se anotan los de una clave válida, incluido el 403 de un cliente suspendido.
 
 Historial de decisiones de una solicitud:
 
