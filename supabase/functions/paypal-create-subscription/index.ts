@@ -1,5 +1,6 @@
 import { readReactivateFlag, reactivationStart } from "../_shared/reactivation.ts";
-import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
+import { reserveCoupon } from "../_shared/coupons.ts";
+import { releaseCouponByRef } from "../_shared/coupons-release.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"",ANON=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??"",SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
 const cors=(r:Request):HeadersInit=>{const o=r.headers.get("origin")??"",a=["https://fastqr.com.ar","https://www.fastqr.com.ar","http://localhost:5173","http://127.0.0.1:5173"];return {"Access-Control-Allow-Origin":a.includes(o)||/^https:\/\/(?:fast-qr-[a-z0-9-]+|[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(o)?o:"https://www.fastqr.com.ar","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};};

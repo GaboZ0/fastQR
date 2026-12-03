@@ -1,4 +1,5 @@
-import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
+import { reserveCoupon } from "../_shared/coupons.ts";
+import { releaseCouponByRef } from "../_shared/coupons-release.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
