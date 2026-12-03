@@ -21,7 +21,7 @@ describe('friendlyError', () => {
     ['credit expired', /créditos disponibles vencieron/],
     ['row not found', /No encontramos/],
     ['payer is associated with a different site', /Buyer de prueba/],
-    ['payer_email_required', /MP_TEST_PAYER_EMAIL/],
+    ['payer_email_required', /correo del pagador/],
   ])('traduce "%s"', (raw, expected) => {
     expect(friendlyError(new Error(raw))).toMatch(expected)
   })

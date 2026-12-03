@@ -19,10 +19,18 @@ const json = (req: Request, body: Record<string, unknown>, status = 200) =>
 
 async function cancelMercadoPago(db: any, sub: any) {
   const production = sub.provider_environment === "production";
-  const test = sub.provider_environment === "test";
-  const env = production ? Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase() : Deno.env.get("MP_TEST_ENVIRONMENT")?.trim().toLowerCase();
-  const token = production ? Deno.env.get("MP_ACCESS_TOKEN") : Deno.env.get("MP_TEST_ACCESS_TOKEN");
-  if ((!production && !test) || (production && env !== "live") || (test && env !== "test") || !token) {
+  if (!production) {
+    // Suscripción de pruebas (sandbox): ya no hay credenciales de test; no mueve dinero real, solo se marca como cancelada.
+    const { error: testError } = await db.from("premium_subscriptions").update({
+      status: "cancelled", cancel_at_period_end: true, cancelled_at: new Date().toISOString(),
+      next_payment_date: null, updated_at: new Date().toISOString(),
+    }).eq("id", sub.id);
+    if (testError) throw new Error("No se pudo registrar la cancelación de una suscripción de pruebas. La cuenta no fue eliminada.");
+    return;
+  }
+  const env = Deno.env.get("MP_ENVIRONMENT")?.trim().toLowerCase();
+  const token = Deno.env.get("MP_ACCESS_TOKEN");
+  if (env !== "live" || !token) {
     throw new Error("No están disponibles las credenciales del entorno de Mercado Pago de esta suscripción; la cuenta no fue eliminada.");
   }
   if (!sub.provider_subscription_id) throw new Error("Hay una suscripción de Mercado Pago sin identificador; contactá a soporte.");
