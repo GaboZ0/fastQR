@@ -11,9 +11,8 @@ async function deliver(admin: any, userId: string, email: string, kind: string, 
     .upsert({ user_id: userId, kind, dedupe_key: dedupeKey }, { onConflict: "dedupe_key", ignoreDuplicates: true }).select("id");
   if (error || !data?.length) return false; // ya registrado: no se repite
   const result = await sendEmail(email, mail);
-  await admin.from("email_outbox").update(result.ok
-    ? { status: "sent", sent_at: new Date().toISOString() }
-    : { status: "failed", error: result.error }).eq("id", data[0].id);
+  if (result.ok) await admin.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", data[0].id);
+  else await admin.from("email_outbox").delete().eq("id", data[0].id); // se reintenta en la próxima corrida
   return result.ok;
 }
 
@@ -39,7 +38,7 @@ Deno.serve(async (req: Request) => {
   };
 
   const { data: payments } = await admin.from("premium_payments")
-    .select("id,user_id,amount,currency,approved_at,plan_code,provider").eq("status", "approved").gt("approved_at", since).limit(BATCH);
+    .select("id,user_id,amount,currency,approved_at,plan_code,provider").eq("status", "approved").gt("approved_at", since).order("approved_at", { ascending: false }).limit(BATCH);
   for (const p of payments ?? []) {
     const to = await emailOf(p.user_id);
     if (!to) continue;

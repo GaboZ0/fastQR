@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
     
     const origin = originFor(req);
     const reactivating = await readReactivateFlag(req);
-    const startDate = reactivating ? await reactivationStart(admin, user.id, "mercadopago") : null;
+    const startDate = reactivating ? await reactivationStart(admin, user.id, "mercadopago", "production") : null;
 
     const { data: existing, error: lookupError } = await admin.from("premium_subscriptions")
       .select("id,provider_subscription_id,status")

@@ -19,7 +19,7 @@ Deno.serve(async(req:Request)=>{
  try{
   const {user,db}=await auth(req),access=await token(),origin=siteOrigin(req);
   const reactivating=await readReactivateFlag(req);
-  const startTime=reactivating?await reactivationStart(db,user.id,"paypal"):null;
+  const startTime=reactivating?await reactivationStart(db,user.id,"paypal",providerEnvironment):null;
   const {data:existing,error:existingError}=await db.from("premium_subscriptions").select("id,provider_subscription_id,status").eq("user_id",user.id).eq("provider","paypal").eq("provider_environment",providerEnvironment).in("status",["pending","authorized","active","past_due","paused"]).limit(1).maybeSingle();
   if(existingError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(existing?.provider_subscription_id)return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
