@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { reportError } from "../_shared/sentry.ts";
+import { alertDuplicateSubscription, isDuplicateSubscriptionError } from "../_shared/subscriptions.ts";
 type Obj=Record<string,unknown>;
 const URL0=Deno.env.get("SUPABASE_URL")??"",SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
 const json=(b:Obj,s=200)=>Response.json(b,{status:s,headers:{"Cache-Control":"no-store"}});
@@ -60,6 +61,7 @@ Deno.serve(async(req:Request)=>{
       if(sub.error)throw Error("SUBSCRIPTION_LOOKUP_FAILED");
       if(sub.data){
         const result=await db.rpc("paypal_fulfill_subscription_payment",{p_subscription_id:sub.data.id,p_provider_payment_id:saleId,p_amount:value,p_currency:currency,p_paid_at:paidAt});
+        if(result.error&&isDuplicateSubscriptionError(result.error)){const owner=await db.from("premium_subscriptions").select("user_id").eq("id",sub.data.id).maybeSingle();if(owner.data?.user_id)await alertDuplicateSubscription(db,{userId:owner.data.user_id,provider:"paypal",subscriptionId:agreementId,stage:"webhook"},{report:reportError});}
         if(result.error||result.data!==true)throw Error("SUBSCRIPTION_PAYMENT_REJECTED");
         handled=true;
       }

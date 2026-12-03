@@ -1,5 +1,6 @@
 import { withSupabase } from "npm:@supabase/server@1";
 import { reportError } from "../_shared/sentry.ts";
+import { alertDuplicateSubscription, isDuplicateSubscriptionError } from "../_shared/subscriptions.ts";
 
 const MP_API = "https://api.mercadopago.com";
 
@@ -567,6 +568,11 @@ async function processAuthorizedSubscriptionPayment(
 
   if (activationError) {
     console.error("Error activando renovación Premium:", activationError);
+    if (isDuplicateSubscriptionError(activationError)) {
+      const { data: dupSub } = await ctx.supabaseAdmin.from("premium_subscriptions").select("user_id")
+        .eq("provider", "mercadopago").eq("provider_subscription_id", String(preapprovalId)).maybeSingle();
+      if (dupSub?.user_id) await alertDuplicateSubscription(ctx.supabaseAdmin, { userId: dupSub.user_id, provider: "mercadopago", subscriptionId: String(preapprovalId), stage: "webhook" }, { report: reportError });
+    }
     return jsonResponse({
       success: false,
       error: "No se pudo registrar la renovación Premium.",
