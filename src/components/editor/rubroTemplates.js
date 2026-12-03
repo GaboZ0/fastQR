@@ -28,9 +28,11 @@ export const rubroPresetById = (id) => RUBRO_PRESETS.find((p) => p.id === id) ||
  * Devuelve el tipo de QR a sugerir al aplicar una plantilla, o null si no hay que tocar nada.
  * Solo cambia de tipo con el formulario vacío, para no borrar lo que la persona ya escribió.
  */
-export function shouldSuggestType(preset, { qrType, content = "", wifiName = "", vcardName = "" } = {}) {
+export function shouldSuggestType(preset, { qrType, content = "", wifiName = "", wifiPassword = "", vcardName = "", vcardPhone = "", vcardEmail = "", vcardOrganization = "", extra = {} } = {}) {
   const type = preset?.suggestedType;
   if (!type || type === qrType) return null;
-  if (String(content).trim() || String(wifiName).trim() || String(vcardName).trim()) return null;
+  // changeType vacía todos estos campos: si hay algo cargado en cualquiera, no se cambia el tipo.
+  const typed = [content, wifiName, wifiPassword, vcardName, vcardPhone, vcardEmail, vcardOrganization, ...Object.values(extra || {})];
+  if (typed.some((value) => String(value ?? "").trim())) return null;
   return type;
 }

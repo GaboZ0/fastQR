@@ -319,6 +319,6 @@ test.describe('Suscripción ya activa (409)', () => {
     })
     await openProfile(page)
     await page.getByRole('button', { name: 'Reactivar renovación' }).click()
-    await expect(page.getByText('Ya tenés una suscripción activa.')).toBeVisible({ timeout: 3000 })
+    await expect(page.getByText(/Ya tenés una suscripción activa/).first()).toBeVisible({ timeout: 3000 })
   })
 })

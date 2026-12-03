@@ -52,6 +52,10 @@ describe("plantillas por rubro", () => {
     expect(shouldSuggestType(rubroPresetById("menu-restaurante"), vacio)).toBeNull();
     expect(shouldSuggestType(rubroPresetById("wifi-local"), { ...vacio, content: "https://mitienda.com" })).toBeNull();
     expect(shouldSuggestType(rubroPresetById("tarjeta-contacto"), { ...vacio, qrType: "wifi", wifiName: "Casa" })).toBeNull();
+    // Datos de otros tipos (correo, SMS, evento…, contraseña de Wi-Fi, teléfono de vCard) tampoco se pisan.
+    expect(shouldSuggestType(rubroPresetById("wifi-local"), { ...vacio, qrType: "email", extra: { to: "ana@ejemplo.com" } })).toBeNull();
+    expect(shouldSuggestType(rubroPresetById("menu-restaurante"), { ...vacio, qrType: "wifi", wifiPassword: "secreta123" })).toBeNull();
+    expect(shouldSuggestType(rubroPresetById("wifi-local"), { ...vacio, vcardPhone: "+54911" })).toBeNull();
     expect(shouldSuggestType({ id: "x" }, vacio)).toBeNull();
     expect(shouldSuggestType(null, vacio)).toBeNull();
   });

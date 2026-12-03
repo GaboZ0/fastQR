@@ -3234,7 +3234,7 @@ function App() {
                   setCustomCornerDotColorEnabled(false); setQuietZone(16);
                   setErrorCorrectionLevel("H"); setGenerated(false);
                   // Las plantillas por rubro sugieren el tipo, solo si no hay nada escrito.
-                  const suggested = shouldSuggestType(preset, { qrType, content, wifiName, vcardName });
+                  const suggested = shouldSuggestType(preset, { qrType, content, wifiName, wifiPassword, vcardName, vcardPhone, vcardEmail, vcardOrganization, extra });
                   if (suggested) changeType(suggested);
                 }}
                 onSelectLogo={(logo) => {
