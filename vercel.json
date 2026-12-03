@@ -16,6 +16,10 @@
       "destination": "https://iilapyilhqqlckwswrii.supabase.co/functions/v1/credits-resolve-dynamic-qr?slug=:slug"
     },
     {
+      "source": "/api/v1/:path*",
+      "destination": "https://iilapyilhqqlckwswrii.supabase.co/functions/v1/api-v1/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -1,7 +1,17 @@
 // Cliente de Supabase falso y mínimo para probar funciones sin red (solo para tests).
 type Row = Record<string, any>;
-export function fakeAdmin(tables: Record<string, Row[]>) {
+type RpcHandler = (args: Row) => { data?: unknown; error?: unknown } | Promise<{ data?: unknown; error?: unknown }>;
+export function fakeAdmin(tables: Record<string, Row[]>, rpcs: Record<string, RpcHandler> = {}) {
   const log: Array<{ table: string; op: string; row?: Row }> = [];
+  const rpcCalls: Array<{ fn: string; args: Row }> = [];
+  // rpc falso: llama al manejador registrado (o devuelve error si la función no está definida).
+  const rpc = async (fn: string, args: Row = {}) => {
+    rpcCalls.push({ fn, args });
+    const h = rpcs[fn];
+    if (!h) return { data: null, error: { message: "rpc no definida" } };
+    const r = await h(args);
+    return { data: r.data ?? null, error: r.error ?? null };
+  };
   const from = (table: string) => {
     tables[table] ??= [];
     let rows = tables[table];
@@ -34,5 +44,5 @@ export function fakeAdmin(tables: Record<string, Row[]>) {
     };
     return q;
   };
-  return { from, tables, log };
+  return { from, rpc, tables, log, rpcCalls };
 }

@@ -1,7 +1,7 @@
 // Respuestas de la API cerrada. No usa json() de credits.ts (agrega CORS): es de servidor a servidor.
 // Los mensajes son fijos y los errores originales nunca se copian: pueden contener la URL del cliente.
-import { QrRenderError, type ResultadoQr } from "./qr-render";
-import { reportError } from "../sentry";
+import { QrRenderError, type ResultadoQr } from "./qr-render.ts";
+import { reportError } from "../sentry.ts";
 
 export type CodigoApi =
   | "CONTENIDO_INVALIDO"
@@ -19,8 +19,11 @@ export type CodigoApi =
   | "METODO_NO_PERMITIDO"
   | "CUERPO_DEMASIADO_GRANDE"
   | "TIPO_CONTENIDO_INVALIDO"
-  | "LIMITE_EXCEDIDO"
-  | "ERROR_INTERNO";
+  | "LIMITE_MINUTO_EXCEDIDO"
+  | "LIMITE_DIA_EXCEDIDO"
+  | "LIMITE_MES_EXCEDIDO"
+  | "ERROR_INTERNO"
+  | "SERVICIO_NO_DISPONIBLE";
 
 export interface ErrorApi {
   codigo: CodigoApi;
@@ -45,9 +48,17 @@ const CATALOGO: Record<CodigoApi, { status: number; mensaje: string }> = {
   METODO_NO_PERMITIDO: { status: 405, mensaje: "Método no permitido para esta ruta." },
   CUERPO_DEMASIADO_GRANDE: { status: 413, mensaje: "El cuerpo del pedido supera el tamaño máximo." },
   TIPO_CONTENIDO_INVALIDO: { status: 415, mensaje: "El Content-Type debe ser application/json." },
-  LIMITE_EXCEDIDO: { status: 429, mensaje: "Se superó el límite de pedidos; reintentá más tarde." },
+  LIMITE_MINUTO_EXCEDIDO: { status: 429, mensaje: "Se superó el límite de pedidos por minuto; reintentá más tarde." },
+  LIMITE_DIA_EXCEDIDO: { status: 429, mensaje: "Se superó el límite de pedidos por día; reintentá más tarde." },
+  LIMITE_MES_EXCEDIDO: { status: 429, mensaje: "Se superó el límite de pedidos por mes; reintentá más tarde." },
   ERROR_INTERNO: { status: 500, mensaje: "Error interno del servidor." },
+  SERVICIO_NO_DISPONIBLE: { status: 503, mensaje: "El servicio no está disponible por el momento; reintentá más tarde." },
 };
+
+/** Catálogo público de errores (lo usa la documentación OpenAPI). */
+export function catalogoErrores(): Array<{ codigo: CodigoApi; status: number; mensaje: string }> {
+  return (Object.keys(CATALOGO) as CodigoApi[]).map((codigo) => ({ codigo, ...CATALOGO[codigo] }));
+}
 
 export const nuevoIdPedido = (): string => crypto.randomUUID();
 
@@ -75,8 +86,9 @@ export interface OpcionesError {
 export function respuestaError(error: ErrorApi, requestId: string, opciones: OpcionesError = {}): Response {
   const entrada = CATALOGO[error.codigo];
   const extra: Record<string, string> = {};
-  if (error.codigo === "LIMITE_EXCEDIDO") extra["Retry-After"] = String(Math.max(1, Math.ceil(opciones.retryAfter ?? 1)));
+  if (entrada.status === 429) extra["Retry-After"] = String(Math.max(1, Math.ceil(opciones.retryAfter ?? 1)));
   if (opciones.allow) extra.Allow = opciones.allow;
+  if (error.codigo === "NO_AUTORIZADO") extra["WWW-Authenticate"] = "Bearer";
   const cuerpo: Record<string, unknown> = { codigo: error.codigo, mensaje: error.mensaje ?? entrada.mensaje };
   if (error.campo !== undefined) cuerpo.campo = error.campo;
   if (error.indice !== undefined) cuerpo.indice = error.indice;
@@ -99,7 +111,7 @@ export function errorDesdeExcepcion(e: unknown): ErrorApi {
   return { codigo: "ERROR_INTERNO" };
 }
 
-/** Reporta solo el código estable y la etapa; nunca el error original. Todavía no se invoca. */
+/** Reporta solo el código estable y la etapa; nunca el error original. */
 export function reportarErrorApi(codigo: CodigoApi, etapa: string): void {
   reportError(new Error(codigo), { function: "api-v1", etapa });
 }

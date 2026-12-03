@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "qrcode": "npm:qrcode@1.5.4",
+    "fflate": "npm:fflate@0.8.3"
+  }
+}

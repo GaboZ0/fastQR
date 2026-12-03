@@ -1,7 +1,7 @@
 // Validación estricta de los cuerpos de la API. Los errores llevan códigos estables y
 // mensajes fijos: nunca incluyen el contenido recibido ni nombres de claves ajenas.
-import { crearMatriz, QrRenderError, type Correccion, type FormatoQr } from "./qr-render";
-import type { ErrorApi } from "./respuestas";
+import { crearMatriz, QrRenderError, type Correccion, type FormatoQr } from "./qr-render.ts";
+import type { ErrorApi } from "./respuestas.ts";
 
 export const MAX_CARACTERES_CONTENIDO = 2048;
 export const MAX_ITEMS_LOTE = 50;

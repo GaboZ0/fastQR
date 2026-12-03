@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  catalogoErrores,
   errorDesdeExcepcion,
   reportarErrorApi,
   respuestaError,
@@ -34,12 +35,16 @@ describe("respuestaError", () => {
     ["METODO_NO_PERMITIDO", 405],
     ["CUERPO_DEMASIADO_GRANDE", 413],
     ["TIPO_CONTENIDO_INVALIDO", 415],
-    ["LIMITE_EXCEDIDO", 429],
+    ["LOTE_NO_PERMITIDO", 403],
+    ["LIMITE_MINUTO_EXCEDIDO", 429],
+    ["LIMITE_DIA_EXCEDIDO", 429],
+    ["LIMITE_MES_EXCEDIDO", 429],
     ["ERROR_INTERNO", 500],
+    ["SERVICIO_NO_DISPONIBLE", 503],
   ];
   for (const [codigo, status] of casos) {
     it(`${codigo} responde ${status} con {codigo, mensaje} y cabeceras seguras`, async () => {
-      const r = respuestaError({ codigo }, ID, codigo === "LIMITE_EXCEDIDO" ? { retryAfter: 30 } : {});
+      const r = respuestaError({ codigo }, ID, status === 429 ? { retryAfter: 30 } : {});
       expect(r.status).toBe(status);
       expect(r.headers.get("Content-Type")).toMatch(/^application\/json/);
       comunes(r);
@@ -51,8 +56,8 @@ describe("respuestaError", () => {
   }
 
   it("429 incluye Retry-After en segundos enteros (mínimo 1)", () => {
-    expect(respuestaError({ codigo: "LIMITE_EXCEDIDO" }, ID, { retryAfter: 12.3 }).headers.get("Retry-After")).toBe("13");
-    expect(respuestaError({ codigo: "LIMITE_EXCEDIDO" }, ID, { retryAfter: 0 }).headers.get("Retry-After")).toBe("1");
+    expect(respuestaError({ codigo: "LIMITE_DIA_EXCEDIDO" }, ID, { retryAfter: 12.3 }).headers.get("Retry-After")).toBe("13");
+    expect(respuestaError({ codigo: "LIMITE_MES_EXCEDIDO" }, ID, { retryAfter: 0 }).headers.get("Retry-After")).toBe("1");
     expect(respuestaError({ codigo: "NO_AUTORIZADO" }, ID).headers.get("Retry-After")).toBeNull();
   });
 
@@ -94,6 +99,15 @@ describe("errorDesdeExcepcion", () => {
     expect(JSON.stringify(e)).not.toContain("SECRETO");
     expect(errorDesdeExcepcion("texto").codigo).toBe("ERROR_INTERNO");
     expect(errorDesdeExcepcion(null).codigo).toBe("ERROR_INTERNO");
+  });
+});
+
+describe("CODIGOS_API", () => {
+  it("lista cada código del catálogo con su estado HTTP", () => {
+    const lista = catalogoErrores();
+    expect(lista.length).toBe(20);
+    expect(lista.find((c) => c.codigo === "SERVICIO_NO_DISPONIBLE")?.status).toBe(503);
+    expect(new Set(lista.map((c) => c.codigo)).size).toBe(lista.length);
   });
 });
 
