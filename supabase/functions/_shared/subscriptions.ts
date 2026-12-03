@@ -20,7 +20,7 @@ export interface DuplicateContext { userId: string; provider: string; subscripti
 type Notify = (error: unknown, context: Record<string, string>) => void;
 type Send = (to: string, mail: Mail) => Promise<{ ok: boolean; error?: string }>;
 
-export async function alertDuplicateSubscription(
+async function alertUnsafe(
   admin: any, ctx: DuplicateContext, deps: { report?: Notify; send?: Send; adminEmail?: string } = {},
 ): Promise<boolean> {
   const adminEmail = deps.adminEmail ?? Deno.env.get("ADMIN_ALERT_EMAIL") ?? "";
@@ -32,6 +32,13 @@ export async function alertDuplicateSubscription(
   if (error || !data?.length) return false;
   const result = await (deps.send ?? sendEmail)(adminEmail, duplicateSubscriptionMail(ctx));
   if (result.ok) await admin.from("email_outbox").update({ status: "sent", sent_at: new Date().toISOString() }).eq("id", data[0].id);
-  else await admin.from("email_outbox").delete().eq("id", data[0].id);
+  else await admin.from("email_outbox").update({ status: "failed", error: result.error }).eq("id", data[0].id); // sin borrar: el aviso no se repite en cada intento
   return result.ok;
+}
+
+// Nunca debe romper el flujo de pago ni tapar el error original: cualquier falla de la alerta se traga.
+export async function alertDuplicateSubscription(
+  admin: any, ctx: DuplicateContext, deps: { report?: Notify; send?: Send; adminEmail?: string } = {},
+): Promise<boolean> {
+  try { return await alertUnsafe(admin, ctx, deps); } catch { return false; }
 }

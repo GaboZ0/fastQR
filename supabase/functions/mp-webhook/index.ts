@@ -569,9 +569,11 @@ async function processAuthorizedSubscriptionPayment(
   if (activationError) {
     console.error("Error activando renovación Premium:", activationError);
     if (isDuplicateSubscriptionError(activationError)) {
-      const { data: dupSub } = await ctx.supabaseAdmin.from("premium_subscriptions").select("user_id")
-        .eq("provider", "mercadopago").eq("provider_subscription_id", String(preapprovalId)).maybeSingle();
-      if (dupSub?.user_id) await alertDuplicateSubscription(ctx.supabaseAdmin, { userId: dupSub.user_id, provider: "mercadopago", subscriptionId: String(preapprovalId), stage: "webhook" }, { report: reportError });
+      try {
+        const { data: dupSub } = await ctx.supabaseAdmin.from("premium_subscriptions").select("user_id")
+          .eq("provider", "mercadopago").eq("provider_subscription_id", String(preapprovalId)).maybeSingle();
+        if (dupSub?.user_id) await alertDuplicateSubscription(ctx.supabaseAdmin, { userId: dupSub.user_id, provider: "mercadopago", subscriptionId: String(preapprovalId), stage: "webhook" }, { report: reportError });
+      } catch (alertError) { console.error("No se pudo avisar de la suscripción duplicada:", alertError); }
     }
     return jsonResponse({
       success: false,

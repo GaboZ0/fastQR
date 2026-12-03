@@ -60,9 +60,9 @@ export function pastDueMail(i: PastDueInput): Mail {
     ? "Recordatorio: no pudimos cobrar tu renovación / Reminder: we couldn't charge your renewal"
     : "No pudimos cobrar tu renovación de fastqr / We couldn't charge your fastqr renewal";
   const link = `${SITE}/pagos`;
-  const body = `<p>El cobro de tu suscripción en <b>${escapeHtml(i.provider)}</b> no pudo procesarse. ${escapeHtml(i.provider)} va a reintentarlo, pero para no perder tu plan conviene actualizar el medio de pago en tu cuenta de ${escapeHtml(i.provider)} o <a href="${link}">volver a suscribirte</a>.</p>` +
-    `<p>The charge for your <b>${escapeHtml(i.provider)}</b> subscription could not be processed. ${escapeHtml(i.provider)} will retry, but to keep your plan, update your payment method in your ${escapeHtml(i.provider)} account or <a href="${link}">subscribe again</a>.</p>`;
-  const text = `El cobro en ${i.provider} falló. Actualizá tu medio de pago / Your ${i.provider} charge failed. Update your payment method: ${link}`;
+  const body = `<p>El cobro de tu suscripción en <b>${escapeHtml(i.provider)}</b> no pudo procesarse. ${escapeHtml(i.provider)} va a reintentarlo, pero para no perder tu plan conviene actualizar el medio de pago en tu cuenta de ${escapeHtml(i.provider)}. Podés ver el estado de tu plan en <a href="${link}">fastqr</a>.</p>` +
+    `<p>The charge for your <b>${escapeHtml(i.provider)}</b> subscription could not be processed. ${escapeHtml(i.provider)} will retry, but to keep your plan, update your payment method in your ${escapeHtml(i.provider)} account. You can check your plan status on <a href="${link}">fastqr</a>.</p>`;
+  const text = `El cobro en ${i.provider} falló. Actualizá tu medio de pago en ${i.provider} / Please update your payment method in ${i.provider}: ${link}`;
   return { subject, html: shell(subject, body), text };
 }
 

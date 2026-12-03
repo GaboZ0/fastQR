@@ -43,7 +43,7 @@ describe("runDispatch", () => {
 
   it("past_due: avisa al pasar a past_due y recuerda a los 3 días, una vez por etapa", async () => {
     const t = base();
-    t.premium_subscriptions.push({ id: "s1", user_id: "u1", provider: "mercadopago", status: "past_due", updated_at: "2026-12-10T08:00:00Z" } as never);
+    t.premium_subscriptions.push({ id: "s1", user_id: "u1", provider: "mercadopago", status: "past_due", updated_at: "2026-12-10T08:00:00Z", current_period_end: "2026-12-10T08:00:00Z" } as never);
     const send = vi.fn().mockResolvedValue({ ok: true });
     const admin = fakeAdmin(t as never);
     expect((await runDispatch(admin, send, NOW)).sent).toBe(1);

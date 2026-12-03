@@ -31,6 +31,21 @@ describe("subscriptions", () => {
     expect(report).toHaveBeenCalledTimes(1);
   });
 
+  it("si la alerta falla por dentro, no lanza ni rompe el flujo", async () => {
+    const report = vi.fn(() => { throw new Error("sentry caído"); });
+    await expect(alertDuplicateSubscription(fakeAdmin({ email_outbox: [] }), ctx, { report, adminEmail: "a@b.c" })).resolves.toBe(false);
+  });
+
+  it("si Resend falla no borra el registro, así no se repite el aviso", async () => {
+    const t = { email_outbox: [] as Array<Record<string, unknown>> };
+    const send = vi.fn().mockResolvedValue({ ok: false, error: "RESEND_500" });
+    const admin = fakeAdmin(t);
+    await alertDuplicateSubscription(admin, ctx, { send, adminEmail: "a@b.c" });
+    await alertDuplicateSubscription(admin, ctx, { send, adminEmail: "a@b.c" });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(t.email_outbox[0].status).toBe("failed");
+  });
+
   it("findLiveSubscription encuentra solo estados vivos del entorno", async () => {
     const admin = fakeAdmin({ premium_subscriptions: [
       { id: "a", user_id: "u1", provider_environment: "production", status: "cancelled" },

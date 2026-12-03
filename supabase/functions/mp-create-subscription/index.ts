@@ -115,7 +115,8 @@ Deno.serve(async (req: Request) => {
 
     const liveElsewhere = await findLiveSubscription(admin, user.id, "production");
     if (liveElsewhere) {
-      await alertDuplicateSubscription(admin, { userId: user.id, provider: "mercadopago", subscriptionId: String(liveElsewhere.provider_subscription_id ?? liveElsewhere.id), stage: "create-subscription" }, { report: reportError });
+      // Misma cuenta con su propia suscripción (por ejemplo past_due): se bloquea con mensaje claro, sin alertar al admin.
+      if (liveElsewhere.provider !== "mercadopago") await alertDuplicateSubscription(admin, { userId: user.id, provider: "mercadopago", subscriptionId: String(liveElsewhere.provider_subscription_id ?? liveElsewhere.id), stage: "create-subscription" }, { report: reportError });
       throw new Error("SUBSCRIPTION_ALREADY_ACTIVE");
     }
 

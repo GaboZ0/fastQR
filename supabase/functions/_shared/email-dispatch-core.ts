@@ -31,8 +31,9 @@ export async function runDispatch(admin: any, send: SendFn, now = Date.now()): P
     return emails.get(userId)!;
   };
 
-  const { data: payments } = await admin.from("premium_payments")
+  const { data: payments, error: paymentsError } = await admin.from("premium_payments")
     .select("id,user_id,amount,currency,approved_at,plan_code,provider").eq("status", "approved").gt("approved_at", since).order("approved_at", { ascending: false }).limit(BATCH);
+  if (paymentsError) throw new Error("PAYMENTS_QUERY_FAILED");
   for (const p of payments ?? []) {
     const to = await emailOf(p.user_id);
     if (!to) continue;
@@ -40,9 +41,10 @@ export async function runDispatch(admin: any, send: SendFn, now = Date.now()): P
     if (await deliver(admin, send, p.user_id, to, "receipt", `receipt:premium:${p.id}`, mail)) sent++;
   }
 
-  const { data: orders } = await admin.from("credit_orders")
+  const { data: orders, error: ordersError } = await admin.from("credit_orders")
     .select("id,user_id,product_code,credits_granted,amount_ars,amount_usd,currency,approved_at,status")
     .eq("status", "approved").gt("approved_at", since).order("approved_at", { ascending: false }).limit(BATCH);
+  if (ordersError) throw new Error("ORDERS_QUERY_FAILED");
   for (const o of orders ?? []) {
     const to = await emailOf(o.user_id);
     if (!to) continue;
@@ -71,15 +73,18 @@ export async function runDispatch(admin: any, send: SendFn, now = Date.now()): P
 
   // Pago fallido: aviso al pasar a past_due y recordatorios a los 3 y 6 días. El reintento del cobro lo hace
   // cada proveedor (Mercado Pago y PayPal reintentan solos); acá solo se avisa y se manda al usuario a actualizar el medio de pago.
-  const { data: pastDue } = await admin.from("premium_subscriptions")
-    .select("id,user_id,provider,updated_at").eq("status", "past_due").limit(100);
+  const { data: pastDue, error: pastDueError } = await admin.from("premium_subscriptions")
+    .select("id,user_id,provider,updated_at,current_period_end").eq("status", "past_due").limit(100);
+  if (pastDueError) throw new Error("PAST_DUE_QUERY_FAILED");
   for (const sub of pastDue ?? []) {
     const to = await emailOf(sub.user_id);
     if (!to) continue;
-    const stage = Math.min(2, Math.floor((now - Date.parse(sub.updated_at)) / (3 * DAY)));
-    if (stage < 0 || Number.isNaN(stage)) continue;
+    // Etapa según los días desde el vencimiento del cobro (no desde updated_at, que cambia con cualquier reintento de webhook).
+    const dueSince = Date.parse(sub.current_period_end ?? sub.updated_at);
+    const stage = Math.max(0, Math.min(2, Math.floor((now - dueSince) / (3 * DAY))));
+    if (Number.isNaN(stage)) continue;
     const mail = pastDueMail({ provider: providerName(sub.provider), reminder: stage > 0 });
-    if (await deliver(admin, send, sub.user_id, to, "past_due", `pastdue:${sub.id}:${stage}`, mail)) sent++;
+    if (await deliver(admin, send, sub.user_id, to, "past_due", `pastdue:${sub.id}:${String(sub.current_period_end ?? "").slice(0, 10)}:${stage}`, mail)) sent++;
   }
   return { sent };
 }

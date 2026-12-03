@@ -26,7 +26,7 @@ Deno.serve(async(req:Request)=>{
   if(existingError)throw Error("SUBSCRIPTION_RECORD_FAILED");
   if(existing?.provider_subscription_id)return json(req,{success:true,alreadyExists:true,subscriptionId:existing.provider_subscription_id,status:existing.status});
   const liveElsewhere=await findLiveSubscription(db,user.id,providerEnvironment);
-  if(liveElsewhere){await alertDuplicateSubscription(db,{userId:user.id,provider:"paypal",subscriptionId:String(liveElsewhere.provider_subscription_id??liveElsewhere.id),stage:"create-subscription"},{report:reportError});throw Error("SUBSCRIPTION_ALREADY_ACTIVE");}
+  if(liveElsewhere){if(liveElsewhere.provider!=="paypal")await alertDuplicateSubscription(db,{userId:user.id,provider:"paypal",subscriptionId:String(liveElsewhere.provider_subscription_id??liveElsewhere.id),stage:"create-subscription"},{report:reportError});throw Error("SUBSCRIPTION_ALREADY_ACTIVE");}
   const coupon=reactivating?null:await reserveCoupon(db, user.id, couponRef);
   let {data:catalog,error:catalogError}=await db.from("paypal_catalog").select("product_id,monthly_standard_plan_id,monthly_promo_plan_id").eq("environment",metadataEnvironment).maybeSingle();
   if(catalogError)throw Error("SUBSCRIPTION_RECORD_FAILED");
