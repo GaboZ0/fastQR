@@ -1,3 +1,4 @@
+import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -22,23 +23,6 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
   status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
-async function getActiveCoupon(admin: any, userId: string) {
-  const now = new Date();
-  const { data: coupons, error } = await admin.from("user_promotion_coupons")
-    .select("id, campaign_id, expires_at").eq("user_id", userId)
-    .gt("expires_at", now.toISOString()).order("activated_at", { ascending: false }).limit(5);
-  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
-  for (const coupon of coupons ?? []) {
-    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
-      .select("discount_percent, active, starts_at, ends_at").eq("id", coupon.campaign_id).maybeSingle();
-    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
-    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
-        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
-      return { id: coupon.id, percent: Number(campaign.discount_percent) };
-    }
-  }
-  return null;
-}
 
 async function authenticate(req: Request) {
   if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY) throw new Error("SERVER_CONFIGURATION_ERROR");
@@ -84,6 +68,7 @@ function fail(req: Request, error: unknown) {
 }
 
 Deno.serve(async (req: Request) => {
+  const couponRef = crypto.randomUUID();
   if (req.method === "OPTIONS") return new Response("ok", { status: 200, headers: cors(req) });
   if (req.method !== "POST") return json(req, { success: false, error: "Método no permitido." }, 405);
   try {
@@ -130,7 +115,7 @@ Deno.serve(async (req: Request) => {
         Number.isNaN(Date.parse(updated)) || Date.now() - Date.parse(updated) > 96 * 3600000 ||
         Date.parse(updated) - Date.now() > 300000) throw new Error("RATE_UNAVAILABLE");
 
-    const coupon = await getActiveCoupon(admin, user.id);
+    const coupon = await reserveCoupon(admin, user.id, couponRef);
     const standardAmountArs = Math.round(3.99 * rate * 100) / 100;
     const amountArs = Math.round((coupon ? 3.99 * (1 - coupon.percent / 100) : 3.99) * rate * 100) / 100;
     const { data: row, error: insertError } = await admin.from("premium_subscriptions").insert({
@@ -172,6 +157,7 @@ Deno.serve(async (req: Request) => {
 
     return json(req, { success: true, subscriptionId: preapproval.id, recordId: row.id, initPoint: preapproval.init_point, amountArs, standardAmountArs, discountPercent: coupon?.percent ?? 0, currency: "ARS" });
   } catch (error) {
+    await releaseCouponByRef(couponRef);
     return fail(req, error);
   }
 });

@@ -1,3 +1,4 @@
+import { reserveCoupon, releaseCouponByRef } from "../_shared/coupons.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"";
 const SUPABASE_ANON_KEY=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY")??"";
@@ -30,25 +31,6 @@ const base = PAYPAL_IS_LIVE ? "https://api-m.paypal.com" : "https://api-m.sandbo
 const providerEnvironment = PAYPAL_IS_LIVE ? "production" : "test";
 const metadataEnvironment = PAYPAL_IS_LIVE ? "live" : "sandbox";
 const fmt = (n: number) => n.toFixed(2);
-async function getActiveCoupon(admin: any, userId: string) {
-  const now = new Date();
-  const { data: coupons, error } = await admin.from("user_promotion_coupons")
-    .select("id, campaign_id, expires_at")
-    .eq("user_id", userId).gt("expires_at", now.toISOString())
-    .order("activated_at", { ascending: false }).limit(5);
-  if (error) throw new Error("PROMOTION_LOOKUP_FAILED");
-  for (const coupon of coupons ?? []) {
-    const { data: campaign, error: campaignError } = await admin.from("promotion_campaigns")
-      .select("discount_percent, active, starts_at, ends_at")
-      .eq("id", coupon.campaign_id).maybeSingle();
-    if (campaignError) throw new Error("PROMOTION_LOOKUP_FAILED");
-    if (campaign?.active && (!campaign.starts_at || Date.parse(campaign.starts_at) <= now.getTime()) &&
-        (!campaign.ends_at || Date.parse(campaign.ends_at) > now.getTime())) {
-      return { id: coupon.id, percent: Number(campaign.discount_percent) };
-    }
-  }
-  return null;
-}
 
 async function getToken() {
   const id = Deno.env.get("PAYPAL_CLIENT_ID"), secret = Deno.env.get("PAYPAL_CLIENT_SECRET");
@@ -60,6 +42,7 @@ async function getToken() {
 }
 function siteOrigin(req:Request){const origin=req.headers.get("origin")??"";const trusted=origin==="https://fastqr.com.ar"||origin==="https://www.fastqr.com.ar"||/^https:\/\/(?:fast-qr-[a-z0-9-]+|[a-z0-9-]+-fast-qr)\.vercel\.app$/i.test(origin)||origin==="http://localhost:5173"||origin==="http://127.0.0.1:5173";return trusted?origin:"https://www.fastqr.com.ar";}
 Deno.serve(async (req:Request) => {
+  const couponRef = crypto.randomUUID();
   if(req.method==="OPTIONS") return preflight(req);
   if(req.method!=="POST") return json(req,{success:false,error:"Método no permitido."},405);
   try {
@@ -86,7 +69,7 @@ Deno.serve(async (req:Request) => {
       if(!qr.ok) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
       const q=await qr.json(),rate=Number(q?.venta),updated=q?.fechaActualizacion;
       if(!Number.isFinite(rate)||rate<=0||typeof updated!=="string"||Number.isNaN(Date.parse(updated))||Date.now()-Date.parse(updated)>96*3600000||Date.parse(updated)-Date.now()>300000) throw new Error("EXCHANGE_RATE_UNAVAILABLE");
-      const coupon=await getActiveCoupon(admin,user.id);
+      const coupon=await reserveCoupon(admin, user.id, couponRef);
       const discountFactor=coupon?1-coupon.percent/100:1;
       amount=Number((selected.price*quantity*discountFactor).toFixed(2));
       const discountedUnitPrice=Number((selected.price*discountFactor).toFixed(4));
@@ -107,7 +90,7 @@ Deno.serve(async (req:Request) => {
       const plans:Record<string,{amount:number;months:number;label:string}>={premium_6m:{amount:19.99,months:6,label:"fastqr Pro · 6 meses"},premium_12m:{amount:34.99,months:12,label:"fastqr Pro · 12 meses"},pro_1m:{amount:9.99,months:1,label:"fastqr Premium · 1 mes"},pro_6m:{amount:49.99,months:6,label:"fastqr Premium · 6 meses"},pro_12m:{amount:89.99,months:12,label:"fastqr Premium · 12 meses"}};
       const plan=typeof body.planCode==="string"?plans[body.planCode]:undefined;
       if(!plan) throw new Error("INVALID_REQUEST");
-      const coupon=await getActiveCoupon(admin,user.id);
+      const coupon=await reserveCoupon(admin, user.id, couponRef);
       const discountFactor=coupon?1-coupon.percent/100:1;
       amount=Number((plan.amount*discountFactor).toFixed(2)); description=plan.label; kind="premium";
       const {data,error}=await admin.from("premium_payments").insert({
@@ -138,5 +121,5 @@ Deno.serve(async (req:Request) => {
       : await admin.from("premium_payments").update({provider_preference_id:result.id}).eq("id",recordId);
     if(saved.error) throw new Error("ORDER_RECORD_UPDATE_FAILED");
     return json(req,{success:true,recordId,paypalOrderId:result.id,approvalUrl:approval,amountUsd:amount,currency:"USD",productType,...extra});
-  } catch(error) { return errorResponse(req,error); }
+  } catch(error) { await releaseCouponByRef(couponRef); return errorResponse(req,error); }
 });
