@@ -8,7 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.js'],
-    include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'supabase/functions/_shared/**/*.test.ts'],
+    include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js', 'supabase/functions/_shared/**/*.test.ts', 'supabase/functions/api-v1/**/*.test.ts'],
     // Variables falsas: src/lib/supabase.js lanza un error al importarse si faltan.
     env: {
       VITE_SUPABASE_URL: 'https://test.supabase.invalid',
