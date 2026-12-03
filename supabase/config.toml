@@ -576,3 +576,9 @@ entrypoint = "./functions/donation-capture-order/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/delete-account/index.ts"
+
+# Correos transaccionales (recibos y avisos de vencimiento). Protegida con EMAIL_DISPATCH_SECRET.
+[functions.email-dispatch]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/email-dispatch/index.ts"
