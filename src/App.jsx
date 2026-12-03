@@ -10,6 +10,7 @@ const DynamicQrPage = lazy(() => import("./components/DynamicQrPage"));
 const CreditsAdminPage = lazy(() => import("./components/CreditsAdminPage"));
 const DonationPage = lazy(() => import("./components/DonationPage"));
 const CreditsWalletPage = lazy(() => import("./components/CreditsWalletPage"));
+const BulkQrPage = lazy(() => import("./components/BulkQrPage"));
 const BillingPage = lazy(() => import("./components/BillingPage"));
 const HistoryPage = lazy(() => import("./components/HistoryPage"));
 const AdminPage = lazy(() => import("./components/AdminPage"));
@@ -3117,6 +3118,10 @@ function App() {
               })}
             </div>
 
+            <p className="bulk-entry">
+              <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
+            </p>
+
             {qrType === "wifi" ? (
               <div className="wifi-qr-fields">
                 <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
@@ -3901,6 +3906,8 @@ function App() {
               </section>
             )
           )}
+
+          {activePage === "bulk-qr" && <Suspense fallback={<PageLoading language={language} />}><BulkQrPage language={language} notify={notify} /></Suspense>}
 
           {activePage === "donate" && <Suspense fallback={<PageLoading language={language} />}><DonationPage language={language} /></Suspense>}
 
