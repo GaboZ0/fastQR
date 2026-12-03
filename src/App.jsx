@@ -26,7 +26,8 @@ import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
 import QrTypeFields from "./components/QrTypeFields";
 import { captureError } from "./lib/monitoring";
-import { buildQrData, hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
+import { LANDING_TYPES } from "./lib/landingTypes";
+import { buildQrData,hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
 import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
 import {
@@ -1382,7 +1383,7 @@ function App() {
 
   const [qrType, setQrType] = useState(() => {
     const requestedType = new URLSearchParams(window.location.search).get("tipo");
-    return ["url", "whatsapp", "wifi", "instagram", "pdf", "vcard"].includes(requestedType) ? requestedType : "url";
+    return LANDING_TYPES.includes(requestedType) ? requestedType : "url";
   });
   const [wifiName, setWifiName] = useState("");
   const [wifiPassword, setWifiPassword] = useState("");

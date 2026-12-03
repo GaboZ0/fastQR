@@ -1,8 +1,9 @@
 import { BASE } from './paginas-base.mjs'
+import { NUEVAS } from './paginas-nuevas.mjs'
 
 // Landings de SEO generadas por scripts/generar-seo.mjs. Cada página tiene su versión en español
 // (es-AR) y en inglés. El CTA apunta a un tipo que el generador de App.jsx ya soporta.
-export const TIPOS_VALIDOS = ['url', 'whatsapp', 'wifi', 'instagram', 'pdf', 'vcard']
+export const TIPOS_VALIDOS = ['url', 'whatsapp', 'wifi', 'instagram', 'pdf', 'vcard', 'text', 'email', 'sms', 'event', 'location', 'telegram', 'x']
 
 export const SITIO = 'https://www.fastqr.com.ar'
 
@@ -11,6 +12,7 @@ const privacidadEn = 'fastqr static QR codes are generated in your browser and a
 
 export const PAGINAS = [
   ...BASE,
+  ...NUEVAS,
   {
     id: 'youtube',
     tipo: 'url',
@@ -38,7 +40,7 @@ export const PAGINAS = [
         { p: '¿El QR deja de funcionar si cambio de canal?', r: 'Un QR estático guarda la dirección tal cual fue escrita. Si el enlace cambia, tenés que generar un código nuevo. Si necesitás cambiar el destino sin reimprimir, existen los QR dinámicos con cuenta.' },
         { p: '¿Es gratis crear un QR de YouTube?', r: 'Sí, la generación de QR estáticos y el editor de diseño son gratis para todos, sin registrarte.' },
       ],
-      relacionadas: ['facebook', 'tiktok', 'linkedin'],
+      relacionadas: ['facebook', 'telegram', 'x'],
     },
     en: {
       slug: 'create-youtube-qr',
@@ -64,7 +66,7 @@ export const PAGINAS = [
         { p: 'Does the QR code stop working if I change channels?', r: 'A static QR code stores the address exactly as written. If the link changes, you need to generate a new code. If you need to change the destination without reprinting, dynamic QR codes with an account exist for that.' },
         { p: 'Is it free to create a YouTube QR code?', r: 'Yes. Static QR generation and the design editor are free for everyone, with no sign-up.' },
       ],
-      relacionadas: ['facebook', 'tiktok', 'linkedin'],
+      relacionadas: ['facebook', 'telegram', 'x'],
     },
   },
   {
@@ -150,7 +152,7 @@ export const PAGINAS = [
         { p: '¿Sirve para mostrar el QR en pantalla?', r: 'Sí. Descargalo en un formato de imagen y mostralo en una pantalla o en un video, cuidando que tenga buen contraste y tamaño suficiente.' },
         { p: '¿Cuesta algo?', r: 'No. La generación de QR estáticos y el editor de diseño son gratis para todos.' },
       ],
-      relacionadas: ['instagram', 'youtube', 'facebook'],
+      relacionadas: ['instagram', 'x', 'telegram'],
     },
     en: {
       slug: 'create-tiktok-qr',
@@ -176,7 +178,7 @@ export const PAGINAS = [
         { p: 'Can I show the QR code on a screen?', r: 'Yes. Download it as an image and display it on a screen or in a video, keeping good contrast and a large enough size.' },
         { p: 'Does it cost anything?', r: 'No. Static QR generation and the design editor are free for everyone.' },
       ],
-      relacionadas: ['instagram', 'youtube', 'facebook'],
+      relacionadas: ['instagram', 'x', 'telegram'],
     },
   },
   {
@@ -262,7 +264,7 @@ export const PAGINAS = [
         { p: '¿Puedo usarlo para indicar cómo llegar?', r: 'Sí. Usá el enlace de compartir de tu ubicación y quien escanee verá el mapa con la dirección.' },
         { p: '¿El QR cambia si muevo mi local?', r: 'Un QR estático guarda el enlace original. Si cambia la ubicación, generá un código nuevo.' },
       ],
-      relacionadas: ['menu-restaurante', 'facebook', 'whatsapp'],
+      relacionadas: ['menu-restaurante', 'ubicacion', 'whatsapp'],
     },
     en: {
       slug: 'create-google-maps-qr',
@@ -288,7 +290,7 @@ export const PAGINAS = [
         { p: 'Can I use it to give directions?', r: 'Yes. Use the share link for your location and whoever scans it will see the map with your address.' },
         { p: 'Does the QR code change if I move my store?', r: 'A static QR code keeps the original link. If the location changes, generate a new code.' },
       ],
-      relacionadas: ['menu-restaurante', 'facebook', 'whatsapp'],
+      relacionadas: ['menu-restaurante', 'ubicacion', 'whatsapp'],
     },
   },
   {
@@ -318,7 +320,7 @@ export const PAGINAS = [
         { p: '¿Funciona con una carta en PDF?', r: 'Sí, siempre que el PDF tenga un enlace público al que cualquiera pueda entrar.' },
         { p: '¿Qué tamaño recomiendan para las mesas?', r: 'Al menos 3 × 3 cm, con buen contraste y sin brillo que dificulte el escaneo.' },
       ],
-      relacionadas: ['google-maps', 'whatsapp', 'wifi'],
+      relacionadas: ['google-maps', 'evento', 'wifi'],
     },
     en: {
       slug: 'create-restaurant-menu-qr',
@@ -344,7 +346,7 @@ export const PAGINAS = [
         { p: 'Does it work with a PDF menu?', r: 'Yes, as long as the PDF has a public link that anyone can open.' },
         { p: 'What size do you recommend for tables?', r: 'At least 3 × 3 cm, with strong contrast and no glare that makes scanning harder.' },
       ],
-      relacionadas: ['google-maps', 'whatsapp', 'wifi'],
+      relacionadas: ['google-maps', 'evento', 'wifi'],
     },
   },
 ]

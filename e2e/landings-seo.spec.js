@@ -5,6 +5,8 @@ const LANDINGS = [
   { ruta: '/crear-qr-youtube/', h1: 'Crear QR para YouTube gratis', tipo: 'url' },
   { ruta: '/crear-qr-menu-restaurante/', h1: 'Crear QR para menú de restaurante gratis', tipo: 'pdf' },
   { ruta: '/en/create-google-maps-qr/', h1: 'Create a free Google Maps and reviews QR code', tipo: 'url' },
+  { ruta: '/crear-qr-evento/', h1: 'Crear QR de evento para el calendario gratis', tipo: 'event' },
+  { ruta: '/en/create-telegram-qr/', h1: 'Create a free Telegram QR code', tipo: 'telegram' },
 ]
 
 for (const { ruta, h1, tipo } of LANDINGS) {
