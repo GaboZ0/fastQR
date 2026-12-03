@@ -1,9 +1,10 @@
 import { useState } from "react";
 import {
   Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, Play, Music2, Globe, Mail, MapPin, Wifi,
-  Phone, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
+  Phone, Contact, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
 } from "lucide-react";
 import { tx, translateText } from "../i18n";
+import { RUBRO_PRESETS } from "./editor/rubroTemplates";
 import { BRAND_LOGO_FILES, brandLogoAllowed, isOfficialBrandId } from "./editor/brandLogos";
 
 const presets = [
@@ -85,7 +86,35 @@ async function findOfficialLogo(id) {
   return null;
 }
 
+const RUBRO_ICONS = { menu: Utensils, contact: Contact, wifi: Wifi };
+
+// Vista previa vectorial de las plantillas por rubro (no tienen miniatura .webp).
+function RubroArt({ preset, label }) {
+  const Icon = RUBRO_ICONS[preset.icon] || Palette;
+  const corner = (x, y) => (
+    <g key={`${x}${y}`}>
+      <rect x={x} y={y} width="22" height="22" rx="6" fill="none" stroke={preset.color} strokeWidth="5" />
+      <rect x={x + 8} y={y + 8} width="6" height="6" rx="2" fill={preset.color} />
+    </g>
+  );
+  return (
+    <span className="qr-template-art" style={{ background: preset.background }}>
+      <svg viewBox="0 0 100 100" role="img" aria-label={label} width="160" height="160">
+        {corner(10, 10)}{corner(68, 10)}{corner(10, 68)}
+        {[[40, 12], [50, 22], [40, 32], [14, 40], [26, 46], [40, 48], [56, 44], [70, 46], [84, 42], [48, 66], [60, 76], [72, 84], [84, 70], [86, 88]].map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width="7" height="7" rx="2.5" fill={preset.color} />
+        ))}
+        <circle cx="60" cy="60" r="14" fill={preset.background} stroke={preset.color} strokeWidth="3" />
+        <g transform="translate(50 50) scale(.83)" fill="none" stroke={preset.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <Icon size={24} />
+        </g>
+      </svg>
+    </span>
+  );
+}
+
 function TemplateArt({ preset, label }) {
+  if (preset.rubro) return <RubroArt preset={preset} label={label} />;
   return (
     <span className="qr-template-art" style={{ background: preset.background }}>
       <img src={`/templates/${preset.id}.webp`} alt={label} width="160" height="160" loading="lazy" decoding="async" draggable="false" />
@@ -126,11 +155,11 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
 
       {activeTab === "templates" ? (
         <div className="qr-template-grid" role="tabpanel">
-          {presets.map((p) => (
+          {[...RUBRO_PRESETS, ...presets].map((p) => (
             <button key={p.id} type="button" className={"qr-template-card " + (activePreset === p.id ? "selected" : "")}
               onClick={() => { setActivePreset(p.id); onApplyPreset(p); }} aria-pressed={activePreset === p.id}>
               <TemplateArt preset={p} label={l(`Vista previa de la plantilla ${p.es}`, `${p.en} template preview`)} />
-              <span className="qr-template-meta"><strong>{l(p.es, p.en)}</strong>{activePreset === p.id ? <Check size={14} /> : null}</span>
+              <span className="qr-template-meta"><strong>{l(p.es, p.en)}</strong>{p.rubro ? <small className="qr-template-rubro">{l(p.rubro.es, p.rubro.en)}</small> : null}{activePreset === p.id ? <Check size={14} /> : null}</span>
             </button>
           ))}
         </div>
