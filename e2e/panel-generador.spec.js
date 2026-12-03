@@ -119,11 +119,11 @@ test('la barra de pestañas marca que hay más a la derecha y a la izquierda al 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   const pista = page.locator('.editor-section-track')
-  await expect(pista).toHaveClass(/fade-end/)
-  await expect(pista).not.toHaveClass(/fade-start/)
+  await expect(pista).toHaveClass(/scroll-fade-end/)
+  await expect(pista).not.toHaveClass(/scroll-fade-start/)
   await pista.evaluate((el) => { el.scrollLeft = el.scrollWidth })
-  await expect(pista).toHaveClass(/fade-start/)
-  await expect(pista).not.toHaveClass(/fade-end/)
+  await expect(pista).toHaveClass(/scroll-fade-start/)
+  await expect(pista).not.toHaveClass(/scroll-fade-end/)
 })
 
 test('cambiar de tipo sigue funcionando y deja visible el seleccionado', async ({ page }) => {
@@ -134,5 +134,21 @@ test('cambiar de tipo sigue funcionando y deja visible el seleccionado', async (
   await expect(telegram).toHaveAttribute('aria-pressed', 'true')
   await expect(grupoTipos(page).getByRole('button', { name: 'Página web / Enlace', exact: true })).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Ver menos' }).click()
-  await expect(telegram).toBeInViewport({ ratio: 0.9 })
+  // El tipo elegido queda dentro de la fila visible (se mide contra la caja de la fila, que recorta lo demás).
+  await expect.poll(async () => grupoTipos(page).evaluate((fila) => {
+    const el = fila.querySelector('[aria-pressed="true"]').getBoundingClientRect()
+    const caja = fila.getBoundingClientRect()
+    return el.left >= caja.left - 1 && el.right <= caja.right + 1
+  })).toBe(true)
+})
+
+test('en los tipos con varios campos solo el primero tiene el estilo de campo principal', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver todos' }).click()
+  await grupoTipos(page).getByRole('button', { name: 'Correo electrónico', exact: true }).click()
+  const campos = page.locator('.main-field input[type="text"], .main-field input[type="email"], .main-field textarea')
+  expect(await campos.count()).toBeGreaterThan(1)
+  const alturas = await campos.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
+  expect(alturas[0]).toBeGreaterThanOrEqual(56)
+  expect(alturas[1]).toBeLessThan(56)
 })

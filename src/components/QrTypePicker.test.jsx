@@ -29,7 +29,7 @@ describe('QrTypePicker', () => {
   let onChange
   beforeEach(() => {
     onChange = vi.fn()
-    Element.prototype.scrollIntoView = vi.fn()
+    Element.prototype.scrollTo = vi.fn()
   })
 
   const renderPicker = (props = {}) => render(<QrTypePicker types={types} qrType="url" onChange={onChange} language="es" {...props} />)
@@ -67,9 +67,19 @@ describe('QrTypePicker', () => {
     expect(onChange).toHaveBeenCalledWith('email')
   })
 
-  it('deja visible el tipo seleccionado', () => {
-    renderPicker({ qrType: 'phone' })
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  it('al cambiar de tipo desliza solo la fila (no la página) para dejarlo visible', () => {
+    const { rerender } = renderPicker({ qrType: 'url' })
+    expect(Element.prototype.scrollTo).not.toHaveBeenCalled()
+    rerender(<QrTypePicker types={types} qrType="phone" onChange={onChange} language="es" />)
+    expect(Element.prototype.scrollTo).toHaveBeenCalled()
+  })
+
+  it('el botón «Ver todos» va antes de la fila y la controla', () => {
+    renderPicker()
+    const toggle = screen.getByRole('button', { name: 'Ver todos' })
+    const group = screen.getByRole('group', { name: 'Elegí qué querés compartir' })
+    expect(toggle.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(toggle).toHaveAttribute('aria-controls', group.id)
   })
 
   it('en inglés traduce el botón', () => {

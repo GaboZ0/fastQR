@@ -1382,7 +1382,9 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 /* ---------- Campo principal del generador (arriba de los tipos de contenido) ---------- */
 :root[data-theme] .app .main-field { margin: 0 0 16px; }
 :root[data-theme] .app .main-field .field-label { margin-top: 0; font-size: 14px; font-weight: 700; color: var(--text); }
-:root[data-theme] .app .editor .main-field :is(input, textarea):not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]):first-of-type {
+:root[data-theme] .app .editor .main-field > :is(input, textarea):not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]),
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > :is(input, textarea):not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]):first-of-type,
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > div:first-child > :is(input, textarea):not([type="checkbox"]):not([type="color"]):not([type="range"]):not([type="file"]) {
   min-height: 56px;
   padding: 14px 16px;
   border: 2px solid var(--border-strong);
@@ -1392,8 +1394,12 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   font-size: 17px;
   font-weight: 500;
 }
-:root[data-theme] .app .editor .main-field textarea:first-of-type { min-height: 120px; }
-:root[data-theme] .app .editor .main-field :is(input, textarea):first-of-type:focus {
+:root[data-theme] .app .editor .main-field > textarea,
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > textarea:first-of-type,
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > div:first-child > textarea { min-height: 120px; }
+:root[data-theme] .app .editor .main-field > :is(input, textarea):focus,
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > :is(input, textarea):first-of-type:focus,
+:root[data-theme] .app .editor .main-field > .wifi-qr-fields > div:first-child > :is(input, textarea):focus {
   border-color: var(--brand);
   outline: 3px solid color-mix(in oklab, var(--brand) 25%, transparent);
   outline-offset: 0;
@@ -1401,7 +1407,10 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme] .app .main-field :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
 
 /* ---------- Tipos de contenido: una fila deslizable + «Ver todos» ---------- */
-.type-picker { margin: 0 0 6px; }
+.type-picker { margin: 0 0 6px; display: flex; flex-direction: column; }
+/* El botón va antes en el DOM (orden de tabulación) pero se ve debajo de la fila. */
+.type-picker .type-selector { order: 1; position: relative; }
+.type-picker .type-picker-toggle { order: 2; }
 :root[data-theme] .app .type-picker .type-selector {
   display: flex;
   grid-template-columns: none;
@@ -1481,15 +1490,15 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent);
 }
-.fade-end {
+.scroll-fade-end {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
-.fade-start {
+.scroll-fade-start {
   -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
 }
-.fade-start.fade-end {
+.scroll-fade-start.scroll-fade-end {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
   mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
