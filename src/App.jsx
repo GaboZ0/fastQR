@@ -764,7 +764,11 @@ function App() {
     try {
       // Una suscripción cancelada no se puede reabrir en el proveedor: se crea una nueva que empieza cuando termina el período pagado.
       const { data, error } = await supabase.functions.invoke(isPayPal ? "paypal-create-subscription" : "mp-create-subscription", { body: { reactivate: true } });
-      if (error) throw error;
+      if (error) {
+        let detail = error.message;
+        try { const payload = await error.context?.clone?.().json(); detail = payload?.error || detail; } catch { /* sin cuerpo JSON: se usa el mensaje original */ }
+        throw new Error(friendlyError(detail, "No se pudo reactivar la renovación."));
+      }
       if (!data?.success) throw new Error(data?.error || "No se pudo reactivar la renovación.");
       const destination = isPayPal ? data.approvalUrl : (data.initPoint || data.init_point);
       const host = new URL(destination).hostname.toLowerCase();

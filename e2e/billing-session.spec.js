@@ -299,10 +299,7 @@ test.describe('Suscripción ya activa (409)', () => {
     expect(new URL(page.url()).pathname).toBe('/')
   })
 
-  // El mensaje del servidor llega en el cuerpo del 409, pero hoy la interfaz no lo muestra:
-  // Planes y pagos lo reemplaza por «No pudimos iniciar el pago.» (friendlyError) y el perfil por el
-  // texto genérico de supabase-js. Quitar `fail` cuando la interfaz muestre el motivo real.
-  test.fail('el mensaje claro del 409 llega a la persona (Planes y pagos)', async ({ page }) => {
+  test('el mensaje claro del 409 llega a la persona (Planes y pagos)', async ({ page }) => {
     await mockBackend(page, {
       functions: { 'get-active-promotion': { success: true, active: false }, 'mp-create-subscription': conflict },
     })
@@ -312,7 +309,7 @@ test.describe('Suscripción ya activa (409)', () => {
     await expect(page.getByRole('alert')).toContainText('Ya tenés una suscripción activa.', { timeout: 3000 })
   })
 
-  test.fail('el mensaje claro del 409 llega a la persona (reactivar en el perfil)', async ({ page }) => {
+  test('el mensaje claro del 409 llega a la persona (reactivar en el perfil)', async ({ page }) => {
     await mockBackend(page, {
       functions: {
         'mp-cancel-subscription': { success: true, subscription: subscription({ status: 'cancelled', cancel_at_period_end: true }) },
