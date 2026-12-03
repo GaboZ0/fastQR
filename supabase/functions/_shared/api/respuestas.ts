@@ -1,0 +1,105 @@
+// Respuestas de la API cerrada. No usa json() de credits.ts (agrega CORS): es de servidor a servidor.
+// Los mensajes son fijos y los errores originales nunca se copian: pueden contener la URL del cliente.
+import { QrRenderError, type ResultadoQr } from "./qr-render";
+import { reportError } from "../sentry";
+
+export type CodigoApi =
+  | "CONTENIDO_INVALIDO"
+  | "CONTENIDO_DEMASIADO_LARGO"
+  | "COLOR_SIN_CONTRASTE"
+  | "PARAMETRO_INVALIDO"
+  | "CUERPO_INVALIDO"
+  | "LOTE_DEMASIADO_GRANDE"
+  | "ID_DUPLICADO"
+  | "NO_AUTORIZADO"
+  | "CLIENTE_SUSPENDIDO"
+  | "FORMATO_NO_PERMITIDO"
+  | "LOTE_NO_PERMITIDO"
+  | "RUTA_NO_ENCONTRADA"
+  | "METODO_NO_PERMITIDO"
+  | "CUERPO_DEMASIADO_GRANDE"
+  | "TIPO_CONTENIDO_INVALIDO"
+  | "LIMITE_EXCEDIDO"
+  | "ERROR_INTERNO";
+
+export interface ErrorApi {
+  codigo: CodigoApi;
+  mensaje?: string;
+  campo?: string;
+  indice?: number;
+}
+
+const CATALOGO: Record<CodigoApi, { status: number; mensaje: string }> = {
+  CONTENIDO_INVALIDO: { status: 400, mensaje: "El contenido no es una URL http o https válida." },
+  CONTENIDO_DEMASIADO_LARGO: { status: 400, mensaje: "El contenido no entra en un QR con la corrección pedida." },
+  COLOR_SIN_CONTRASTE: { status: 400, mensaje: "Los colores no tienen contraste suficiente." },
+  PARAMETRO_INVALIDO: { status: 400, mensaje: "Un parámetro del pedido no es válido." },
+  CUERPO_INVALIDO: { status: 400, mensaje: "El cuerpo del pedido no es válido." },
+  LOTE_DEMASIADO_GRANDE: { status: 400, mensaje: "El lote supera la cantidad máxima de ítems." },
+  ID_DUPLICADO: { status: 400, mensaje: "Hay ids repetidos en el lote." },
+  NO_AUTORIZADO: { status: 401, mensaje: "Falta la clave de API o no es válida." },
+  CLIENTE_SUSPENDIDO: { status: 403, mensaje: "El acceso a la API está suspendido." },
+  FORMATO_NO_PERMITIDO: { status: 403, mensaje: "El formato pedido no está habilitado para esta clave." },
+  LOTE_NO_PERMITIDO: { status: 403, mensaje: "Los lotes no están habilitados para esta clave." },
+  RUTA_NO_ENCONTRADA: { status: 404, mensaje: "La ruta no existe." },
+  METODO_NO_PERMITIDO: { status: 405, mensaje: "Método no permitido para esta ruta." },
+  CUERPO_DEMASIADO_GRANDE: { status: 413, mensaje: "El cuerpo del pedido supera el tamaño máximo." },
+  TIPO_CONTENIDO_INVALIDO: { status: 415, mensaje: "El Content-Type debe ser application/json." },
+  LIMITE_EXCEDIDO: { status: 429, mensaje: "Se superó el límite de pedidos; reintentá más tarde." },
+  ERROR_INTERNO: { status: 500, mensaje: "Error interno del servidor." },
+};
+
+export const nuevoIdPedido = (): string => crypto.randomUUID();
+
+function cabeceras(requestId: string, extra: Record<string, string> = {}): Headers {
+  return new Headers({
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Request-Id": requestId,
+    ...extra,
+  });
+}
+
+export function respuestaJson(datos: unknown, status: number, requestId: string, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(datos), {
+    status,
+    headers: cabeceras(requestId, { "Content-Type": "application/json; charset=utf-8", ...extra }),
+  });
+}
+
+export interface OpcionesError {
+  retryAfter?: number;
+  allow?: string;
+}
+
+export function respuestaError(error: ErrorApi, requestId: string, opciones: OpcionesError = {}): Response {
+  const entrada = CATALOGO[error.codigo];
+  const extra: Record<string, string> = {};
+  if (error.codigo === "LIMITE_EXCEDIDO") extra["Retry-After"] = String(Math.max(1, Math.ceil(opciones.retryAfter ?? 1)));
+  if (opciones.allow) extra.Allow = opciones.allow;
+  const cuerpo: Record<string, unknown> = { codigo: error.codigo, mensaje: error.mensaje ?? entrada.mensaje };
+  if (error.campo !== undefined) cuerpo.campo = error.campo;
+  if (error.indice !== undefined) cuerpo.indice = error.indice;
+  return respuestaJson(cuerpo, entrada.status, requestId, extra);
+}
+
+export function respuestaImagen(resultado: ResultadoQr, requestId: string): Response {
+  return new Response(resultado.bytes, {
+    status: 200,
+    headers: cabeceras(requestId, {
+      "Content-Type": resultado.contentType,
+      "Content-Disposition": `inline; filename="qr.${resultado.extension}"`,
+    }),
+  });
+}
+
+/** Convierte cualquier excepción en un error de la API sin copiar su mensaje. */
+export function errorDesdeExcepcion(e: unknown): ErrorApi {
+  if (e instanceof QrRenderError) return { codigo: e.codigo };
+  return { codigo: "ERROR_INTERNO" };
+}
+
+/** Reporta solo el código estable y la etapa; nunca el error original. Todavía no se invoca. */
+export function reportarErrorApi(codigo: CodigoApi, etapa: string): void {
+  reportError(new Error(codigo), { function: "api-v1", etapa });
+}
