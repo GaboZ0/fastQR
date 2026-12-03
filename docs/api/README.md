@@ -5,8 +5,8 @@ API para generar códigos QR **estáticos** desde tu servidor. Cada QR apunta di
 La API es **cerrada**: no hay registro público. Para usarla hace falta que el equipo de fastqr apruebe el acceso.
 
 - Documento OpenAPI 3.1 (fuente de verdad de los esquemas): `GET https://www.fastqr.com.ar/api/v1/openapi.json`
-- Mecánica recomendada para SIPROCEF: [siprocef-integracion.md](siprocef-integracion.md)
-- Condiciones de uso (borrador): [condiciones-de-uso.md](condiciones-de-uso.md)
+- Guía de integración recomendada: [guia-integracion.md](guia-integracion.md)
+- Condiciones de uso: se entregan por separado al aprobar el acceso.
 
 ## Cómo pedir acceso
 
