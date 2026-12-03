@@ -1,20 +1,10 @@
 import { tx } from "../i18n";
+import { csvRow } from "./csvEscape";
 
 const BOM = "﻿";
 const EOL = "\r\n";
 
-// Evita que Excel/Sheets interpreten un texto como fórmula.
-function guard(value) {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-}
-
-function cell(value) {
-  if (value === null || value === undefined || value === "") return "";
-  const text = typeof value === "number" ? String(value) : guard(String(value));
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-const row = (values) => values.map(cell).join(",");
+const row = csvRow;
 
 function slug(text) {
   const base = String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

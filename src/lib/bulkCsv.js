@@ -1,6 +1,7 @@
 // Lectura y validación del CSV de la generación masiva de QR estáticos de enlaces.
 // Módulo puro: no toca el DOM ni la red. Todo ocurre en el navegador.
 import { tx } from "../i18n";
+import { csvCell } from "./csvEscape";
 
 export const MAX_BULK_ROWS = 200;
 const MAX_NAME_LENGTH = 60;
@@ -172,7 +173,6 @@ export function parseBulkCsv(text, { language = "es" } = {}) {
   return { rows, errors };
 }
 
-const csvCell = (value) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
 
 // indice.csv del ZIP: nombre de archivo y URL de cada QR.
 export function buildIndexCsv(entries) {
