@@ -1,7 +1,7 @@
 // Documento OpenAPI 3.1 de la API, generado en código para que los límites y los códigos de error
 // salgan de las mismas constantes que usa la validación (no se puede desfasar). Texto en español.
 import { catalogoErrores, type CodigoApi } from "./respuestas.ts";
-import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, MAX_CARACTERES_CONTENIDO, MAX_ITEMS_LOTE } from "./validar.ts";
+import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, MAX_CARACTERES_CONTENIDO, MAX_ITEMS_LOTE, MAX_ITEMS_LOTE_PNG, PRESUPUESTO_CPU_LOTE_MS } from "./validar.ts";
 
 export const VERSION_API = "1.0.0";
 
@@ -26,9 +26,11 @@ function respuestaError(status: number, codigos: CodigoApi[], extra: Json = {}):
 
 const RETRY_AFTER = { "Retry-After": { description: "Segundos que hay que esperar antes de reintentar.", schema: { type: "integer", minimum: 1 } } };
 const COMUNES: Json = {
-  "Cache-Control": { description: "Siempre `no-store`.", schema: { type: "string" } },
+  "Cache-Control": { description: "`no-store` (salvo `/openapi.json`, que es cacheable).", schema: { type: "string" } },
   "X-Request-Id": { description: "Identificador del pedido, para consultas de soporte.", schema: { type: "string", format: "uuid" } },
 };
+
+const R404_REF: Json = { $ref: "#/components/responses/R404" };
 
 function errores400(codigos: CodigoApi[]): Json { return respuestaError(400, codigos); }
 
@@ -40,13 +42,15 @@ function erroresComunes(lote: boolean): Json {
     "403": respuestaError(403, lote
       ? ["CLIENTE_SUSPENDIDO", "FORMATO_NO_PERMITIDO", "LOTE_NO_PERMITIDO"]
       : ["CLIENTE_SUSPENDIDO", "FORMATO_NO_PERMITIDO"]),
+    "404": R404_REF,
     "405": { $ref: "#/components/responses/R405" },
     "413": respuestaError(413, ["CUERPO_DEMASIADO_GRANDE"]),
     "415": respuestaError(415, ["TIPO_CONTENIDO_INVALIDO"]),
     "422": respuestaError(422, ["LOTE_EXCEDE_LIMITE"]),
     "429": respuestaError(429, ["LIMITE_MINUTO_EXCEDIDO", "LIMITE_DIA_EXCEDIDO", "LIMITE_MES_EXCEDIDO"], { headers: RETRY_AFTER }),
     "500": respuestaError(500, ["ERROR_INTERNO"]),
-    "503": respuestaError(503, ["SERVICIO_NO_DISPONIBLE"]),
+    // Solo el lote tiene presupuesto de CPU: ahí el 503 puede traer Retry-After.
+    "503": respuestaError(503, ["SERVICIO_NO_DISPONIBLE"], lote ? { headers: RETRY_AFTER } : {}),
   };
 }
 
@@ -66,7 +70,7 @@ export function generarOpenApi(): Json {
     formato: { type: "string", enum: ["svg", "png", "pdf"] },
     correccion: { type: "string", enum: ["L", "M", "Q", "H"], default: "M", description: "Nivel de corrección de errores." },
     margen_modulos: { type: "integer", minimum: 0, maximum: 16, default: 0 },
-    tamano_px: { type: "integer", minimum: 128, maximum: 2048, default: 512, description: "Lado del PNG en píxeles; el SVG y el PDF son vectoriales." },
+    tamano_px: { type: "integer", minimum: 128, maximum: 2048, default: 512, description: "Lado del PNG en píxeles. Si el QR no entra con 1 px por módulo como mínimo, el lado del PNG es mayor que el pedido (la escala por módulo es siempre un entero). El SVG y el PDF son vectoriales." },
     color: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$", default: "#000000" },
     fondo: { type: "string", pattern: "^#[0-9A-Fa-f]{6}$", default: "#FFFFFF", description: "Debe tener un contraste WCAG de al menos 7:1 con `color`, y ser más claro." },
     estatico: { const: true, description: "Obligatorio y verdadero: la API solo genera QR estáticos." },
@@ -99,8 +103,8 @@ export function generarOpenApi(): Json {
       },
       "/qr/lote": {
         post: {
-          summary: "Genera hasta 50 QR en un solo pedido",
-          description: `Un lote consume un solo pedido de cupo. Hasta ${MAX_ITEMS_LOTE} ítems con \`id\` único; cuerpo de hasta ${kb(MAX_BYTES_CUERPO_LOTE)}. Si un ítem es inválido o falla, falla todo el lote y el error incluye el \`indice\` del ítem. Requiere que la clave tenga los lotes habilitados. Se recomienda SVG por su menor peso.`,
+          summary: `Genera hasta ${MAX_ITEMS_LOTE} QR en un solo pedido`,
+          description: `Un lote consume un solo pedido de cupo. Hasta ${MAX_ITEMS_LOTE} ítems con \`id\` único; cuerpo de hasta ${kb(MAX_BYTES_CUERPO_LOTE)}. Si un ítem es inválido o falla, falla todo el lote y el error incluye el \`indice\` del ítem. Requiere que la clave tenga los lotes habilitados. Los lotes con algún PNG admiten hasta ${MAX_ITEMS_LOTE_PNG} ítems (\`LOTE_DEMASIADO_GRANDE\`). Si generar el lote supera ${PRESUPUESTO_CPU_LOTE_MS} ms de CPU, la API responde 503 \`SERVICIO_NO_DISPONIBLE\` con \`Retry-After: 5\` y sin resultados parciales; el pedido cuenta contra el cupo, así que reintentá con menos ítems. Se recomienda SVG por su menor peso.`,
           requestBody: { required: true, content: { "application/json": { schema: { $ref: "#/components/schemas/PedidoLote" } } } },
           responses: {
             "200": {
@@ -119,7 +123,8 @@ export function generarOpenApi(): Json {
           description: "Sin autenticación ni consumo de cupo. Pensado para monitoreo externo.",
           security: [],
           responses: {
-            "200": { description: "El servicio responde.", content: { "application/json": { schema: { type: "object", properties: { estado: { const: "ok" } }, required: ["estado"] } } } },
+            "200": { description: "El servicio responde. El resultado se cachea 15 segundos.", headers: COMUNES, content: { "application/json": { schema: { type: "object", properties: { estado: { const: "ok" } }, required: ["estado"] } } } },
+            "404": R404_REF,
             "405": { $ref: "#/components/responses/R405" },
             "503": respuestaError(503, ["SERVICIO_NO_DISPONIBLE"]),
           },
@@ -130,7 +135,15 @@ export function generarOpenApi(): Json {
           summary: "Este documento",
           security: [],
           responses: {
-            "200": { description: "Documento OpenAPI 3.1.", content: { "application/json": { schema: { type: "object" } } } },
+            "200": {
+              description: "Documento OpenAPI 3.1. Cacheable una hora.",
+              headers: {
+                ...COMUNES,
+                "Cache-Control": { description: "`public, max-age=3600`.", schema: { type: "string" } },
+              },
+              content: { "application/json": { schema: { type: "object" } } },
+            },
+            "404": R404_REF,
             "405": { $ref: "#/components/responses/R405" },
           },
         },

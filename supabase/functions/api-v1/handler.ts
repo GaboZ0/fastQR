@@ -16,10 +16,8 @@ import {
   type ErrorApi,
 } from "../_shared/api/respuestas.ts";
 import { generarOpenApi } from "../_shared/api/openapi.ts";
-import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, validarContentType, validarLote, validarQr } from "../_shared/api/validar.ts";
+import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, PRESUPUESTO_CPU_LOTE_MS, validarContentType, validarLote, validarQr } from "../_shared/api/validar.ts";
 
-/** Tope de CPU de un lote: si se pasa antes de terminar, 503 con Retry-After y ningún resultado parcial. */
-export const PRESUPUESTO_CPU_LOTE_MS = 1500;
 const REINTENTO_PRESUPUESTO_S = 5;
 const TTL_ESTADO_MS = 15_000;
 

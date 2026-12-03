@@ -40,8 +40,36 @@ describe("generarOpenApi: estructura básica", () => {
     expect(doc.paths["/estado"].get.security).toEqual([]);
     expect(doc.paths["/qr"].post.security).toBeUndefined();
   });
-  it("es serializable a JSON y estable", () => {
+  it("es serializable a JSON (sin undefined) y estable entre llamadas", () => {
+    expect(JSON.parse(JSON.stringify(doc))).toEqual(doc);
     expect(JSON.stringify(generarOpenApi())).toBe(JSON.stringify(doc));
+  });
+  it("conserva la forma pública: operaciones, estados y esquemas (cambiarla es un cambio visible para los clientes)", () => {
+    const resumen = {
+      operaciones: Object.fromEntries(Object.entries(doc.paths as Json).map(([ruta, ops]) => [
+        ruta,
+        Object.fromEntries(Object.entries(ops as Json).map(([m, op]) => [m, Object.keys(op.responses).sort()])),
+      ])),
+      esquemas: Object.fromEntries(Object.entries(doc.components.schemas as Json).map(([n, e]) => [n, Object.keys(e.properties).sort()])),
+      respuestas: Object.keys(doc.components.responses).sort(),
+    };
+    const comunes = ["401", "403", "404", "405", "413", "415", "422", "429", "500", "503"];
+    expect(resumen).toEqual({
+      operaciones: {
+        "/qr": { post: ["200", "400", ...comunes].sort() },
+        "/qr/lote": { post: ["200", "400", ...comunes].sort() },
+        "/estado": { get: ["200", "404", "405", "503"] },
+        "/openapi.json": { get: ["200", "404", "405"] },
+      },
+      esquemas: {
+        PedidoQr: ["color", "contenido", "correccion", "estatico", "fondo", "formato", "margen_modulos", "tamano_px"],
+        ItemLote: ["color", "contenido", "correccion", "estatico", "fondo", "formato", "id", "margen_modulos", "tamano_px"],
+        PedidoLote: ["items"],
+        RespuestaLote: ["items"],
+        Error: ["campo", "codigo", "indice", "mensaje"],
+      },
+      respuestas: ["R404", "R405"],
+    });
   });
 });
 
@@ -95,6 +123,26 @@ describe("generarOpenApi: coherencia con los límites y códigos reales", () => 
       expect(codigosDe(r422)).toEqual(["LOTE_EXCEDE_LIMITE"]);
       expect(r422.headers?.["Retry-After"]).toBeUndefined();
     }
+  });
+  it("el 404 reutilizable se referencia desde cada operación (no queda huérfano)", () => {
+    for (const ops of Object.values(doc.paths as Json)) {
+      for (const op of Object.values(ops as Json)) expect(op.responses["404"]).toEqual({ $ref: "#/components/responses/R404" });
+    }
+  });
+  it("tamano_px aclara que en PNG el lado puede ser mayor si no entra (1 px por módulo como mínimo)", () => {
+    expect(qr.properties.tamano_px.description).toMatch(/1 px por módulo/);
+    expect(qr.properties.tamano_px.description).toMatch(/mayor/);
+  });
+  it("/estado documenta las cabeceras comunes en el 200 y /openapi.json su cacheo", () => {
+    expect(Object.keys(doc.paths["/estado"].get.responses["200"].headers)).toEqual(["Cache-Control", "X-Request-Id"]);
+    expect(doc.paths["/openapi.json"].get.responses["200"].headers["Cache-Control"].description).toMatch(/max-age=3600/);
+  });
+  it("documenta el tope de 20 ítems con PNG y el 503 por presupuesto de CPU con Retry-After", () => {
+    const lote = doc.paths["/qr/lote"].post;
+    expect(lote.description).toMatch(/20 ítems/);
+    expect(lote.description).toMatch(/1500 ms/);
+    expect(lote.responses["503"].headers["Retry-After"]).toBeDefined();
+    expect(doc.paths["/qr"].post.responses["503"].headers).toBeUndefined();
   });
   it("las respuestas 200 de /qr cubren los tres tipos de imagen", () => {
     expect(Object.keys(doc.paths["/qr"].post.responses["200"].content).sort()).toEqual(["application/pdf", "image/png", "image/svg+xml"]);

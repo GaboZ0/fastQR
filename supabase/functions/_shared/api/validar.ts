@@ -10,6 +10,8 @@ export const MAX_ITEMS_LOTE_PNG = 20;
 export const MAX_BYTES_CUERPO = 64 * 1024;
 export const MAX_BYTES_CUERPO_LOTE = 256 * 1024;
 export const CONTRASTE_MINIMO = 7;
+/** Tope de CPU de un lote: si se pasa antes de terminar, 503 con Retry-After y ningún resultado parcial. */
+export const PRESUPUESTO_CPU_LOTE_MS = 1500;
 
 export interface QrSolicitud {
   contenido: string;
