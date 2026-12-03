@@ -50,4 +50,4 @@ Plazo de rotación periódica: [A COMPLETAR: plazo a acordar]. Si sospechás que
 
 ## Monitoreo
 
-`GET https://fastqr.com.ar/api/v1/estado` no requiere clave ni consume cupo; podés consultarlo desde tu monitoreo (el resultado se cachea 15 segundos en el servidor, no lo consultes más seguido). Si no da `200`, usá el generador interno. El documento `GET /api/v1/openapi.json` es cacheable una hora (`Cache-Control: public, max-age=3600`): descargalo una vez y reusalo.
+`GET https://www.fastqr.com.ar/api/v1/estado` no requiere clave ni consume cupo; podés consultarlo desde tu monitoreo (el resultado se cachea 15 segundos en el servidor, no lo consultes más seguido). Si no da `200`, usá el generador interno. El documento `GET /api/v1/openapi.json` es cacheable una hora (`Cache-Control: public, max-age=3600`): descargalo una vez y reusalo.

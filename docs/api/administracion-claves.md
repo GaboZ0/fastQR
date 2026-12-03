@@ -98,7 +98,7 @@ Checklist previo a la primera entrega (el dueño lo hace a mano; nada de esto lo
 
 1. **Rate limit en Vercel.** Crear en Vercel Firewall (Project > Firewall > Custom Rules) una regla de rate limit para `/api/v1/*`, por ejemplo **30 pedidos por minuto por IP, sin importar la clave**, con acción *Deny* (429). La API limita por clave, pero un 401 o un 404 no pasa por ese cupo: sin esta regla alguien sin clave puede generar invocaciones de la función sin tope.
 2. **Logs sin la clave.** Hacer un pedido de prueba con una clave de prueba y buscar en los logs de la función y de la API de Supabase (Dashboard > Logs) que **no aparezca la cabecera `Authorization`** ni la clave. Si aparece, no entregar la clave hasta resolverlo.
-3. **Ruta con path traversal.** Probar `curl -i "https://fastqr.com.ar/api/v1/%2e%2e%2f"` (y variantes como `/api/v1/..%2f`) y confirmar que Vercel responde un error o 404 sin exponer otra función ni el SPA con datos; no debe llegar a una ruta distinta de `/api/v1/*`.
+3. **Ruta con path traversal.** Probar `curl -i "https://www.fastqr.com.ar/api/v1/%2e%2e%2f"` (y variantes como `/api/v1/..%2f`) y confirmar que Vercel responde un error o 404 sin exponer otra función ni el SPA con datos; no debe llegar a una ruta distinta de `/api/v1/*`.
 4. **Invocaciones.** `GET /api/v1/estado` y `GET /api/v1/openapi.json` **no consumen cupo pero sí cuentan como invocaciones** de la Edge Function y de Vercel (`/openapi.json` es cacheable una hora; `/estado` cachea 15 s la consulta a la base). Tenerlo en cuenta en la regla de rate limit y en el monitoreo del consumo.
 
 ## 5. Rotar una clave (dos claves conviviendo)

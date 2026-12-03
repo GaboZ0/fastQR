@@ -4,7 +4,7 @@ API para generar códigos QR **estáticos** desde tu servidor. Cada QR apunta di
 
 La API es **cerrada**: no hay registro público. Para usarla hace falta que el equipo de fastqr apruebe el acceso.
 
-- Documento OpenAPI 3.1 (fuente de verdad de los esquemas): `GET https://fastqr.com.ar/api/v1/openapi.json`
+- Documento OpenAPI 3.1 (fuente de verdad de los esquemas): `GET https://www.fastqr.com.ar/api/v1/openapi.json`
 - Mecánica recomendada para SIPROCEF: [siprocef-integracion.md](siprocef-integracion.md)
 - Condiciones de uso (borrador): [condiciones-de-uso.md](condiciones-de-uso.md)
 
@@ -15,8 +15,10 @@ Escribí por correo a **[A COMPLETAR: correo de contacto de fastqr]** con: organ
 ## URL base y autenticación
 
 ```
-https://fastqr.com.ar/api/v1
+https://www.fastqr.com.ar/api/v1
 ```
+
+Usá siempre el dominio con `www`: `fastqr.com.ar` sin `www` redirige (308) y muchos clientes HTTP descartan la cabecera `Authorization` al cambiar de dominio.
 
 Todos los pedidos a `/qr` y `/qr/lote` llevan la clave en la cabecera:
 
@@ -61,7 +63,7 @@ El valor por defecto de `margen_modulos` es **0**. Con margen 0 la imagen no inc
 ### Ejemplo con curl
 
 ```bash
-curl -sS https://fastqr.com.ar/api/v1/qr \
+curl -sS https://www.fastqr.com.ar/api/v1/qr \
   -H "Authorization: Bearer $FASTQR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"contenido":"https://ejemplo.gob.ar/analitico/123","formato":"svg","estatico":true}' \
@@ -71,7 +73,7 @@ curl -sS https://fastqr.com.ar/api/v1/qr \
 ### Node (18 o superior)
 
 ```js
-const res = await fetch("https://fastqr.com.ar/api/v1/qr", {
+const res = await fetch("https://www.fastqr.com.ar/api/v1/qr", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${process.env.FASTQR_API_KEY}`,
@@ -93,7 +95,7 @@ const imagen = Buffer.from(await res.arrayBuffer());
 import os, requests
 
 r = requests.post(
-    "https://fastqr.com.ar/api/v1/qr",
+    "https://www.fastqr.com.ar/api/v1/qr",
     headers={"Authorization": f"Bearer {os.environ['FASTQR_API_KEY']}"},
     json={"contenido": "https://ejemplo.gob.ar/analitico/123", "formato": "svg", "estatico": True},
     timeout=5,
@@ -105,7 +107,7 @@ imagen = r.content
 ### PHP
 
 ```php
-$ch = curl_init("https://fastqr.com.ar/api/v1/qr");
+$ch = curl_init("https://www.fastqr.com.ar/api/v1/qr");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_HTTPHEADER => [
@@ -145,7 +147,7 @@ Si un ítem es inválido o falla, **falla todo el lote** y el error incluye `ind
 ### curl
 
 ```bash
-curl -sS https://fastqr.com.ar/api/v1/qr/lote \
+curl -sS https://www.fastqr.com.ar/api/v1/qr/lote \
   -H "Authorization: Bearer $FASTQR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"items":[
@@ -158,7 +160,7 @@ curl -sS https://fastqr.com.ar/api/v1/qr/lote \
 
 ```js
 const fs = require("fs");
-const res = await fetch("https://fastqr.com.ar/api/v1/qr/lote", {
+const res = await fetch("https://www.fastqr.com.ar/api/v1/qr/lote", {
   method: "POST",
   headers: { Authorization: `Bearer ${process.env.FASTQR_API_KEY}`, "Content-Type": "application/json" },
   body: JSON.stringify({
@@ -180,7 +182,7 @@ for (const it of items) fs.writeFileSync(`${it.id}.${it.formato}`, Buffer.from(i
 import base64, os, requests
 
 r = requests.post(
-    "https://fastqr.com.ar/api/v1/qr/lote",
+    "https://www.fastqr.com.ar/api/v1/qr/lote",
     headers={"Authorization": f"Bearer {os.environ['FASTQR_API_KEY']}"},
     json={"items": [
         {"id": "a1", "contenido": "https://ejemplo.gob.ar/analitico/1", "formato": "svg", "estatico": True},
@@ -197,7 +199,7 @@ for it in r.json()["items"]:
 ### PHP
 
 ```php
-$ch = curl_init("https://fastqr.com.ar/api/v1/qr/lote");
+$ch = curl_init("https://www.fastqr.com.ar/api/v1/qr/lote");
 curl_setopt_array($ch, [
     CURLOPT_POST => true,
     CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("FASTQR_API_KEY"), "Content-Type: application/json"],

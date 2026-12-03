@@ -22,7 +22,7 @@ describe("generarOpenApi: estructura básica", () => {
     expect(doc.openapi).toBe("3.1.0");
     expect(doc.info.title).toMatch(/\S/);
     expect(doc.info.version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(doc.servers[0].url).toBe("https://fastqr.com.ar/api/v1");
+    expect(doc.servers[0].url).toBe("https://www.fastqr.com.ar/api/v1");
     expect(doc.components.securitySchemes.claveApi).toMatchObject({ type: "http", scheme: "bearer" });
     expect(doc.security).toEqual([{ claveApi: [] }]);
   });

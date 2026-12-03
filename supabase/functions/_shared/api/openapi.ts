@@ -78,7 +78,7 @@ export function generarOpenApi(): Json {
   return {
     openapi: "3.1.0",
     info: { title: "API de QR estáticos de fastqr", version: VERSION_API, description: descripcionGeneral },
-    servers: [{ url: "https://fastqr.com.ar/api/v1" }],
+    servers: [{ url: "https://www.fastqr.com.ar/api/v1" }],
     security: [{ claveApi: [] }],
     paths: {
       "/qr": {
