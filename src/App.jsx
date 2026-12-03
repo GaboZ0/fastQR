@@ -24,6 +24,7 @@ import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSaved
 import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
 import QrTypeFields from "./components/QrTypeFields";
+import { captureError } from "./lib/monitoring";
 import { buildQrData, hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
 import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
@@ -2095,6 +2096,7 @@ function App() {
       await saveQrToHistory();
       notify(tr("¡QR descargado y guardado en Mis QR!"), "success");
     } catch (historySaveError) {
+      captureError(historySaveError, { where: "guardar-mis-qr", qrType });
       const message = "El QR se descargó, pero no pudimos guardarlo en tu historial: " + (historySaveError.message || "error desconocido");
       setError(message);
       notify(message, "warning");

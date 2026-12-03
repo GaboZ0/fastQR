@@ -1,4 +1,5 @@
 import { createClient, type User } from "npm:@supabase/supabase-js@2.119.0";
+import { reportError } from "./sentry.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
@@ -64,6 +65,6 @@ export function errorResponse(req:Request,error:unknown):Response {
     REFUND_REQUEST_FAILED:{status:500,message:"No se pudo registrar la solicitud de devolución."},
   };
   const result=known[code]??{status:500,message:"No se pudo completar la operación. Intentá nuevamente."};
-  if(result.status>=500) console.error("Credits function error:",code,error);
+  if(result.status>=500) { console.error("Credits function error:",code,error); reportError(error,{function:"credits",code}); }
   return json(req,{success:false,error:result.message,code},result.status);
 }

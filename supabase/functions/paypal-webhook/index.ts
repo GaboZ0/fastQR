@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { reportError } from "../_shared/sentry.ts";
 type Obj=Record<string,unknown>;
 const URL0=Deno.env.get("SUPABASE_URL")??"",SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
 const json=(b:Obj,s=200)=>Response.json(b,{status:s,headers:{"Cache-Control":"no-store"}});
@@ -125,5 +126,5 @@ Deno.serve(async(req:Request)=>{
   const mark=await db.from("payment_webhook_events").update({processed:handled,processed_at:handled?new Date().toISOString():null,processing_error:handled?null:"Evento verificado, pero no aplicado automáticamente; queda disponible para conciliación."}).eq("provider","paypal").eq("provider_event_id",eventId);
   if(mark.error)throw Error("EVENT_MARK_FAILED");
   return json({ok:true,received:true,event_type:eventType,processed:handled});
- }catch(e){console.error("PayPal webhook processing failed:",e);return json({ok:false,error:"No se pudo procesar el evento."},500);}
+  }catch(e){console.error("PayPal webhook processing failed:",e);reportError(e,{function:"paypal-webhook"});return json({ok:false,error:"No se pudo procesar el evento."},500);}
 });
