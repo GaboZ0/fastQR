@@ -44,3 +44,46 @@ test('los formularios de Wi-Fi y contacto también quedan arriba de los tipos', 
     expect(y).toBeLessThan(yTipos)
   }
 })
+
+// Tipos de contenido: una sola fila deslizable y «Ver todos» para la grilla completa.
+const grupoTipos = (page) => page.getByRole('group', { name: 'Elegí qué querés compartir' })
+const NOMBRES_TIPOS = [
+  'Página web / Enlace', 'WhatsApp', 'Wi-Fi', 'Instagram', 'PDF / Archivo', 'Contacto', 'Texto', 'Correo electrónico', 'SMS',
+  'Llamada telefónica', 'Ubicación', 'Evento', 'Facebook', 'YouTube', 'TikTok', 'LinkedIn', 'Telegram', 'X (Twitter)',
+]
+
+test('los tipos arrancan en una sola fila y los más usados van primero', async ({ page }) => {
+  await page.goto('/')
+  const botones = grupoTipos(page).locator('button[aria-pressed]')
+  await expect(botones).toHaveCount(NOMBRES_TIPOS.length)
+  const primeros = await botones.evaluateAll((els) => els.slice(0, 6).map((el) => el.textContent.trim()))
+  expect(primeros).toEqual(['Página web / Enlace', 'WhatsApp', 'Wi-Fi', 'Instagram', 'Texto', 'Correo electrónico'])
+  const filas = await botones.evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size)
+  expect(filas).toBe(1)
+})
+
+test('«Ver todos» despliega la grilla y todos los tipos quedan alcanzables', async ({ page }) => {
+  await page.goto('/')
+  const toggle = page.getByRole('button', { name: 'Ver todos' })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(page.getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true')
+  for (const nombre of NOMBRES_TIPOS) {
+    const boton = grupoTipos(page).getByRole('button', { name: nombre, exact: true })
+    await boton.scrollIntoViewIfNeeded()
+    await expect(boton).toBeInViewport()
+  }
+  await page.getByRole('button', { name: 'Ver menos' }).click()
+  await expect(page.getByRole('button', { name: 'Ver todos' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('cambiar de tipo sigue funcionando y deja visible el seleccionado', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ver todos' }).click()
+  const telegram = grupoTipos(page).getByRole('button', { name: 'Telegram', exact: true })
+  await telegram.click()
+  await expect(telegram).toHaveAttribute('aria-pressed', 'true')
+  await expect(grupoTipos(page).getByRole('button', { name: 'Página web / Enlace', exact: true })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('button', { name: 'Ver menos' }).click()
+  await expect(telegram).toBeInViewport({ ratio: 0.9 })
+})

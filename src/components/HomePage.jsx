@@ -4,6 +4,7 @@ import QrPresetGallery from "../components/QrPresetGallery";
 import { shouldSuggestType } from "../components/editor/rubroTemplates";
 import { DesignToolbar, SavedStyles, QrInsights, EditorSectionNav } from "../components/editor/EditorTools";
 import QrTypeFields from "../components/QrTypeFields";
+import QrTypePicker from "./QrTypePicker";
 import { isExtraType } from "../lib/qrFormats";
 import { QrCode, Download, Heart, ImagePlus, X, Lock, RefreshCw, CheckCircle2, Copy, Share2 } from "lucide-react";
 import { translateText } from "../i18n";
@@ -90,20 +91,7 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         <label className="field-label">{tr("Tipo de contenido")}</label>
 
-        <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
-          {types.map((type) => {
-            const Icon = type.icon;
-            return (
-              <button key={type.id}
-                className={`type-option ${qrType === type.id ? "selected" : ""}`}
-                onClick={() => changeType(type.id)} type="button"
-                aria-pressed={qrType === type.id}>
-                <Icon size={18} />
-                <span>{tr(type.name)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <QrTypePicker types={types} qrType={qrType} onChange={changeType} language={language} />
 
         <p className="bulk-entry">
           <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
