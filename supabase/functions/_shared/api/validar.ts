@@ -1,10 +1,12 @@
 // Validación estricta de los cuerpos de la API. Los errores llevan códigos estables y
 // mensajes fijos: nunca incluyen el contenido recibido ni nombres de claves ajenas.
-import { crearMatriz, QrRenderError, type Correccion, type FormatoQr } from "./qr-render.ts";
+import type { Correccion, FormatoQr } from "./qr-render.ts";
 import type { ErrorApi } from "./respuestas.ts";
 
 export const MAX_CARACTERES_CONTENIDO = 2048;
 export const MAX_ITEMS_LOTE = 50;
+/** El PNG de 2048 px es lo más caro de generar (~32 ms por ítem en el peor caso): con PNG el lote es más corto. */
+export const MAX_ITEMS_LOTE_PNG = 20;
 export const MAX_BYTES_CUERPO = 64 * 1024;
 export const MAX_BYTES_CUERPO_LOTE = 256 * 1024;
 export const CONTRASTE_MINIMO = 7;
@@ -75,22 +77,8 @@ function enteroEnRango(v: unknown, min: number, max: number): v is number {
   return typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 }
 
-function validarCampos(cuerpo: Record<string, unknown>, extras: string[] = []): Resultado<QrSolicitud> {
-  const permitidas = new Set([...CLAVES_QR, ...extras]);
-  if (Object.keys(cuerpo).some((k) => !permitidas.has(k))) {
-    return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "El pedido incluye un parámetro desconocido." });
-  }
-  if (!contenidoValido(cuerpo.contenido)) {
-    return fallo({
-      codigo: "CONTENIDO_INVALIDO",
-      mensaje: "El contenido debe ser una URL http o https de 1 a 2048 caracteres, sin espacios, caracteres de control ni credenciales.",
-      campo: "contenido",
-    });
-  }
-  const contenido = cuerpo.contenido;
-  if (typeof cuerpo.formato !== "string" || !FORMATOS.includes(cuerpo.formato)) {
-    return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "El formato debe ser svg, png o pdf.", campo: "formato" });
-  }
+/** Rangos de los parámetros numéricos (corrección incluida): validación barata, sin generar la matriz. */
+function validarNumericos(cuerpo: Record<string, unknown>): Resultado<{ correccion: Correccion; margen: number; tamano: number }> {
   const correccion = cuerpo.correccion === undefined ? "M" : cuerpo.correccion;
   if (typeof correccion !== "string" || !CORRECCIONES.includes(correccion)) {
     return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "La corrección debe ser L, M, Q o H.", campo: "correccion" });
@@ -103,6 +91,11 @@ function validarCampos(cuerpo: Record<string, unknown>, extras: string[] = []): 
   if (!enteroEnRango(tamano, 128, 2048)) {
     return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "tamano_px debe ser un entero de 128 a 2048.", campo: "tamano_px" });
   }
+  return { ok: true, valor: { correccion: correccion as Correccion, margen, tamano } };
+}
+
+/** Formato #RRGGBB, color más oscuro que el fondo y contraste WCAG mínimo. */
+function validarColores(cuerpo: Record<string, unknown>): Resultado<{ color: string; fondo: string }> {
   for (const campo of ["color", "fondo"] as const) {
     const v = cuerpo[campo];
     if (v !== undefined && (typeof v !== "string" || !HEX.test(v))) {
@@ -118,26 +111,40 @@ function validarCampos(cuerpo: Record<string, unknown>, extras: string[] = []): 
       campo: "color",
     });
   }
+  return { ok: true, valor: { color, fondo } };
+}
+
+/**
+ * Validación barata de un QR: tipos, rangos, colores y formato. NO genera la matriz: que el contenido
+ * entre en un QR (CONTENIDO_DEMASIADO_LARGO) se detecta después de consumir el cupo, al renderizar.
+ */
+function validarCampos(cuerpo: Record<string, unknown>, extras: string[] = []): Resultado<QrSolicitud> {
+  const permitidas = new Set([...CLAVES_QR, ...extras]);
+  if (Object.keys(cuerpo).some((k) => !permitidas.has(k))) {
+    return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "El pedido incluye un parámetro desconocido." });
+  }
+  if (!contenidoValido(cuerpo.contenido)) {
+    return fallo({
+      codigo: "CONTENIDO_INVALIDO",
+      mensaje: "El contenido debe ser una URL http o https de 1 a 2048 caracteres, sin espacios, caracteres de control ni credenciales.",
+      campo: "contenido",
+    });
+  }
+  if (typeof cuerpo.formato !== "string" || !FORMATOS.includes(cuerpo.formato)) {
+    return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "El formato debe ser svg, png o pdf.", campo: "formato" });
+  }
+  const numericos = validarNumericos(cuerpo);
+  if (!numericos.ok) return numericos;
+  const colores = validarColores(cuerpo);
+  if (!colores.ok) return colores;
   if (cuerpo.estatico !== true) {
     return fallo({ codigo: "PARAMETRO_INVALIDO", mensaje: "estatico debe ser true: la API solo genera QR estáticos.", campo: "estatico" });
-  }
-  try {
-    crearMatriz(contenido, correccion as Correccion);
-  } catch (e) {
-    if (e instanceof QrRenderError) {
-      return fallo({
-        codigo: "CONTENIDO_DEMASIADO_LARGO",
-        mensaje: "El contenido no entra en un QR con la corrección pedida; probá con una corrección menor.",
-        campo: "contenido",
-      });
-    }
-    throw e;
   }
   return {
     ok: true,
     valor: {
-      contenido, formato: cuerpo.formato as FormatoQr, correccion: correccion as Correccion,
-      margen_modulos: margen, tamano_px: tamano, color, fondo,
+      contenido: cuerpo.contenido, formato: cuerpo.formato as FormatoQr, correccion: numericos.valor.correccion,
+      margen_modulos: numericos.valor.margen, tamano_px: numericos.valor.tamano, ...colores.valor,
     },
   };
 }
@@ -159,6 +166,9 @@ export function validarLote(cuerpo: unknown): Resultado<QrSolicitudLote[]> {
   }
   if (items.length > MAX_ITEMS_LOTE) {
     return fallo({ codigo: "LOTE_DEMASIADO_GRANDE", mensaje: `Un lote admite hasta ${MAX_ITEMS_LOTE} ítems.`, campo: "items" });
+  }
+  if (items.length > MAX_ITEMS_LOTE_PNG && items.some((i) => esObjeto(i) && i.formato === "png")) {
+    return fallo({ codigo: "LOTE_DEMASIADO_GRANDE", mensaje: `Un lote con PNG admite hasta ${MAX_ITEMS_LOTE_PNG} ítems.`, campo: "items" });
   }
   const vistos = new Set<string>();
   const salida: QrSolicitudLote[] = [];

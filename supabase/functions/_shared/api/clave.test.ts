@@ -75,7 +75,7 @@ describe("autenticar", () => {
   });
   it("cliente suspendido con clave correcta da 403", async () => {
     const r = await autenticar(await admin({ estado: "suspendido" }), pedido({ Authorization: `Bearer ${CLAVE}` }));
-    expect(r).toEqual({ ok: false, error: { codigo: "CLIENTE_SUSPENDIDO" } });
+    expect(r).toEqual({ ok: false, error: { codigo: "CLIENTE_SUSPENDIDO" }, keyId: "key-1" });
   });
   it("cliente suspendido con clave incorrecta no revela el estado: 401", async () => {
     const r = await autenticar(await admin({ estado: "suspendido" }), pedido({ Authorization: `Bearer fqr_live_${PREFIJO}_${"Z".repeat(43)}` }));

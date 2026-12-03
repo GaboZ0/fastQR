@@ -47,6 +47,11 @@ const DEFECTO_FONDO = "#FFFFFF";
 const PPM_300_PPP = 11811; // 300 ppp en píxeles por metro
 const PT_POR_MM = 72 / 25.4;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+// Nivel de zlib: se mantiene en 9 a propósito. Medido (50 ítems, peor caso 2048 px / H / 1200 caracteres, que incluye
+// ~14 ms de matriz por ítem): PNG 1626 ms (nivel 9), 1468 (6), 1374 (3), 1390 (1); el tiempo casi no baja porque el
+// costo está en armar la imagen cruda y la matriz, y en cambio el PNG crece (352 KB, 362 KB, 550 KB, 684 KB).
+// Con URL típicas pasa lo mismo (130 ms -> 100 ms por 50 ítems, +8 % de tamaño). No justifica cambiar las huellas.
+const NIVEL_ZLIB = 9;
 
 export function crearMatriz(contenido: string, correccion: Correccion = "M"): Matriz {
   try {
@@ -168,7 +173,7 @@ export function renderPng(m: Matriz, opciones: OpcionesRender = {}): Uint8Array 
     chunk("IHDR", ihdr),
     chunk("PLTE", Uint8Array.from([...rgb(fondo), ...rgb(color)])), // 0 = fondo, 1 = color
     chunk("pHYs", phys),
-    chunk("IDAT", zlibSync(crudo, { level: 9 })),
+    chunk("IDAT", zlibSync(crudo, { level: NIVEL_ZLIB })),
     chunk("IEND", new Uint8Array(0)),
   ]);
 }
@@ -188,7 +193,7 @@ export function renderPdf(m: Matriz, opciones: OpcionesRender = {}): Uint8Array 
   for (const [y, x, w] of tramos(m)) {
     lineas.push(`${num((x + margen) * modulo)} ${num((total - 1 - (y + margen)) * modulo)} ${num(w * modulo)} ${num(modulo)} re f`);
   }
-  const flujo = zlibSync(aBytes(lineas.join("\n")), { level: 9 });
+  const flujo = zlibSync(aBytes(lineas.join("\n")), { level: NIVEL_ZLIB });
   const objetos: Uint8Array[] = [
     aBytes("<< /Type /Catalog /Pages 2 0 R >>"),
     aBytes("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
@@ -213,8 +218,9 @@ export function renderPdf(m: Matriz, opciones: OpcionesRender = {}): Uint8Array 
 
 const TIPOS: Record<FormatoQr, string> = { svg: "image/svg+xml", png: "image/png", pdf: "application/pdf" };
 
-export function renderQr(p: ParametrosQr): ResultadoQr {
-  const matriz = crearMatriz(p.contenido, p.correccion ?? "M");
+/** Con `matrizPrecalculada` no se vuelve a codificar el contenido (el handler la genera una sola vez por ítem). */
+export function renderQr(p: ParametrosQr, matrizPrecalculada?: Matriz): ResultadoQr {
+  const matriz = matrizPrecalculada ?? crearMatriz(p.contenido, p.correccion ?? "M");
   const bytes = p.formato === "svg"
     ? new TextEncoder().encode(renderSvg(matriz, p))
     : p.formato === "png" ? renderPng(matriz, p) : renderPdf(matriz, p);

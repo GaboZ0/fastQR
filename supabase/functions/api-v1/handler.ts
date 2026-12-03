@@ -3,7 +3,7 @@
 // ni los errores originales (pueden contener la URL del cliente).
 import { autenticar, type AdminLike, type ClienteAutenticado } from "../_shared/api/clave.ts";
 import { consumirCupo, registrarUso } from "../_shared/api/cupo.ts";
-import { renderQr, type ParametrosQr, type ResultadoQr } from "../_shared/api/qr-render.ts";
+import { crearMatriz, renderQr, type Matriz, type ParametrosQr, type ResultadoQr } from "../_shared/api/qr-render.ts";
 import {
   errorDesdeExcepcion,
   nuevoIdPedido,
@@ -11,15 +11,48 @@ import {
   respuestaError,
   respuestaImagen,
   respuestaJson,
+  respuestaJsonSerializado,
   type CodigoApi,
   type ErrorApi,
 } from "../_shared/api/respuestas.ts";
 import { generarOpenApi } from "../_shared/api/openapi.ts";
 import { MAX_BYTES_CUERPO, MAX_BYTES_CUERPO_LOTE, validarContentType, validarLote, validarQr } from "../_shared/api/validar.ts";
 
+/** Tope de CPU de un lote: si se pasa antes de terminar, 503 con Retry-After y ningún resultado parcial. */
+export const PRESUPUESTO_CPU_LOTE_MS = 1500;
+const REINTENTO_PRESUPUESTO_S = 5;
+const TTL_ESTADO_MS = 15_000;
+
+export interface CacheEstado {
+  obtener(consultar: () => Promise<boolean>): Promise<boolean>;
+}
+
+/** Guarda el último resultado de /estado `ttlMs` y comparte la consulta en curso: la base no recibe un pedido por visita. */
+export function crearCacheEstado(ttlMs = TTL_ESTADO_MS, reloj: () => number = () => Date.now()): CacheEstado {
+  let vence = 0;
+  let valor = false;
+  let enCurso: Promise<boolean> | null = null;
+  return {
+    async obtener(consultar) {
+      if (reloj() < vence) return valor;
+      enCurso ??= consultar()
+        .then((v) => { valor = v; vence = reloj() + ttlMs; return v; })
+        .finally(() => { enCurso = null; });
+      return await enCurso;
+    },
+  };
+}
+
+const CACHE_ESTADO = crearCacheEstado();
+// El documento no cambia entre despliegues: se arma y serializa una sola vez al cargar el módulo.
+const OPENAPI_JSON = JSON.stringify(generarOpenApi());
+
 export interface Dependencias {
   admin: AdminLike;
-  render?: (p: ParametrosQr) => ResultadoQr;
+  render?: (p: ParametrosQr, matriz?: Matriz) => ResultadoQr;
+  /** Reloj monótono en ms (para el presupuesto de CPU del lote). */
+  ahora?: () => number;
+  cacheEstado?: CacheEstado;
   reportar?: (codigo: CodigoApi, etapa: string) => void;
   nuevoId?: () => string;
 }
@@ -28,7 +61,9 @@ interface Contexto {
   req: Request;
   admin: AdminLike;
   id: string;
-  render: (p: ParametrosQr) => ResultadoQr;
+  render: (p: ParametrosQr, matriz?: Matriz) => ResultadoQr;
+  ahora: () => number;
+  cacheEstado: CacheEstado;
   reportar: (codigo: CodigoApi, etapa: string) => void;
   etapa: string;
   keyId: string | null;
@@ -65,10 +100,13 @@ async function leerCuerpo(req: Request, max: number): Promise<Uint8Array | null>
   return salida;
 }
 
-/** Responde con el error y anota el pedido (solo contadores). */
+/**
+ * Responde con el error y anota el pedido (solo contadores), pero únicamente si hay una clave autenticada:
+ * un 401 no escribe en la base (si no, cualquiera podría usarlo para llenarla).
+ */
 async function rechazar(c: Contexto, error: ErrorApi, opciones: { retryAfter?: number; allow?: string } = {}): Promise<Response> {
   const r = respuestaError(error, c.id, opciones);
-  await registrarUso(c.admin, c.keyId, c.formato, String(r.status), 0);
+  if (c.keyId) await registrarUso(c.admin, c.keyId, c.formato, String(r.status), 0);
   return r;
 }
 
@@ -78,7 +116,10 @@ type Preparado = { cliente: ClienteAutenticado; json: unknown } | { respuesta: R
 async function prepararPedido(c: Contexto, maxBytes: number): Promise<Preparado> {
   c.etapa = "autenticacion";
   const auth = await autenticar(c.admin, c.req);
-  if (!auth.ok) return { respuesta: await rechazar(c, auth.error) };
+  if (!auth.ok) {
+    c.keyId = auth.keyId ?? null; // solo el cliente suspendido trae keyId: la clave es válida y se anota
+    return { respuesta: await rechazar(c, auth.error) };
+  }
   c.keyId = auth.cliente.keyId;
   c.etapa = "cuerpo";
   const tipo = validarContentType(c.req.headers.get("Content-Type"));
@@ -101,7 +142,10 @@ async function pedirCupo(c: Contexto): Promise<Response | null> {
   if (cupo.tipo === "ok") return null;
   if (cupo.tipo === "limite") return await rechazar(c, { codigo: cupo.codigo }, { retryAfter: cupo.retryAfter });
   if (cupo.tipo === "lote_excede") return await rechazar(c, { codigo: "LOTE_EXCEDE_LIMITE" });
-  if (cupo.tipo === "clave_invalida") return await rechazar({ ...c, keyId: null }, { codigo: "NO_AUTORIZADO" });
+  if (cupo.tipo === "clave_invalida") {
+    c.keyId = null; // revocada entre la autenticación y el cupo: ya no es una clave válida, no se anota
+    return await rechazar(c, { codigo: "NO_AUTORIZADO" });
+  }
   return await rechazar(c, { codigo: "SERVICIO_NO_DISPONIBLE" });
 }
 
@@ -116,7 +160,8 @@ async function crearQr(c: Contexto): Promise<Response> {
   const sinCupo = await pedirCupo(c);
   if (sinCupo) return sinCupo;
   c.etapa = "render";
-  const resultado = c.render(v.valor);
+  // La matriz se genera acá, una sola vez y ya con el cupo consumido; si no entra, es un 400 ya cobrado.
+  const resultado = c.render(v.valor, crearMatriz(v.valor.contenido, v.valor.correccion));
   await registrarUso(c.admin, c.keyId, c.formato, "ok", 1);
   return respuestaImagen(resultado, c.id);
 }
@@ -139,11 +184,16 @@ async function crearLote(c: Contexto): Promise<Response> {
   const sinCupo = await pedirCupo(c);
   if (sinCupo) return sinCupo;
   c.etapa = "render";
+  const inicio = c.ahora();
   const items = [];
   for (const [indice, item] of v.valor.entries()) {
+    if (c.ahora() - inicio > PRESUPUESTO_CPU_LOTE_MS) {
+      // Sin resultados parciales: el cliente reintenta el lote completo (el pedido ya está cobrado).
+      return await rechazar(c, { codigo: "SERVICIO_NO_DISPONIBLE" }, { retryAfter: REINTENTO_PRESUPUESTO_S });
+    }
     try {
       const { id, ...parametros } = item;
-      const r = c.render(parametros);
+      const r = c.render(parametros, crearMatriz(parametros.contenido, parametros.correccion));
       items.push({ id, formato: r.extension, mime: r.contentType, base64: aBase64(r.bytes) });
     } catch (e) {
       // Falla todo el lote: se informa el índice y nunca el error original.
@@ -157,17 +207,20 @@ async function crearLote(c: Contexto): Promise<Response> {
 }
 
 function openapi(c: Contexto): Promise<Response> {
-  return Promise.resolve(respuestaJson(generarOpenApi(), 200, c.id));
+  return Promise.resolve(respuestaJsonSerializado(OPENAPI_JSON, 200, c.id, { "Cache-Control": "public, max-age=3600" }));
 }
 
 async function estado(c: Contexto): Promise<Response> {
   c.etapa = "estado";
-  try {
-    const { error } = await c.admin.rpc("api_estado");
-    if (!error) return respuestaJson({ estado: "ok" }, 200, c.id);
-  } catch {
-    // Cae al 503 de abajo.
-  }
+  const ok = await c.cacheEstado.obtener(async () => {
+    try {
+      const { error } = await c.admin.rpc("api_estado");
+      return !error;
+    } catch {
+      return false; // Cae al 503 de abajo.
+    }
+  });
+  if (ok) return respuestaJson({ estado: "ok" }, 200, c.id);
   return respuestaError({ codigo: "SERVICIO_NO_DISPONIBLE" }, c.id);
 }
 
@@ -195,6 +248,8 @@ export async function manejar(req: Request, deps: Dependencias): Promise<Respons
     admin: deps.admin,
     id: (deps.nuevoId ?? nuevoIdPedido)(),
     render: deps.render ?? renderQr,
+    ahora: deps.ahora ?? (() => performance.now()),
+    cacheEstado: deps.cacheEstado ?? CACHE_ESTADO,
     reportar: deps.reportar ?? reportarErrorApi,
     etapa: "ruteo",
     keyId: null,

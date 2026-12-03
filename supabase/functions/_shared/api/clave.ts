@@ -8,7 +8,10 @@ export interface ClienteAutenticado {
   lotePermitido: boolean;
 }
 
-export type ResultadoAutenticacion = { ok: true; cliente: ClienteAutenticado } | { ok: false; error: ErrorApi };
+/** `keyId` solo viene cuando la clave es válida pero el cliente está suspendido (ese pedido sí se anota). */
+export type ResultadoAutenticacion =
+  | { ok: true; cliente: ClienteAutenticado }
+  | { ok: false; error: ErrorApi; keyId?: string };
 
 /** Lo mínimo del cliente de Supabase que usa este módulo (el real y el falso lo cumplen). */
 export interface AdminLike {
@@ -63,7 +66,7 @@ export async function autenticar(admin: AdminLike, req: Request): Promise<Result
     const coincide = compararConstante(await hashClave(parseada.clave), guardado ?? HASH_FALSO) && guardado !== null;
     const cliente = Array.isArray(data?.api_clients) ? data.api_clients[0] : data?.api_clients;
     if (!data || !coincide || data.revocada_en || !cliente) return { ok: false, error: NO_AUTORIZADO };
-    if (cliente.estado !== "activo") return { ok: false, error: { codigo: "CLIENTE_SUSPENDIDO" } };
+    if (cliente.estado !== "activo") return { ok: false, error: { codigo: "CLIENTE_SUSPENDIDO" }, keyId: String(data.id) };
     return {
       ok: true,
       cliente: {

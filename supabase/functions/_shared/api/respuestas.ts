@@ -74,7 +74,12 @@ function cabeceras(requestId: string, extra: Record<string, string> = {}): Heade
 }
 
 export function respuestaJson(datos: unknown, status: number, requestId: string, extra: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(datos), {
+  return respuestaJsonSerializado(JSON.stringify(datos), status, requestId, extra);
+}
+
+/** Igual que respuestaJson pero con el JSON ya serializado (documentos fijos que se calculan una sola vez). */
+export function respuestaJsonSerializado(json: string, status: number, requestId: string, extra: Record<string, string> = {}): Response {
+  return new Response(json, {
     status,
     headers: cabeceras(requestId, { "Content-Type": "application/json; charset=utf-8", ...extra }),
   });
@@ -88,7 +93,8 @@ export interface OpcionesError {
 export function respuestaError(error: ErrorApi, requestId: string, opciones: OpcionesError = {}): Response {
   const entrada = CATALOGO[error.codigo];
   const extra: Record<string, string> = {};
-  if (entrada.status === 429) extra["Retry-After"] = String(Math.max(1, Math.ceil(opciones.retryAfter ?? 1)));
+  // El 503 solo lleva Retry-After cuando quien responde lo pide (p. ej. presupuesto de CPU agotado).
+  if (entrada.status === 429 || (entrada.status === 503 && opciones.retryAfter !== undefined)) extra["Retry-After"] = String(Math.max(1, Math.ceil(opciones.retryAfter ?? 1)));
   if (opciones.allow) extra.Allow = opciones.allow;
   if (error.codigo === "NO_AUTORIZADO") extra["WWW-Authenticate"] = "Bearer";
   const cuerpo: Record<string, unknown> = { codigo: error.codigo, mensaje: error.mensaje ?? entrada.mensaje };
@@ -98,17 +104,24 @@ export function respuestaError(error: ErrorApi, requestId: string, opciones: Opc
 }
 
 export function respuestaImagen(resultado: ResultadoQr, requestId: string): Response {
-  return new Response(resultado.bytes, {
-    status: 200,
-    headers: cabeceras(requestId, {
-      "Content-Type": resultado.contentType,
-      "Content-Disposition": `inline; filename="qr.${resultado.extension}"`,
-    }),
-  });
+  const extra: Record<string, string> = {
+    "Content-Type": resultado.contentType,
+    "Content-Disposition": `inline; filename="qr.${resultado.extension}"`,
+  };
+  // Un SVG abierto directo en el navegador no debe poder ejecutar nada ni cargar recursos.
+  if (resultado.extension === "svg") extra["Content-Security-Policy"] = "default-src 'none'; sandbox";
+  return new Response(resultado.bytes, { status: 200, headers: cabeceras(requestId, extra) });
 }
 
 /** Convierte cualquier excepción en un error de la API sin copiar su mensaje. */
 export function errorDesdeExcepcion(e: unknown): ErrorApi {
+  if (e instanceof QrRenderError && e.codigo === "CONTENIDO_DEMASIADO_LARGO") {
+    return {
+      codigo: e.codigo,
+      mensaje: "El contenido no entra en un QR con la corrección pedida; probá con una corrección menor.",
+      campo: "contenido",
+    };
+  }
   if (e instanceof QrRenderError) return { codigo: e.codigo };
   return { codigo: "ERROR_INTERNO" };
 }

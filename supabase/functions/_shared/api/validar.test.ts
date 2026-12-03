@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrasteWcag, validarContentType, validarLote, validarQr, MAX_ITEMS_LOTE } from "./validar";
+import { contrasteWcag, validarContentType, validarLote, validarQr, MAX_ITEMS_LOTE, MAX_ITEMS_LOTE_PNG } from "./validar";
 
 const OK = { contenido: "https://fastqr.com.ar/ejemplo", formato: "svg", estatico: true };
 
@@ -110,9 +110,9 @@ describe("validarQr: contenido", () => {
     expect(error({ ...OK, contenido: "https://" + "a".repeat(2048 - 7) }).codigo).toBe("CONTENIDO_INVALIDO");
   });
 
-  it("CONTENIDO_DEMASIADO_LARGO si no entra con la corrección pedida, pero sí con otra", () => {
+  it("la validación es barata: no genera la matriz, así que CONTENIDO_DEMASIADO_LARGO se detecta recién al renderizar (tras consumir cupo)", () => {
     const largo = "https://a.com/" + "x".repeat(1500);
-    expect(error({ ...OK, contenido: largo, correccion: "H" }).codigo).toBe("CONTENIDO_DEMASIADO_LARGO");
+    expect(validarQr({ ...OK, contenido: largo, correccion: "H" }).ok).toBe(true);
     expect(validarQr({ ...OK, contenido: largo, correccion: "L" }).ok).toBe(true);
   });
 });
@@ -168,7 +168,6 @@ describe("los errores nunca contienen el contenido enviado", () => {
     { ...OK, contenido: secreto, estatico: false },
     { ...OK, contenido: secreto + " con espacio" },
     { ...OK, contenido: "https://u:p@ministerio.gob.ar/SECRETO-12345" },
-    { ...OK, contenido: "https://a.com/SECRETO-12345" + "x".repeat(1500), correccion: "H" },
     { ...OK, contenido: secreto, SECRETO: 1 },
   ];
   for (const [i, c] of cuerpos.entries()) {
@@ -194,6 +193,19 @@ describe("validarLote", () => {
     expect(validarLote(hacer(50)).ok).toBe(true);
     const r = validarLote(hacer(51));
     expect(!r.ok && r.error.codigo).toBe("LOTE_DEMASIADO_GRANDE");
+  });
+  it("con PNG el lote admite hasta 20 ítems (el PNG es lo más caro de generar)", () => {
+    const hacer = (n: number, formato = "png") => ({ items: Array.from({ length: n }, (_, i) => item(`id${i}`, { formato })) });
+    expect(MAX_ITEMS_LOTE_PNG).toBe(20);
+    expect(validarLote(hacer(20)).ok).toBe(true);
+    const r = validarLote(hacer(21));
+    expect(!r.ok && r.error.codigo).toBe("LOTE_DEMASIADO_GRANDE");
+    expect(!r.ok && r.error.mensaje).toContain("20");
+    // Un solo PNG en un lote grande alcanza para aplicar el tope; sin PNG siguen siendo 50.
+    const mixto = { items: [...hacer(20, "svg").items, ...hacer(20, "svg").items.map((i) => ({ ...i, id: `b${i.id}` })), item("p", { formato: "png" })] };
+    expect(validarLote(mixto).ok).toBe(false);
+    expect(validarLote(hacer(50, "svg")).ok).toBe(true);
+    expect(validarLote(hacer(50, "pdf")).ok).toBe(true);
   });
   it("rechaza lotes vacíos, sin items o con claves de más", () => {
     for (const v of [{ items: [] }, {}, { items: "x" }, { items: [item("a")], otro: 1 }, null, []]) {

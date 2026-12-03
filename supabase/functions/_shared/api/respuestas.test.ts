@@ -62,6 +62,10 @@ describe("respuestaError", () => {
     expect(respuestaError({ codigo: "NO_AUTORIZADO" }, ID).headers.get("Retry-After")).toBeNull();
   });
 
+  it("503 lleva Retry-After solo si se pide (presupuesto de CPU); sin pedirlo no", () => {
+    expect(respuestaError({ codigo: "SERVICIO_NO_DISPONIBLE" }, ID, { retryAfter: 5 }).headers.get("Retry-After")).toBe("5");
+    expect(respuestaError({ codigo: "SERVICIO_NO_DISPONIBLE" }, ID).headers.get("Retry-After")).toBeNull();
+  });
   it("422 LOTE_EXCEDE_LIMITE no lleva Retry-After", () => {
     expect(respuestaError({ codigo: "LOTE_EXCEDE_LIMITE" }, ID, { retryAfter: 30 }).headers.get("Retry-After")).toBeNull();
   });
@@ -85,6 +89,12 @@ describe("respuestaImagen y respuestaJson", () => {
     expect(r.headers.get("Content-Disposition")).toBe('inline; filename="qr.png"');
     comunes(r);
     expect(Array.from(new Uint8Array(await r.arrayBuffer()))).toEqual([1, 2, 3]);
+  });
+  it("el SVG lleva Content-Security-Policy restrictiva; PNG y PDF no la necesitan", () => {
+    const svg = respuestaImagen({ bytes: Uint8Array.of(1), contentType: "image/svg+xml", extension: "svg" }, ID);
+    expect(svg.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
+    comunes(svg);
+    expect(respuestaImagen({ bytes: Uint8Array.of(1), contentType: "image/png", extension: "png" }, ID).headers.get("Content-Security-Policy")).toBeNull();
   });
   it("respuestaJson usa el estado pedido", async () => {
     const r = respuestaJson({ ok: true }, 200, ID);

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeAdmin } from "../_shared/fake-admin";
 import { hashClave } from "../_shared/api/clave";
-import { manejar } from "./handler";
+import { crearCacheEstado, manejar } from "./handler";
 
 const PREFIJO = "a1b2c3d4";
 const CLAVE = `fqr_live_${PREFIJO}_${"A".repeat(43)}`;
@@ -36,7 +36,7 @@ async function armar(o: Opciones = {}) {
     },
   );
   const reportes: Array<[string, string]> = [];
-  const deps = { admin, reportar: (c: string, e: string) => { reportes.push([c, e]); } };
+  const deps = { admin, cacheEstado: crearCacheEstado(), reportar: (c: string, e: string) => { reportes.push([c, e]); } };
   return { admin, deps, reportes };
 }
 
@@ -130,11 +130,25 @@ describe("POST /qr: errores del pedido", () => {
 });
 
 describe("autenticación y permisos", () => {
-  it("401 sin clave, anotado sin key_id", async () => {
-    const { deps, admin } = await armar();
-    const r = await manejar(post("/qr", cuerpoQr(), { Authorization: "" }), deps);
-    expect(r.status).toBe(401);
-    expect(admin.rpcCalls[0].args).toEqual({ p_key_id: null, p_formato: "ninguno", p_resultado: "401", p_unidades: 0 });
+  it("401 sin clave válida no escribe en la base (ni registrarUso ni RPC)", async () => {
+    const casos: Array<[string, Opciones, Record<string, string>]> = [
+      ["sin cabecera", {}, { Authorization: "" }],
+      ["formato inválido", {}, { Authorization: "Bearer cualquier-cosa" }],
+      ["clave inexistente", { sinClave: true }, {}],
+      ["clave revocada", { revocada: true }, {}],
+      ["hash incorrecto", {}, { Authorization: `Bearer fqr_live_${PREFIJO}_${"B".repeat(43)}` }],
+    ];
+    for (const [nombre, opciones, headers] of casos) {
+      const { deps, admin } = await armar(opciones);
+      const r = await manejar(post("/qr", cuerpoQr(), headers), deps);
+      expect(r.status, nombre).toBe(401);
+      expect(admin.rpcCalls, nombre).toEqual([]);
+    }
+  });
+  it("401 en el lote tampoco escribe en la base", async () => {
+    const { deps, admin } = await armar({ sinClave: true });
+    expect((await manejar(post("/qr/lote", lote([itemLote("a")])), deps)).status).toBe(401);
+    expect(admin.rpcCalls).toEqual([]);
   });
   it("clave revocada e inexistente dan exactamente la misma respuesta", async () => {
     const a = await manejar(post("/qr", cuerpoQr()), (await armar({ revocada: true })).deps);
@@ -154,6 +168,11 @@ describe("autenticación y permisos", () => {
     const r = await manejar(post("/qr", cuerpoQr()), (await armar({ estado: "suspendido" })).deps);
     expect(r.status).toBe(403);
     expect((await r.json()).codigo).toBe("CLIENTE_SUSPENDIDO");
+  });
+  it("403 cliente suspendido sí se anota: la clave es válida", async () => {
+    const { deps, admin } = await armar({ estado: "suspendido" });
+    await manejar(post("/qr", cuerpoQr()), deps);
+    expect(admin.rpcCalls).toEqual([{ fn: "api_registrar_uso", args: { p_key_id: "key-1", p_formato: "ninguno", p_resultado: "403", p_unidades: 0 } }]);
   });
   it("403 formato no permitido", async () => {
     const { deps, admin } = await armar({ formatos: ["svg"] });
@@ -192,10 +211,14 @@ describe("cupo", () => {
     const { deps } = await armar();
     const roto = { from: () => { throw new Error("red"); }, rpc: deps.admin.rpc };
     expect((await manejar(post("/qr", cuerpoQr()), { ...deps, admin: roto })).status).toBe(503);
+    expect(deps.admin.rpcCalls).toEqual([]); // sin clave autenticada no se anota nada
   });
   it("clave revocada entre la autenticación y el cupo es 401", async () => {
-    const { deps } = await armar({ cupo: { permitido: false, retry_after: 0, alcance: "clave" } });
-    expect((await manejar(post("/qr", cuerpoQr()), deps)).status).toBe(401);
+    const { deps, admin } = await armar({ cupo: { permitido: false, retry_after: 0, alcance: "clave" } });
+    const r = await manejar(post("/qr", cuerpoQr()), deps);
+    expect(r.status).toBe(401);
+    // La clave ya no es válida: solo se pidió el cupo, no se anotó uso.
+    expect(admin.rpcCalls.map((c) => c.fn)).toEqual(["api_consumir_cupo"]);
   });
 });
 
@@ -227,6 +250,19 @@ describe("ruteo", () => {
     const { deps } = await armar();
     const caida = { ...deps, admin: { from: deps.admin.from, rpc: async () => ({ data: null, error: { message: "x" } }) } };
     expect((await manejar(get("/estado"), caida)).status).toBe(503);
+  });
+  it("GET /estado cachea el resultado 15 s y no pega a la base en cada pedido", async () => {
+    let ahora = 1_000;
+    const { admin, deps } = await armar();
+    const conCache = { ...deps, cacheEstado: crearCacheEstado(15_000, () => ahora) };
+    for (let i = 0; i < 5; i++) expect((await manejar(get("/estado"), conCache)).status).toBe(200);
+    expect(admin.rpcCalls.filter((c) => c.fn === "api_estado")).toHaveLength(1);
+    ahora += 14_999;
+    await manejar(get("/estado"), conCache);
+    expect(admin.rpcCalls.filter((c) => c.fn === "api_estado")).toHaveLength(1);
+    ahora += 2;
+    await manejar(get("/estado"), conCache);
+    expect(admin.rpcCalls.filter((c) => c.fn === "api_estado")).toHaveLength(2);
   });
 });
 
@@ -376,11 +412,83 @@ describe("GET /openapi.json", () => {
     const r = await manejar(get("/openapi.json"), deps);
     expect(r.status).toBe(200);
     expect(r.headers.get("Content-Type")).toMatch(/^application\/json/);
-    seguras(r);
+    expect(r.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/);
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect((await r.json()).openapi).toBe("3.1.0");
     expect(admin.rpcCalls).toEqual([]);
   });
+  it("es cacheable una hora y las demás respuestas siguen en no-store", async () => {
+    const { deps } = await armar();
+    const r = await manejar(get("/openapi.json"), deps);
+    expect(r.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    expect(r.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect((await manejar(get("/estado"), deps)).headers.get("Cache-Control")).toBe("no-store");
+  });
+  it("se calcula una sola vez: dos pedidos devuelven el mismo documento", async () => {
+    const { deps } = await armar();
+    expect(await (await manejar(get("/openapi.json"), deps)).text()).toBe(await (await manejar(get("/openapi.json"), deps)).text());
+  });
   it("405 con POST", async () => {
     expect((await manejar(post("/openapi.json", {}), (await armar()).deps)).status).toBe(405);
+  });
+});
+
+describe("orden del pedido: la validación barata va antes del cupo y la matriz se genera una sola vez", () => {
+  // Cabe en un QR con L pero no con H, y pasa la validación barata (≤ 2048 caracteres, URL válida).
+  const largo = "https://a.com/" + "ñ".repeat(1000);
+
+  it("el contenido que no entra en el QR es 400 pero el cupo ya se consumió y el pedido se anota", async () => {
+    const { deps, admin } = await armar();
+    const r = await manejar(post("/qr", cuerpoQr({ contenido: largo, correccion: "H" })), deps);
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ codigo: "CONTENIDO_DEMASIADO_LARGO", campo: "contenido" });
+    expect(admin.rpcCalls.map((c) => c.fn)).toEqual(["api_consumir_cupo", "api_registrar_uso"]);
+    expect(admin.rpcCalls[1].args).toMatchObject({ p_resultado: "400", p_unidades: 0 });
+  });
+  it("en el lote el ítem que no entra falla todo con su índice, ya cobrado", async () => {
+    const { deps, admin } = await armar();
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b", { contenido: largo, correccion: "H" })])), deps);
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ codigo: "CONTENIDO_DEMASIADO_LARGO", indice: 1 });
+    expect(admin.rpcCalls.filter((c) => c.fn === "api_consumir_cupo")).toHaveLength(1);
+  });
+  it("el render recibe la matriz ya calculada (una por ítem)", async () => {
+    const { admin } = await armar();
+    const recibidas: Array<{ size: number } | undefined> = [];
+    const render = (_p: unknown, matriz?: { size: number }) => { recibidas.push(matriz); return { bytes: Uint8Array.of(1), contentType: "image/svg+xml", extension: "svg" as const }; };
+    await manejar(post("/qr", cuerpoQr()), { admin, render });
+    await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b")])), { admin, render });
+    expect(recibidas).toHaveLength(3);
+    for (const m of recibidas) expect(m?.size).toBeGreaterThan(20);
+  });
+});
+
+describe("presupuesto de CPU del lote y tope de PNG", () => {
+  it("503 SERVICIO_NO_DISPONIBLE con Retry-After 5 y sin resultados parciales al pasar 1500 ms", async () => {
+    const { admin } = await armar();
+    let t = 0;
+    const ahora = () => (t += 600);
+    const r = await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b"), itemLote("c"), itemLote("d")])), { admin, ahora });
+    expect(r.status).toBe(503);
+    expect(r.headers.get("Retry-After")).toBe("5");
+    const cuerpo = await r.json();
+    expect(cuerpo.codigo).toBe("SERVICIO_NO_DISPONIBLE");
+    expect(cuerpo.items).toBeUndefined();
+    expect(admin.rpcCalls.at(-1)?.args).toMatchObject({ p_resultado: "503", p_unidades: 0 });
+  });
+  it("dentro del presupuesto responde normal", async () => {
+    const { admin } = await armar();
+    const ahora = () => 0;
+    expect((await manejar(post("/qr/lote", lote([itemLote("a"), itemLote("b")])), { admin, ahora })).status).toBe(200);
+  });
+  it("400 LOTE_DEMASIADO_GRANDE con más de 20 PNG, sin consumir cupo", async () => {
+    const { deps, admin } = await armar();
+    const items = Array.from({ length: 21 }, (_, i) => itemLote(`i${i}`, { formato: "png" }));
+    const r = await manejar(post("/qr/lote", lote(items)), deps);
+    expect(r.status).toBe(400);
+    const cuerpo = await r.json();
+    expect(cuerpo.codigo).toBe("LOTE_DEMASIADO_GRANDE");
+    expect(cuerpo.mensaje).toContain("20");
+    expect(admin.rpcCalls.some((c) => c.fn === "api_consumir_cupo")).toBe(false);
   });
 });

@@ -262,6 +262,10 @@ describe("renderQr", () => {
 
   // Huellas de referencia: si cambian, cambió la salida para los clientes (o una dependencia).
   // Fijadas tras verificar la salida (decodificación con jsQR y matrices idénticas). Dependen de la versión de fflate (zlib nivel 9).
+  // Cómo regenerarlas: si el cambio es intencional (p. ej. subir fflate o cambiar el nivel de zlib), primero corré
+  // la prueba «consistencia entre formatos» (jsQR decodifica y PNG/SVG/PDF dan la misma matriz); recién si pasa,
+  // imprimí sha256(renderQr(...).bytes) con los mismos parámetros de abajo, pegá los valores nuevos y avisá a los
+  // clientes: la salida deja de ser byte a byte la misma.
   const HUELLAS: Record<string, string> = {
     svg: "4f71ab837f9f850312ae870c9245318b2fc0c6194f28f86e4a67051e45cba838",
     png: "796604baa62ba9d1e2332d1b6c110b472a243171329dea53c9523db7a9bcba9d",
@@ -274,6 +278,18 @@ describe("renderQr", () => {
     });
   }
 
+  it("acepta una matriz precalculada y produce los mismos bytes sin recalcularla", () => {
+    for (const formato of ["svg", "png", "pdf"] as const) {
+      const p = { ...base, formato, correccion: "Q" as const, margen_modulos: 2, tamano_px: 400 };
+      const matriz = crearMatriz(p.contenido, "Q");
+      expect(sha256(renderQr(p, matriz).bytes)).toBe(sha256(renderQr(p).bytes));
+    }
+    // Con matriz precalculada el contenido no se vuelve a codificar (solo se usa la matriz).
+    const otra = crearMatriz("https://otra.example/x", "L");
+    const r = renderQr({ ...base, formato: "svg" }, otra);
+    expect(sha256(r.bytes)).toBe(sha256(renderQr({ contenido: "https://otra.example/x", formato: "svg", correccion: "L" }).bytes));
+  });
+
   it("la misma entrada produce los mismos bytes dos veces", () => {
     for (const formato of ["svg", "png", "pdf"] as const) {
       const p = { ...base, formato, correccion: "H" as const, margen_modulos: 4, tamano_px: 700 };
@@ -281,15 +297,20 @@ describe("renderQr", () => {
     }
   });
 
-  it("mide el peor caso (PNG 2048 px, margen 16): H con el máximo que entra y L con 2048 caracteres", () => {
-    const casos: Array<[Correccion, number]> = [["H", 1200], ["L", 2048]];
-    for (const [correccion, largo] of casos) {
-      const contenido = "https://fastqr.com.ar/" + "a".repeat(largo - 22);
-      const t0 = performance.now();
-      const r = renderQr({ contenido, formato: "png", correccion, tamano_px: 2048, margen_modulos: 16 });
-      const ms = performance.now() - t0;
-      process.stdout.write(`\n[peor caso] PNG 2048 px, ${correccion}, ${largo} caracteres: ${ms.toFixed(0)} ms, ${r.bytes.length} bytes\n`);
-      expect(ms).toBeLessThan(2000);
-    }
-  });
+  // Peor caso de un lote: nivel H, 1200 caracteres, 2048 px, margen 16. Es una prueba de humo del costo, sin tope
+  // de milisegundos (dependería de la máquina del CI): solo comprueba que cada formato termina y devuelve bytes.
+  // Medido en una notebook de desarrollo (50 ítems, matriz incluida): PNG ~1600 ms, PDF ~2500 ms, SVG ~770 ms.
+  // Con esas cifras el handler limita los lotes con PNG a 20 ítems y corta con 503 al pasar 1500 ms de CPU.
+  for (const formato of ["png", "pdf", "svg"] as const) {
+    it(`peor caso de un lote: 50 ${formato} de 2048 px, nivel H y 1200 caracteres`, { timeout: 60_000 }, () => {
+      const contenido = "https://fastqr.com.ar/" + "a".repeat(1200 - 22);
+      let total = 0;
+      for (let i = 0; i < 50; i++) {
+        const r = renderQr({ contenido: `${contenido}${i}`, formato, correccion: "H", tamano_px: 2048, margen_modulos: 16 });
+        expect(r.bytes.length).toBeGreaterThan(100);
+        total += r.bytes.length;
+      }
+      expect(total).toBeGreaterThan(50 * 100);
+    });
+  }
 });
