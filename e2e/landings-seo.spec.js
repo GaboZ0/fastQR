@@ -50,3 +50,28 @@ test('el sitemap se sirve como XML y lista las landings nuevas', async ({ reques
   expect(xml).toContain('<loc>https://www.fastqr.com.ar/crear-qr-tiktok/</loc>')
   expect(xml).toContain('<loc>https://www.fastqr.com.ar/en/create-restaurant-menu-qr/</loc>')
 })
+
+
+test('la portada conserva el generador antes del contenido SEO inferior', async ({ page, pageErrors }) => {
+  await page.addInitScript(() => window.localStorage.setItem('fastqr-language', 'es'))
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Generá tu código QR gratis' })).toBeVisible()
+  await expect(page.locator('.workspace')).toBeVisible()
+  await expect(page.locator('.seo-home-content')).toBeVisible()
+  await expect(page.locator('#support-fastqr')).toHaveCount(0)
+  await expect(page.locator('.footer').getByRole('button', { name: 'Apoyar fastqr' })).toBeVisible()
+
+  const positions = await page.evaluate(() => {
+    const generator = document.querySelector('.workspace')
+    const seo = document.querySelector('.seo-home-content')
+    return {
+      generatorTop: generator.getBoundingClientRect().top + window.scrollY,
+      generatorBottom: generator.getBoundingClientRect().bottom + window.scrollY,
+      seoTop: seo.getBoundingClientRect().top + window.scrollY,
+    }
+  })
+  expect(positions.seoTop).toBeGreaterThan(positions.generatorBottom)
+  expect(positions.generatorTop).toBeLessThan(positions.seoTop)
+  await expect(page.locator('.seo-home-content').getByRole('heading', { level: 2 })).toBeVisible()
+  expect(pageErrors).toEqual([])
+})
