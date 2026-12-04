@@ -764,12 +764,6 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
     </section>
 
-    <section className="premium-section" id="support-fastqr">
-      <Heart size={21} />
-      <h2>{tr("¿Te sirve fastqr?")}</h2>
-      <p>{tr("Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.")}</p>
-      <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar fastqr")}</button>
-    </section>
     <section className="seo-home-content" aria-labelledby="seo-home-title">
       <div className="seo-home-intro">
         <span className="seo-home-eyebrow">{language === "en" ? "FREE ONLINE QR CODE GENERATOR" : "GENERADOR DE CÓDIGOS QR ONLINE"}</span>
