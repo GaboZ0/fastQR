@@ -7,10 +7,12 @@ import QrTypeFields from "../components/QrTypeFields";
 import { isExtraType } from "../lib/qrFormats";
 import { QrCode, Download, Heart, ImagePlus, X, Lock, RefreshCw, CheckCircle2, Copy, Share2 } from "lucide-react";
 import { translateText } from "../i18n";
+import { useState } from "react";
 
 // Extraído de App.jsx sin cambios de comportamiento. Recibe por props el estado que usa.
 export default function HomePage({ language, applyDesign, authUser, backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientRotation, backgroundGradientType, backgroundMode, canCopyImage, canShareFiles, changeType, color, content, copyQrImage, cornerDotStyle, cornerSquareStyle, customCornerDotColor, customCornerDotColorEnabled, customCornerSquareColor, customCornerSquareColorEnabled, customDotsColor, customDotsColorEnabled, deleteSavedStyle, designHistory, dotStyle, downloadQR, downloadQrAs, editorScrollRef, error, errorCorrectionLevel, extra, generated, generatorUnlocked, goPremium, handleLogoUpload, hasRenderedQr, loading, logoBackgroundKeyColor, logoError, logoFileName, logoForQr, logoInputRef, logoIsOfficial, logoPresetId, logoRemoveAllWhites, logoRemoveWhiteBackground, logoSize, logoWhiteBackground, logoWhiteTolerance, navigateToPage, qrAnalysis, qrColorMode, qrContainerRef, qrGradientColor1, qrGradientColor2, qrGradientRotation, qrGradientType, qrResolution, qrSuccessVisible, qrType, quietZone, removeLogo, saveCurrentStyle, savedStyles, setBackgroundColor, setBackgroundGradientColor1, setBackgroundGradientColor2, setBackgroundGradientRotation, setBackgroundGradientType, setBackgroundMode, setColor, setCornerDotStyle, setCornerSquareStyle, setCustomCornerDotColor, setCustomCornerDotColorEnabled, setCustomCornerSquareColor, setCustomCornerSquareColorEnabled, setCustomDotsColor, setCustomDotsColorEnabled, setDotStyle, setError, setErrorCorrectionLevel, setExtra, setGenerated, setLogoData, setLogoError, setLogoFileName, setLogoForQr, setLogoIsOfficial, setLogoPresetId, setLogoRemoveAllWhites, setLogoRemoveWhiteBackground, setLogoSize, setLogoWhiteBackground, setManualRefreshKey, setQrColorMode, setQrGradientColor1, setQrGradientColor2, setQrGradientRotation, setQrGradientType, setQrResolution, setQuietZone, setTransparentBackground, setVcardEmail, setVcardName, setVcardOrganization, setVcardPhone, setWifiHidden, setWifiName, setWifiPassword, setWifiSecurity, shareQrImage, shuffleDesign, swapDesignColors, toggleLogoRemoveAllWhites, toggleLogoWhiteBackground, toggleLogoWhiteRemoval, transparentBackground, types, updateContent, updateLogoBackgroundKeyColor, updateLogoWhiteTolerance, vcardEmail, vcardName, vcardOrganization, vcardPhone, wifiHidden, wifiName, wifiPassword, wifiSecurity }) {
   const tr = (value) => translateText(language, value);
+  const [showAllTypes, setShowAllTypes] = useState(false);
   return (
   <main className="main" id="main-content" tabIndex="-1">
 
@@ -33,29 +35,6 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
         </div>
 
         <div className="editor-scroll" ref={editorScrollRef}>
-
-        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
-
-        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
-
-        <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
-          {types.map((type) => {
-            const Icon = type.icon;
-            return (
-              <button key={type.id}
-                className={`type-option ${qrType === type.id ? "selected" : ""}`}
-                onClick={() => changeType(type.id)} type="button"
-                aria-pressed={qrType === type.id}>
-                <Icon size={18} />
-                <span>{tr(type.name)}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="bulk-entry">
-          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
-        </p>
 
         {qrType === "wifi" ? (
           <div className="wifi-qr-fields">
@@ -105,6 +84,37 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
             {qrType === "pdf" && <p className="field-help">{tr("El archivo debe estar alojado en una dirección pública para que pueda abrirse al escanear.")}</p>}
           </>
         )}
+
+
+        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
+
+        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
+
+        <div className={`type-selector type-selector-priority ${showAllTypes ? "is-expanded" : ""}`} role="group" aria-label={tr("Elegí qué querés compartir")}>
+          {types.map((type) => {
+            const Icon = type.icon;
+            return (
+              <button key={type.id}
+                className={`type-option ${qrType === type.id ? "selected" : ""}`}
+                onClick={() => changeType(type.id)} type="button"
+                aria-pressed={qrType === type.id}>
+                <Icon size={18} />
+                <span>{tr(type.name)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button className="type-selector-toggle" type="button" aria-expanded={showAllTypes} onClick={() => setShowAllTypes((value) => !value)}>
+          {showAllTypes ? tr("Ver menos") : tr("Ver todos")}
+          <span aria-hidden="true">{showAllTypes ? "⌃" : "⌄"}</span>
+        </button>
+
+        <p className="bulk-entry">
+          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
+        </p>
+
+
 
         <div className="design-section">
 

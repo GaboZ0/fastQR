@@ -1378,3 +1378,47 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme] .app .qr-logo-lock { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 10px; font-weight: 600; line-height: 1.2; text-align: center; }
 .qr-template-meta{flex-wrap:wrap}
 .qr-template-rubro{flex-basis:100%;color:var(--muted);font-size:.7rem;line-height:1.2}
+
+
+/* Selector de tipos: fila horizontal visible, con expansión opcional. */
+:root[data-theme] .app .type-selector-priority {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 1px 10px;
+  margin: 0 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+:root[data-theme] .app .type-selector-priority:not(.is-expanded) .type-option {
+  flex: 0 0 auto;
+  min-width: max-content;
+  min-height: 48px;
+  padding: 0 14px;
+}
+:root[data-theme] .app .type-selector-priority.is-expanded {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  overflow: visible;
+}
+:root[data-theme] .app .type-selector-priority.is-expanded .type-option {
+  min-height: 48px;
+}
+:root[data-theme] .app .type-selector-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 16px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+:root[data-theme] .app .type-selector-toggle:hover { text-decoration: underline; }
