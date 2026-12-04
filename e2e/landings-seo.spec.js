@@ -58,6 +58,8 @@ test('la portada conserva el generador antes del contenido SEO inferior', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Generá tu código QR gratis' })).toBeVisible()
   await expect(page.locator('.workspace')).toBeVisible()
   await expect(page.locator('.seo-home-content')).toBeVisible()
+  await expect(page.locator('#support-fastqr')).toHaveCount(0)
+  await expect(page.locator('.footer').getByRole('button', { name: 'Apoyar fastqr' })).toBeVisible()
 
   const positions = await page.evaluate(() => {
     const generator = document.querySelector('.workspace')
