@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { tx } from "../i18n";
 import { ArrowRight, Crown, LoaderCircle, QrCode, RefreshCw, Link2 } from "lucide-react";
+import { track } from "@vercel/analytics";
 import { fetchPlanUsage, planName, USAGE_CHANGED_EVENT } from "../lib/planUsage";
 
 function Meter({ icon, label, used, limit, language }) {
@@ -39,6 +40,10 @@ export default function DashboardCredits({ language = "es", user, onOpenBilling,
   }, [load]);
 
   const tier = usage?.tier || "free";
+  const openBilling = (source) => {
+    track("upgrade_intent", { source, tier });
+    onOpenBilling?.();
+  };
   const meters = [
     { key: "dynamic", icon: <QrCode size={15} />, label: tr("QR dinámicos", "Dynamic QR codes"), used: usage?.dynamicUsed ?? 0, limit: usage?.dynamicLimit },
     { key: "links", icon: <Link2 size={15} />, label: tr("Enlaces cortos", "Short links"), used: usage?.linkUsed ?? 0, limit: usage?.linkLimit },
@@ -58,9 +63,21 @@ export default function DashboardCredits({ language = "es", user, onOpenBilling,
       <div className="plan-usage-meters">
         {meters.map(({ key, ...meter }) => <Meter key={key} {...meter} used={loading ? 0 : meter.used} language={language} />)}
       </div>
+      {!loading && tier === "free" && (
+        <div className="plan-upgrade-promo">
+          <div>
+            <span className="plan-upgrade-promo-label">{tr("MÁS POSIBILIDADES", "MORE POSSIBILITIES")}</span>
+            <strong>{tr("Dale más espacio a tus ideas", "Make more room for your ideas")}</strong>
+            <p>{tr("Compará los planes y encontrá más capacidad para tus QR dinámicos y enlaces.", "Compare plans and find more room for your dynamic QR codes and links.")}</p>
+          </div>
+          <button type="button" onClick={() => openBilling("free_plan_promo")}>
+            {tr("Ver planes", "Explore plans")} <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
       <div className="dashboard-wallet-actions">
-        {tier !== "pro" && tier !== "unlimited" && <button type="button" className="dashboard-wallet-buy" onClick={onOpenBilling}><Crown size={15} /> {tier === "premium" ? tr("Pasar a Premium", "Upgrade to Premium") : tr("Mejorar plan", "Upgrade plan")}</button>}
-        <button type="button" onClick={onOpenBilling}>{tr("Cupos extra", "Extra slots")} <ArrowRight size={15} /></button>
+        {tier !== "pro" && tier !== "unlimited" && tier !== "free" && <button type="button" className="dashboard-wallet-buy" onClick={() => openBilling("plan_upgrade")}><Crown size={15} /> {tr("Pasar a Premium", "Upgrade to Premium")}</button>}
+        <button type="button" onClick={() => openBilling("extra_slots")}>{tr("Cupos extra", "Extra slots")} <ArrowRight size={15} /></button>
         <button type="button" className="dashboard-wallet-refresh" onClick={load} disabled={loading} aria-label={tr("Actualizar", "Refresh")}><RefreshCw size={15} /></button>
       </div>
     </section>
