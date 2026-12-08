@@ -2180,10 +2180,12 @@ function App() {
       // Safari exige pasar la promesa directamente al ClipboardItem.
       await navigator.clipboard.write([new window.ClipboardItem({ "image/png": getExportPngBlob() })]);
       notify(tr("QR copiado. Pegalo donde quieras con Ctrl+V."), "success");
-      await afterQrDownload();
     } catch {
       notify(tr("Tu navegador no permitió copiar la imagen. Probá descargarla."), "warning");
+      return false;
     }
+    await afterQrDownload();
+    return true;
   };
 
   const shareQrImage = async () => {
@@ -2465,7 +2467,7 @@ function App() {
 
       <a className="skip-link" href="#main-content">{tr("Saltar al contenido")}</a>
 
-        <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
+        <header style={{ viewTransitionName: "fq-header" }} className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 

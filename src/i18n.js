@@ -262,6 +262,7 @@ const phraseTranslations = {
   "Este dispositivo no permite compartir archivos. Descargá el QR y compartilo desde tu galería.": "This device can't share files. Download the QR and share it from your gallery.",
   "Formato liviano para web": "Lightweight format for the web",
   "Copiar imagen": "Copy image",
+  "¡Copiado!": "Copied!",
   "Compartir": "Share",
   "Privacidad": "Privacy",
   "Cuadrados": "Square",
