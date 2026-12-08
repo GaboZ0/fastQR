@@ -20,9 +20,9 @@ describe('PLAN_LIMITS', () => {
   // Alarma: si cambia un límite, hay que cambiar también public.plan_limits en SQL.
   it('mantiene los cupos vigentes de cada plan', () => {
     expect(PLAN_LIMITS).toEqual({
-      free: { dynamic: 3, links: 10 },
-      premium: { dynamic: 25, links: 100 },
-      pro: { dynamic: 100, links: 500 },
+      free: { dynamic: 6, links: 20 },
+      premium: { dynamic: 50, links: 200 },
+      pro: { dynamic: 200, links: 1000 },
     })
   })
 })
