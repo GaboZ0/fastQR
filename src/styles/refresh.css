@@ -1424,3 +1424,32 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @media (hover: hover) and (pointer: fine) {
   :root[data-theme] .app :is(.style-card, .qr-template-card):not(:disabled):hover { transform: translateY(-2px); }
 }
+
+/* Cambio claro/oscuro: fundido puro */
+:root.fq-theme-vt::view-transition-old(root),
+:root.fq-theme-vt::view-transition-new(root) { animation: 280ms var(--ease-out) both; }
+:root.fq-theme-vt::view-transition-old(root) { animation-name: fq-fade-out; }
+:root.fq-theme-vt::view-transition-new(root) { animation-name: fq-fade; }
+
+/* Editor: foco con anillo que respira, vista previa que se eleva y estilo elegido con aro */
+:root[data-theme] .app .editor :is(input:not([type="color"]):not([type="checkbox"]):not([type="range"]), textarea, select):focus { animation: fq-focus-ring 420ms var(--ease-out) both; }
+@keyframes fq-focus-ring { from { box-shadow: 0 0 0 0 var(--brand-soft); } }
+:root[data-theme] .app .editor input[type="color"] { transition: transform var(--dur-fast) var(--ease-spring); }
+:root[data-theme] .app .editor input[type="color"]:hover { transform: scale(1.08); }
+:root[data-theme] .app .style-card.selected { animation: fq-select-ring 520ms var(--ease-out) both; }
+@keyframes fq-select-ring { from { box-shadow: 0 0 0 0 var(--brand); } }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app .qr-frame:hover { transform: translateY(-2px); }
+}
+:root[data-theme] .app .qr-frame { transition: box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
+
+/* Portada: tarjetas con elevación y resplandor ambiental lento detrás del generador */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app .seo-home-grid article { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+  :root[data-theme] .app .seo-home-grid article:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme] .app .workspace { position: relative; isolation: isolate; }
+  :root[data-theme] .app .workspace::before { content: ""; position: absolute; inset: -12% 20% auto auto; width: 38%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--brand-soft), transparent); opacity: .55; z-index: -1; pointer-events: none; animation: fq-drift 14s ease-in-out infinite alternate; }
+}
+@keyframes fq-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-8%, 10%, 0) scale(1.15); } }
