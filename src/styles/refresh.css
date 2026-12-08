@@ -1379,6 +1379,80 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 .qr-template-meta{flex-wrap:wrap}
 .qr-template-rubro{flex-basis:100%;color:var(--muted);font-size:.7rem;line-height:1.2}
 
+/* ===================================================================
+   Rediseño visual: movimiento y microinteracciones (solo transform/opacity)
+   ========================================================================== */
+
+/* El encabezado queda fijo mientras cambia el contenido de la página. */
+::view-transition-group(fq-header) { animation-duration: 0s; }
+::view-transition-old(fq-header) { display: none; }
+::view-transition-new(fq-header) { animation: none; }
+
+/* Esqueleto de carga de páginas lazy */
+.fq-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fq-skeleton { display: grid; gap: 12px; padding: 28px 0; min-height: 220px; align-content: start; animation: fq-fade-up var(--dur-slow) var(--ease-out) both; }
+.fq-skeleton-bar { display: block; height: 14px; border-radius: var(--radius-sm); background: linear-gradient(100deg, var(--border) 30%, color-mix(in oklab, var(--border) 40%, var(--surface, transparent)) 50%, var(--border) 70%); background-size: 220% 100%; animation: fq-shimmer 1.4s linear infinite; }
+.fq-skeleton-title { height: 28px; width: 46%; }
+.fq-skeleton-short { width: 62%; }
+@keyframes fq-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* Selector de tipos: entrada escalonada y ícono que "salta" al elegir */
+:root[data-theme] .app .type-selector .type-option { animation: fq-fade-up var(--dur-slow) var(--ease-out) both; }
+:root[data-theme] .app .type-selector .type-option:nth-child(2) { animation-delay: 30ms; }
+:root[data-theme] .app .type-selector .type-option:nth-child(3) { animation-delay: 60ms; }
+:root[data-theme] .app .type-selector .type-option:nth-child(4) { animation-delay: 90ms; }
+:root[data-theme] .app .type-selector .type-option:nth-child(5) { animation-delay: 120ms; }
+:root[data-theme] .app .type-selector .type-option:nth-child(n+6) { animation-delay: 150ms; }
+:root[data-theme] .app .type-option.selected svg { animation: fq-icon-pop 420ms var(--ease-spring) both; }
+@keyframes fq-icon-pop { 0% { transform: scale(.7) rotate(-8deg); } 100% { transform: none; } }
+
+/* Los campos del tipo elegido aparecen suavemente al cambiar de tipo */
+:root[data-theme] .app .editor .wifi-qr-fields { animation: fq-fade-up var(--dur-slow) var(--ease-out) both; }
+
+/* Botón "Copiar imagen": confirmación con check animado */
+:root[data-theme] .app .qr-quick-action.is-done { color: #15803d; border-color: color-mix(in oklab, #22c55e 55%, var(--border)); background: color-mix(in oklab, #22c55e 12%, transparent); }
+:root[data-theme="dark"] .app .qr-quick-action.is-done { color: #86efac; }
+.fq-check-pop { animation: fq-pop 360ms var(--ease-spring) both; }
+
+/* Botones de descarga: elevación al pasar el mouse (solo con puntero fino) */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app :is(.download-button, .preview-refresh-button, .qr-quick-action):not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  :root[data-theme] .app :is(.download-button, .preview-refresh-button, .qr-quick-action):not(:disabled):active { transform: scale(.975); }
+}
+
+/* Tarjetas de estilo y plantillas: leve elevación */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app :is(.style-card, .qr-template-card):not(:disabled):hover { transform: translateY(-2px); }
+}
+
+/* Cambio claro/oscuro: fundido puro */
+:root.fq-theme-vt::view-transition-old(root),
+:root.fq-theme-vt::view-transition-new(root) { animation: 280ms var(--ease-out) both; }
+:root.fq-theme-vt::view-transition-old(root) { animation-name: fq-fade-out; }
+:root.fq-theme-vt::view-transition-new(root) { animation-name: fq-fade; }
+
+/* Editor: foco con anillo que respira, vista previa que se eleva y estilo elegido con aro */
+:root[data-theme] .app .editor :is(input:not([type="color"]):not([type="checkbox"]):not([type="range"]), textarea, select):focus { animation: fq-focus-ring 420ms var(--ease-out) both; }
+@keyframes fq-focus-ring { from { box-shadow: 0 0 0 0 var(--brand-soft); } }
+:root[data-theme] .app .editor input[type="color"] { transition: transform var(--dur-fast) var(--ease-spring); }
+:root[data-theme] .app .editor input[type="color"]:hover { transform: scale(1.08); }
+:root[data-theme] .app .style-card.selected { animation: fq-select-ring 520ms var(--ease-out) both; }
+@keyframes fq-select-ring { from { box-shadow: 0 0 0 0 var(--brand); } }
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app .qr-frame:hover { transform: translateY(-2px); }
+}
+:root[data-theme] .app .qr-frame { transition: box-shadow var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
+
+/* Portada: tarjetas con elevación y resplandor ambiental lento detrás del generador */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .app .seo-home-grid article { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
+  :root[data-theme] .app .seo-home-grid article:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--border-strong); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme] .app .workspace { position: relative; isolation: isolate; }
+  :root[data-theme] .app .workspace::before { content: ""; position: absolute; inset: -12% 20% auto auto; width: 38%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--brand-soft), transparent); opacity: .55; z-index: -1; pointer-events: none; animation: fq-drift 14s ease-in-out infinite alternate; }
+}
+@keyframes fq-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-8%, 10%, 0) scale(1.15); } }
 
 /* Selector de tipos: fila horizontal visible, con expansión opcional. */
 :root[data-theme] .app .type-selector-priority {

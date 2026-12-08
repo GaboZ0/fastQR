@@ -971,6 +971,7 @@ function App() {
 
   // Tema visual: por defecto sigue la preferencia del sistema operativo.
 
+  const themeTransitionRef = useRef(null);
   const [themePreference, setThemePreference] = useState(() => {
 
     try {
@@ -1011,9 +1012,25 @@ function App() {
 
   useEffect(() => {
 
-    document.documentElement.dataset.theme = activeTheme;
-
-    document.documentElement.style.colorScheme = activeTheme;
+    const root = document.documentElement;
+    const applyTheme = () => {
+      root.dataset.theme = activeTheme;
+      root.style.colorScheme = activeTheme;
+    };
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (root.dataset.theme && root.dataset.theme !== activeTheme && !reduceMotion && typeof document.startViewTransition === "function") {
+      // Fundido suave entre claro y oscuro; la clase evita el deslizamiento de las transiciones de página.
+      root.classList.add("fq-theme-vt");
+      themeTransitionRef.current?.skipTransition();
+      const transition = document.startViewTransition(applyTheme);
+      themeTransitionRef.current = transition;
+      // Solo la última transición quita la clase, así un cambio rápido no pierde el fundido.
+      transition.finished.finally(() => {
+        if (themeTransitionRef.current === transition) root.classList.remove("fq-theme-vt");
+      });
+    } else {
+      applyTheme();
+    }
 
     try {
 
@@ -2180,10 +2197,12 @@ function App() {
       // Safari exige pasar la promesa directamente al ClipboardItem.
       await navigator.clipboard.write([new window.ClipboardItem({ "image/png": getExportPngBlob() })]);
       notify(tr("QR copiado. Pegalo donde quieras con Ctrl+V."), "success");
-      await afterQrDownload();
     } catch {
       notify(tr("Tu navegador no permitió copiar la imagen. Probá descargarla."), "warning");
+      return false;
     }
+    await afterQrDownload();
+    return true;
   };
 
   const shareQrImage = async () => {
@@ -2465,7 +2484,7 @@ function App() {
 
       <a className="skip-link" href="#main-content">{tr("Saltar al contenido")}</a>
 
-        <header className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
+        <header style={{ viewTransitionName: "fq-header" }} className={`header ${headerVisible ? "header-visible" : "header-hidden"}`}>
 
         <a href="#top" className="logo" onClick={(event) => { event.preventDefault(); navigateToPage("home"); }}>
 
