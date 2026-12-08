@@ -20,13 +20,13 @@ rechazada y revocada son finales
 
 Suspender hace que el cliente deje de poder usar la API (las claves siguen existiendo). Revocar suspende al cliente y **revoca todas sus claves** en la misma transacción; no tiene vuelta atrás. Todo cambio, salvo la primera aprobación, exige un motivo escrito.
 
-## 1. Registrar la solicitud (ejemplo: SIPROCEF)
+## 1. Registrar la solicitud (ejemplo)
 
 Cuando llega el pedido por correo, registralo. Devuelve el `id` de la solicitud:
 
 ```sql
 select public.api_admin_registrar_solicitud(
-  p_organizacion => 'SIPROCEF',
+  p_organizacion => 'Organismo Ejemplo',
   p_contacto_nombre => 'Nombre y apellido de la persona de contacto',
   p_contacto_email => 'contacto@organismo.gob.ar',
   p_cuit => '30-00000000-0',
@@ -34,7 +34,7 @@ select public.api_admin_registrar_solicitud(
   p_uso_previsto => 'QR estáticos con la URL de cada analítico de la remesa',
   p_volumen_dia => 9000,
   p_volumen_mes => 200000,
-  p_servidor_origen => 'api.siprocef.ejemplo.gob.ar',
+  p_servidor_origen => 'api.organismo.ejemplo.gob.ar',
   p_formatos_pedidos => array['svg','png','pdf'],
   p_necesita_lote => true,
   p_acepto_condiciones_version => '2026-12-v1',   -- versión de las condiciones aceptadas
@@ -98,7 +98,7 @@ Checklist previo a la primera entrega (el dueño lo hace a mano; nada de esto lo
 
 1. **Rate limit en Vercel.** Crear en Vercel Firewall (Project > Firewall > Custom Rules) una regla de rate limit para `/api/v1/*`, por ejemplo **30 pedidos por minuto por IP, sin importar la clave**, con acción *Deny* (429). La API limita por clave, pero un 401 o un 404 no pasa por ese cupo: sin esta regla alguien sin clave puede generar invocaciones de la función sin tope.
 2. **Logs sin la clave.** Hacer un pedido de prueba con una clave de prueba y buscar en los logs de la función y de la API de Supabase (Dashboard > Logs) que **no aparezca la cabecera `Authorization`** ni la clave. Si aparece, no entregar la clave hasta resolverlo.
-3. **Ruta con path traversal.** Probar `curl -i "https://fastqr.com.ar/api/v1/%2e%2e%2f"` (y variantes como `/api/v1/..%2f`) y confirmar que Vercel responde un error o 404 sin exponer otra función ni el SPA con datos; no debe llegar a una ruta distinta de `/api/v1/*`.
+3. **Ruta con path traversal.** Probar `curl -i "https://www.fastqr.com.ar/api/v1/%2e%2e%2f"` (y variantes como `/api/v1/..%2f`) y confirmar que Vercel responde un error o 404 sin exponer otra función ni el SPA con datos; no debe llegar a una ruta distinta de `/api/v1/*`.
 4. **Invocaciones.** `GET /api/v1/estado` y `GET /api/v1/openapi.json` **no consumen cupo pero sí cuentan como invocaciones** de la Edge Function y de Vercel (`/openapi.json` es cacheable una hora; `/estado` cachea 15 s la consulta a la base). Tenerlo en cuenta en la regla de rate limit y en el monitoreo del consumo.
 
 ## 5. Rotar una clave (dos claves conviviendo)

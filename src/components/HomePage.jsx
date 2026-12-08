@@ -8,7 +8,6 @@ import QrTypeFields from "../components/QrTypeFields";
 import { isExtraType } from "../lib/qrFormats";
 import { QrCode, Download, Heart, ImagePlus, X, Lock, RefreshCw, CheckCircle2, Copy, Check, Share2 } from "lucide-react";
 import { translateText } from "../i18n";
-
 // Extraído de App.jsx sin cambios de comportamiento. Recibe por props el estado que usa.
 export default function HomePage({ language, applyDesign, authUser, backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientRotation, backgroundGradientType, backgroundMode, canCopyImage, canShareFiles, changeType, color, content, copyQrImage, cornerDotStyle, cornerSquareStyle, customCornerDotColor, customCornerDotColorEnabled, customCornerSquareColor, customCornerSquareColorEnabled, customDotsColor, customDotsColorEnabled, deleteSavedStyle, designHistory, dotStyle, downloadQR, downloadQrAs, editorScrollRef, error, errorCorrectionLevel, extra, generated, generatorUnlocked, goPremium, handleLogoUpload, hasRenderedQr, loading, logoBackgroundKeyColor, logoError, logoFileName, logoForQr, logoInputRef, logoIsOfficial, logoPresetId, logoRemoveAllWhites, logoRemoveWhiteBackground, logoSize, logoWhiteBackground, logoWhiteTolerance, navigateToPage, qrAnalysis, qrColorMode, qrContainerRef, qrGradientColor1, qrGradientColor2, qrGradientRotation, qrGradientType, qrResolution, qrSuccessVisible, qrType, quietZone, removeLogo, saveCurrentStyle, savedStyles, setBackgroundColor, setBackgroundGradientColor1, setBackgroundGradientColor2, setBackgroundGradientRotation, setBackgroundGradientType, setBackgroundMode, setColor, setCornerDotStyle, setCornerSquareStyle, setCustomCornerDotColor, setCustomCornerDotColorEnabled, setCustomCornerSquareColor, setCustomCornerSquareColorEnabled, setCustomDotsColor, setCustomDotsColorEnabled, setDotStyle, setError, setErrorCorrectionLevel, setExtra, setGenerated, setLogoData, setLogoError, setLogoFileName, setLogoForQr, setLogoIsOfficial, setLogoPresetId, setLogoRemoveAllWhites, setLogoRemoveWhiteBackground, setLogoSize, setLogoWhiteBackground, setManualRefreshKey, setQrColorMode, setQrGradientColor1, setQrGradientColor2, setQrGradientRotation, setQrGradientType, setQrResolution, setQuietZone, setTransparentBackground, setVcardEmail, setVcardName, setVcardOrganization, setVcardPhone, setWifiHidden, setWifiName, setWifiPassword, setWifiSecurity, shareQrImage, shuffleDesign, swapDesignColors, toggleLogoRemoveAllWhites, toggleLogoWhiteBackground, toggleLogoWhiteRemoval, transparentBackground, types, updateContent, updateLogoBackgroundKeyColor, updateLogoWhiteTolerance, vcardEmail, vcardName, vcardOrganization, vcardPhone, wifiHidden, wifiName, wifiPassword, wifiSecurity }) {
   const tr = (value) => translateText(language, value);
@@ -21,6 +20,7 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
     clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), 1800);
   };
+  const [showAllTypes, setShowAllTypes] = useState(false);
   return (
   <main className="main" id="main-content" tabIndex="-1">
 
@@ -43,29 +43,6 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
         </div>
 
         <div className="editor-scroll" ref={editorScrollRef}>
-
-        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
-
-        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
-
-        <div className="type-selector" role="group" aria-label={tr("Elegí qué querés compartir")}>
-          {types.map((type) => {
-            const Icon = type.icon;
-            return (
-              <button key={type.id}
-                className={`type-option ${qrType === type.id ? "selected" : ""}`}
-                onClick={() => changeType(type.id)} type="button"
-                aria-pressed={qrType === type.id}>
-                <Icon size={18} />
-                <span>{tr(type.name)}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="bulk-entry">
-          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
-        </p>
 
         {qrType === "wifi" ? (
           <div className="wifi-qr-fields">
@@ -115,6 +92,37 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
             {qrType === "pdf" && <p className="field-help">{tr("El archivo debe estar alojado en una dirección pública para que pueda abrirse al escanear.")}</p>}
           </>
         )}
+
+
+        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
+
+        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
+
+        <div className={`type-selector type-selector-priority ${showAllTypes ? "is-expanded" : ""}`} role="group" aria-label={tr("Elegí qué querés compartir")}>
+          {types.map((type) => {
+            const Icon = type.icon;
+            return (
+              <button key={type.id}
+                className={`type-option ${qrType === type.id ? "selected" : ""}`}
+                onClick={() => changeType(type.id)} type="button"
+                aria-pressed={qrType === type.id}>
+                <Icon size={18} />
+                <span>{tr(type.name)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button className="type-selector-toggle" type="button" aria-expanded={showAllTypes} onClick={() => setShowAllTypes((value) => !value)}>
+          {showAllTypes ? tr("Ver menos") : tr("Ver todos")}
+          <span aria-hidden="true">{showAllTypes ? "⌃" : "⌄"}</span>
+        </button>
+
+        <p className="bulk-entry">
+          <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
+        </p>
+
+
 
         <div className="design-section">
 
@@ -764,77 +772,183 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
     </section>
 
-    <section className="premium-section" id="support-fastqr">
-      <Heart size={21} />
-      <h2>{tr("¿Te sirve fastqr?")}</h2>
-      <p>{tr("Podés apoyar el proyecto con una donación voluntaria. El generador QR estático seguirá siendo gratuito.")}</p>
-      <button type="button" className="premium-cta" onClick={() => navigateToPage("donate")}>{tr("Apoyar fastqr")}</button>
-    </section>
     <section className="seo-home-content" aria-labelledby="seo-home-title">
       <div className="seo-home-intro">
-        <span className="seo-home-eyebrow">{tr("GENERADOR DE CÓDIGOS QR ONLINE")}</span>
-        <h2 id="seo-home-title">{tr("Generador de QR gratis: creá tu código online con fastqr")}</h2>
-        <p>{tr("fastqr es una herramienta online para crear códigos QR estáticos gratis. Ingresá un enlace o un número de WhatsApp, personalizá el diseño y descargá tu código para compartirlo en redes, imprimirlo o usarlo en tu negocio.")}</p>
+        <span className="seo-home-eyebrow">{language === "en" ? "FREE ONLINE QR CODE GENERATOR" : "GENERADOR DE CÓDIGOS QR ONLINE"}</span>
+        <h2 id="seo-home-title">
+          {language === "en"
+            ? "Free QR code generator: create static QR codes online with fastqr"
+            : "Generador de QR gratis: creá códigos QR estáticos online con fastqr"}
+        </h2>
+        <p>
+          {language === "en"
+            ? "Create static QR codes to share website links, WhatsApp chats, Wi-Fi access, social profiles, documents and contact details. Choose what you want to share, customize the design and download your code in your browser."
+            : "Creá códigos QR estáticos para compartir enlaces, conversaciones de WhatsApp, acceso a redes Wi-Fi, perfiles sociales, documentos y datos de contacto. Elegí qué querés compartir, personalizá el diseño y descargá tu código desde el navegador."}
+        </p>
       </div>
+
       <div className="seo-home-grid">
         <article>
-          <h3>{tr("Crear un código QR gratis es simple")}</h3>
-          <p>{tr("Elegí qué información querés compartir, completá el contenido y generá tu QR gratis desde el navegador, sin registrarte. Si querés guardar tus códigos y consultarlos después, podés iniciar sesión o crear una cuenta gratuita.")}</p>
+          <h3>{language === "en" ? "Create a free QR code online" : "Crear un código QR gratis online"}</h3>
+          <p>
+            {language === "en"
+              ? "Use fastqr to generate a static QR code without installing an app or creating an account. The information you enter is encoded in the QR image, ready to scan, download and share."
+              : "Usá fastqr para generar un código QR estático sin instalar aplicaciones ni crear una cuenta. La información que ingresás queda codificada en la imagen, lista para escanear, descargar y compartir."}
+          </p>
         </article>
+
         <article>
-          <h3>{tr("Personalizá y descargá tu QR")}</h3>
-          <p>{tr("Ajustá el aspecto del código con las opciones disponibles y descargalo en PNG, SVG o PDF. Antes de imprimirlo o publicarlo, escanealo para comprobar que dirige al contenido correcto.")}</p>
+          <h3>{language === "en" ? "Customize and download your QR code" : "Personalizá y descargá tu código QR"}</h3>
+          <p>
+            {language === "en"
+              ? "Adjust colors, gradients, dot and corner shapes, add a logo, choose a template or use a transparent background. Download the result in PNG, SVG, PDF or WEBP and test it before printing."
+              : "Ajustá colores, degradados y formas de puntos y esquinas; agregá un logo, elegí una plantilla o usá un fondo transparente. Descargá el resultado en PNG, SVG, PDF o WEBP y probalo antes de imprimirlo."}
+          </p>
         </article>
+
         <article>
-          <h3>{tr("¿Para qué podés usar un código QR?")}</h3>
-          <p>{tr("Compartí páginas web, perfiles de Instagram, archivos PDF, contactos, redes Wi-Fi y conversaciones de WhatsApp. Elegí el tipo de QR que necesitás y descargalo para compartirlo.")}</p>
+          <h3>{language === "en" ? "Create a QR code for Wi-Fi" : "Crear un QR para Wi-Fi"}</h3>
+          <p>
+            {language === "en"
+              ? "Share your network name and password in a scannable code. Guests with compatible devices can use it to connect without typing the details manually."
+              : "Compartí el nombre y la contraseña de tu red en un código escaneable. Los invitados con dispositivos compatibles pueden usarlo para conectarse sin escribir los datos manualmente."}
+          </p>
+          <a href={language === "en" ? "/en/create-wifi-qr/" : "/crear-qr-wifi/"}>
+            {language === "en" ? "Create a free Wi-Fi QR code" : "Crear un QR Wi-Fi gratis"}
+          </a>
         </article>
+
         <article>
-          <h3>{tr("Más tipos de códigos QR para cada necesidad")}</h3>
-          <p>{tr("Creá códigos QR para perfiles de Instagram, enlaces a documentos PDF y tarjetas de contacto digitales.")}</p>
-          <nav className="seo-tool-links" aria-label={tr("Más generadores QR")}>
-            <a href="/crear-qr-instagram/">{tr("QR para Instagram")}</a>
-            <a href="/crear-qr-pdf/">{tr("QR para PDF")}</a>
-            <a href="/crear-qr-contacto/">{tr("QR de contacto")}</a>
+          <h3>{language === "en" ? "Make a QR code for WhatsApp" : "Crear un QR para WhatsApp"}</h3>
+          <p>
+            {language === "en"
+              ? "Let customers and contacts open a chat with your number after scanning. The code opens the conversation; it does not send a message automatically."
+              : "Permití que clientes y contactos abran un chat con tu número al escanear. El código abre la conversación, pero no envía mensajes automáticamente."}
+          </p>
+          <a href={language === "en" ? "/en/create-whatsapp-qr/" : "/crear-qr-whatsapp/"}>
+            {language === "en" ? "Create a WhatsApp QR code" : "Crear un QR para WhatsApp"}
+          </a>
+        </article>
+
+        <article>
+          <h3>{language === "en" ? "Turn links and PDFs into QR codes" : "Convertir enlaces y PDF en códigos QR"}</h3>
+          <p>
+            {language === "en"
+              ? "Link to a website, catalog, form or publicly accessible PDF. A static QR code keeps the destination that was encoded when it was created, so check that the link works before sharing."
+              : "Enlazá un sitio web, catálogo, formulario o PDF de acceso público. Un QR estático conserva el destino que se codificó al crearlo; por eso conviene comprobar que el enlace funcione antes de compartirlo."}
+          </p>
+          <nav className="seo-tool-links" aria-label={language === "en" ? "Link and PDF QR tools" : "Herramientas QR para enlaces y PDF"}>
+            <a href={language === "en" ? "/en/create-link-qr/" : "/crear-qr-enlace/"}>{language === "en" ? "QR code for a link" : "QR para un enlace"}</a>
+            <a href={language === "en" ? "/en/create-pdf-qr/" : "/crear-qr-pdf/"}>{language === "en" ? "QR code for PDF" : "QR para PDF"}</a>
           </nav>
         </article>
+
         <article>
-          <h3>{tr("Compartí el acceso a tu red Wi-Fi")}</h3>
-          <p>{tr("Creá un QR de Wi-Fi con el nombre de la red y su contraseña para que tus invitados puedan conectarse escaneándolo, sin escribir los datos manualmente.")}</p>
-          <a href="/crear-qr-wifi/">{tr("Crear un QR para Wi-Fi")}</a>
+          <h3>{language === "en" ? "Share social profiles and contact details" : "Compartir perfiles y datos de contacto"}</h3>
+          <p>
+            {language === "en"
+              ? "Create QR codes for Instagram, Facebook, TikTok, YouTube, LinkedIn, maps and digital contact cards. Add them to business cards, menus, packaging, signs or presentations."
+              : "Creá códigos QR para Instagram, Facebook, TikTok, YouTube, LinkedIn, mapas y tarjetas de contacto digitales. Agregalos a tarjetas personales, menús, envases, carteles o presentaciones."}
+          </p>
+          <nav className="seo-tool-links" aria-label={language === "en" ? "Social and contact QR tools" : "Herramientas QR para redes y contacto"}>
+            <a href={language === "en" ? "/en/create-instagram-qr/" : "/crear-qr-instagram/"}>{language === "en" ? "Instagram QR" : "QR para Instagram"}</a>
+            <a href={language === "en" ? "/en/create-contact-qr/" : "/crear-qr-contacto/"}>{language === "en" ? "Contact QR" : "QR de contacto"}</a>
+            <a href={language === "en" ? "/en/create-google-maps-qr/" : "/crear-qr-google-maps/"}>{language === "en" ? "Google Maps QR" : "QR para Google Maps"}</a>
+            <a href={language === "en" ? "/en/create-restaurant-menu-qr/" : "/crear-qr-menu-restaurante/"}>{language === "en" ? "Restaurant menu QR" : "QR para menú de restaurante"}</a>
+          </nav>
         </article>
       </div>
-      <div className="seo-home-faq">
-        <h3>{tr("Preguntas frecuentes sobre el generador de QR gratis")}</h3>
+
+      <section className="seo-home-howto" aria-labelledby="seo-home-howto-title">
+        <h3 id="seo-home-howto-title">
+          {language === "en" ? "How to create a QR code with fastqr" : "Cómo crear un código QR con fastqr"}
+        </h3>
+        <ol>
+          <li>
+            <strong>{language === "en" ? "Choose the content type." : "Elegí el tipo de contenido."}</strong>{" "}
+            {language === "en" ? "Select a link, WhatsApp, Wi-Fi, text, contact or another available option in the generator above." : "Seleccioná un enlace, WhatsApp, Wi-Fi, texto, contacto u otra opción disponible en el generador de arriba."}
+          </li>
+          <li>
+            <strong>{language === "en" ? "Enter the information." : "Completá la información."}</strong>{" "}
+            {language === "en" ? "Add the destination or details you want people to open when they scan the code." : "Ingresá el destino o los datos que querés que otras personas abran al escanear el código."}
+          </li>
+          <li>
+            <strong>{language === "en" ? "Customize, download and test." : "Personalizá, descargá y probá."}</strong>{" "}
+            {language === "en" ? "Choose the appearance, download your QR code and scan it with another device before publishing or printing it." : "Elegí el diseño, descargá tu QR y escanealo con otro dispositivo antes de publicarlo o imprimirlo."}
+          </li>
+        </ol>
+      </section>
+
+      <section className="seo-home-faq" aria-labelledby="seo-home-faq-title">
+        <h3 id="seo-home-faq-title">
+          {language === "en" ? "Frequently asked questions about the free QR code generator" : "Preguntas frecuentes sobre el generador de QR gratis"}
+        </h3>
         <details>
-          <summary>{tr("¿fastqr es un generador de QR gratis?")}</summary>
-          <p>{tr("Sí. Podés crear y descargar códigos QR estáticos gratis sin iniciar sesión. Si querés guardar tus códigos en tu historial, necesitás una cuenta gratuita.")}</p>
+          <summary>{language === "en" ? "Is fastqr a free QR code generator?" : "¿fastqr es un generador de QR gratis?"}</summary>
+          <p>
+            {language === "en"
+              ? "Yes. You can create and download static QR codes for free. Premium plans and credits are for separate services such as dynamic QR codes and short links."
+              : "Sí. Podés crear y descargar códigos QR estáticos gratis. Los planes Premium y los créditos corresponden a servicios distintos, como los QR dinámicos y los enlaces cortos."}
+          </p>
         </details>
         <details>
-          <summary>{tr("¿Cómo crear un código QR gratis?")}</summary>
-          <p>{tr("Seleccioná el tipo de contenido, ingresá el enlace o dato que querés compartir, personalizá el diseño y descargá el QR. Probalo con un teléfono antes de distribuirlo.")}</p>
+          <summary>{language === "en" ? "Do I need to sign up to create a static QR code?" : "¿Necesito registrarme para crear un QR estático?"}</summary>
+          <p>
+            {language === "en"
+              ? "No. You can use the static QR generator without creating an account. An account is useful if you want to save codes in your history and access them later."
+              : "No. Podés usar el generador de QR estáticos sin crear una cuenta. Registrarte sirve para guardar códigos en tu historial y consultarlos más adelante."}
+          </p>
         </details>
         <details>
-          <summary>{tr("¿Las opciones de diseño del generador tienen costo?")}</summary>
-          <p>{tr("No. Todas las modificaciones del generador principal son gratuitas: colores sólidos y degradados, formas de puntos y esquinas, plantillas, logos en el centro, resolución de 2048 px, fondo transparente y descargas en PNG, SVG, PDF y WEBP. Los créditos y Premium solo se usan para QR dinámicos y enlaces cortos.")}</p>
+          <summary>{language === "en" ? "What is the difference between a static and a dynamic QR code?" : "¿Cuál es la diferencia entre un QR estático y uno dinámico?"}</summary>
+          <p>
+            {language === "en"
+              ? "A static QR code stores its content in the image and cannot be edited after it is created. A dynamic QR code uses a managed destination that can be updated later; fastqr offers dynamic QR tools separately through its plans."
+              : "Un QR estático guarda su contenido en la imagen y no se puede editar después de crearlo. Un QR dinámico utiliza un destino administrado que puede actualizarse más adelante; fastqr ofrece esa herramienta por separado mediante sus planes."}
+          </p>
         </details>
         <details>
-          <summary>{tr("¿En qué formatos puedo descargar mi código QR?")}</summary>
-          <p>{tr("fastqr ofrece descargas en PNG, SVG y PDF desde las opciones del generador.")}</p>
+          <summary>{language === "en" ? "Does a static QR code expire?" : "¿Un código QR estático vence?"}</summary>
+          <p>
+            {language === "en"
+              ? "A static QR code has no built-in expiration date. It will keep working as long as the website, file or destination it points to remains available."
+              : "Un QR estático no tiene una fecha de vencimiento propia. Seguirá funcionando mientras el sitio, archivo o destino al que dirige permanezca disponible."}
+          </p>
         </details>
         <details>
-          <summary>{tr("¿Un código QR estático vence?")}</summary>
-          <p>{tr("El código QR estático no tiene una fecha de vencimiento propia. Seguirá funcionando mientras el enlace o contenido al que dirige permanezca disponible.")}</p>
+          <summary>{language === "en" ? "Which file formats can I download?" : "¿En qué formatos puedo descargar mi código QR?"}</summary>
+          <p>
+            {language === "en"
+              ? "fastqr supports PNG, SVG, PDF and WEBP downloads. Choose the format that best fits your screen, document or print workflow."
+              : "fastqr permite descargar en PNG, SVG, PDF y WEBP. Elegí el formato que mejor se adapte a tu pantalla, documento o material impreso."}
+          </p>
         </details>
         <details>
-          <summary>{tr("¿Puedo crear un código QR para Wi-Fi?")}</summary>
-          <p>{tr("Sí. Elegí Wi-Fi, escribí el nombre de la red, seleccioná el tipo de seguridad e ingresá la contraseña si corresponde. El QR permite que los dispositivos compatibles completen la conexión al escanearlo.")}</p>
+          <summary>{language === "en" ? "Can I create a QR code for Wi-Fi?" : "¿Puedo crear un código QR para Wi-Fi?"}</summary>
+          <p>
+            {language === "en"
+              ? "Yes. Choose Wi-Fi in the generator, enter your network name and security type, and add the password if the network requires one. Share the code only with people you want to let access your network."
+              : "Sí. Elegí Wi-Fi en el generador, ingresá el nombre de la red y el tipo de seguridad, y agregá la contraseña si corresponde. Compartí el código solo con las personas a las que quieras dar acceso a tu red."}
+          </p>
         </details>
-      </div>
-      <nav className="seo-home-related" aria-label={tr("Guías para crear códigos QR")}>
-        <span>{tr("También podés aprender a:")}</span>
-        <a href="/crear-qr-enlace/">{tr("Crear un QR para un enlace")}</a>
-        <a href="/crear-qr-whatsapp/">{tr("Crear un QR para WhatsApp")}</a>
+        <details>
+          <summary>{language === "en" ? "Can I create a QR code that opens a WhatsApp chat?" : "¿Puedo crear un QR que abra un chat de WhatsApp?"}</summary>
+          <p>
+            {language === "en"
+              ? "Yes. Select WhatsApp and enter the number with its country code. Scanning the QR opens a chat with that number; it does not send a message automatically."
+              : "Sí. Seleccioná WhatsApp e ingresá el número con su código de país. Al escanear el QR se abre un chat con ese número; no se envía ningún mensaje automáticamente."}
+          </p>
+        </details>
+      </section>
+
+      <nav className="seo-home-related" aria-label={language === "en" ? "Explore QR code guides" : "Explorá las guías para crear códigos QR"}>
+        <span>{language === "en" ? "Explore more QR tools:" : "Conocé más herramientas QR:"}</span>
+        <a href={language === "en" ? "/en/create-link-qr/" : "/crear-qr-enlace/"}>{language === "en" ? "QR code for a link" : "QR para enlaces"}</a>
+        <a href={language === "en" ? "/en/create-whatsapp-qr/" : "/crear-qr-whatsapp/"}>{language === "en" ? "WhatsApp QR" : "QR para WhatsApp"}</a>
+        <a href={language === "en" ? "/en/create-wifi-qr/" : "/crear-qr-wifi/"}>{language === "en" ? "Wi-Fi QR" : "QR para Wi-Fi"}</a>
+        <a href={language === "en" ? "/en/create-instagram-qr/" : "/crear-qr-instagram/"}>{language === "en" ? "Instagram QR" : "QR para Instagram"}</a>
+        <a href={language === "en" ? "/en/create-pdf-qr/" : "/crear-qr-pdf/"}>{language === "en" ? "PDF QR" : "QR para PDF"}</a>
+        <a href={language === "en" ? "/en/create-contact-qr/" : "/crear-qr-contacto/"}>{language === "en" ? "Contact QR" : "QR de contacto"}</a>
       </nav>
     </section>
 

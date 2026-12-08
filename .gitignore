@@ -46,3 +46,6 @@ supabase/.temp/
 coverage/
 playwright-report/
 test-results/
+
+# Borradores y documentos con datos de clientes (no se publican)
+docs/privado/

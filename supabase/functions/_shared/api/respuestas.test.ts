@@ -109,7 +109,7 @@ describe("errorDesdeExcepcion", () => {
     expect(errorDesdeExcepcion(new QrRenderError("PARAMETRO_INVALIDO")).codigo).toBe("PARAMETRO_INVALIDO");
   });
   it("cualquier otro error es ERROR_INTERNO y nunca copia su mensaje", () => {
-    const e = errorDesdeExcepcion(new Error("falló https://ministerio.gob.ar/SECRETO"));
+    const e = errorDesdeExcepcion(new Error("falló https://organismo.gob.ar/SECRETO"));
     expect(e.codigo).toBe("ERROR_INTERNO");
     expect(JSON.stringify(e)).not.toContain("SECRETO");
     expect(errorDesdeExcepcion("texto").codigo).toBe("ERROR_INTERNO");

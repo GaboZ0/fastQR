@@ -1,9 +1,9 @@
-# Plan 11 — API cerrada de QR estáticos (primer cliente: SIPROCEF)
+# Plan 11 — API cerrada de QR estáticos (primer cliente: un organismo público)
 
 Estado: **aprobado por el dueño, en implementación** (ver «Decisiones cerradas»). Diseño hecho por el agente `architect` sobre los patrones del repo.
 
 ## Objetivo
-Ofrecer a un cliente aprobado (SIPROCEF, un Ministerio) una API **gratuita** para generar QR **estáticos** desde su servidor.
+Ofrecer a un cliente aprobado (el primer cliente, un organismo público) una API **gratuita** para generar QR **estáticos** desde su servidor.
 Requisitos del cliente: el QR apunta directo a su URL (sin redirección, sin seguimiento, sin caducidad), fastqr **no guarda ni loguea**
 las URLs ni las imágenes (Ley 25.326), salida determinística, SVG/PDF vectorial o PNG de 300 dpi, clave por cabecera, respuesta < 2 s.
 Requisito del dueño: **la API es cerrada**; nadie obtiene clave sin que un admin de fastqr lo apruebe.
@@ -38,7 +38,7 @@ codificada tal cual. `formato` svg|png|pdf, `correccion` L|M|Q|H, `margen_modulo
 - Datos personales de la solicitud (nombre, correo, teléfono, `user_id`): sin políticas para clientes, nunca a Sentry ni a logs, rechazadas anonimizadas a los 12 meses.
 
 ## Flujo de aprobación
-**MVP (sin panel, suficiente para SIPROCEF):** pedido por correo → el dueño registra la solicitud y decide con funciones SQL `security definer`
+**MVP (sin panel, suficiente para el primer cliente):** pedido por correo → el dueño registra la solicitud y decide con funciones SQL `security definer`
 (`api_admin_registrar_solicitud`, `api_admin_decidir`, `api_admin_suspender`, `api_admin_revocar`, `api_admin_crear_clave`) desde el SQL Editor.
 La clave se entrega por un canal seguro acordado, nunca por el correo de aviso.
 **Completo (después):** formulario `/desarrolladores/api/solicitar` con login (Edge Function `api-access-request`), función `api-admin` con rol admin,
@@ -52,7 +52,7 @@ handler completo con `fakeAdmin` (200/400/401/403/405/429), que la URL no aparez
 
 ## Riesgos y límites
 Edge Functions: ~2 s de CPU y ~256 MB por pedido (a confirmar en la documentación vigente); se acotan PNG a 2048 px y lote a 50 (bajar a 20 si el peor caso se acerca a 1 s).
-Volumen esperado (<20 000 invocaciones/mes) lejos del tope gratuito. Sin SLA en el plan gratuito: `/estado` monitoreado desde afuera y recomendar a SIPROCEF guardar el QR.
+Volumen esperado (<20 000 invocaciones/mes) lejos del tope gratuito. Sin SLA en el plan gratuito: `/estado` monitoreado desde afuera y recomendar al cliente guardar el QR.
 Verificar si los logs de Supabase guardan la cabecera `Authorization`; si es así, documentarlo y rotar claves periódicamente.
 
 ## Fases y tiempo
@@ -62,13 +62,13 @@ Verificar si los logs de Supabase guardan la cabecera `Authorization`; si es as�
 8. Versión completa (formulario, `api-admin`, panel, correos): ~5,5 días más (total ~12).
 
 ## Decisiones cerradas (3 de diciembre de 2026)
-- Ruta: `fastqr.com.ar/api/v1` (por Vercel). Alcance inicial: **versión mínima sin panel** (aprobación con funciones SQL); la versión completa queda para después.
+- Ruta: `www.fastqr.com.ar/api/v1` (el dominio sin www redirige con 308 y algunos clientes pierden la cabecera Authorization) (por Vercel). Alcance inicial: **versión mínima sin panel** (aprobación con funciones SQL); la versión completa queda para después.
 - Límites por clave, medidos en **pedidos** (cada pedido es un QR o un lote de hasta 50): **9.000 pedidos por día** (hasta 450.000 QR), **60 pedidos por minuto**, y un **tope mensual propio de 300.000 pedidos** para dejar al menos 200.000 invocaciones al resto de fastqr (plan Free de Supabase: 500.000 por mes). Aviso por correo al 80 % del tope diario y mensual. Aumentos a pedido, con 48 h de aviso.
 - Lotes: hasta 50 QR por pedido; se recomienda SVG para lotes (el más liviano). Si el lote de PNG de 2048 px en nivel H se acerca a 1 s de CPU, bajar el tope de PNG a 20.
-- Mecánica para SIPROCEF (va en la documentación para ellos): agrupar los analíticos de la remesa en pedidos de hasta 50; el lote sale al llenarse, al terminar la remesa o a los 2 minutos como máximo; ante 429, error o 5 s sin respuesta usan su generador interno al instante (sin cola ni demora artificial); guardan la imagen junto al analítico. Cualquier ventana de espera adicional es decisión del Ministerio, no la impone la API.
+- Mecánica para el cliente (va en la documentación para ellos): agrupar los analíticos de la remesa en pedidos de hasta 50; el lote sale al llenarse, al terminar la remesa o a los 2 minutos como máximo; ante 429, error o 5 s sin respuesta usan su generador interno al instante (sin cola ni demora artificial); guardan la imagen junto al analítico. Cualquier ventana de espera adicional es decisión del cliente, no la impone la API.
 - La IP de origen es solo informativa. Sin ZIP en la primera versión. Sin solicitudes sin cuenta (el formulario público llega con la versión completa).
 
 ## Decisiones que debe confirmar el dueño (pendientes)
 - Tamaño por defecto del PDF (propuesta: 1 mm por módulo).
 - Texto y versión de las condiciones de uso: gratuidad, sin SLA, aviso de baja, encargado de tratamiento (Ley 25.326).
-- Quién del Ministerio aprueba el uso y firma las condiciones; canal seguro para entregar la clave; plazo de rotación.
+- Quién del cliente aprueba el uso y firma las condiciones; canal seguro para entregar la clave; plazo de rotación.

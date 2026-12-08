@@ -17,7 +17,7 @@ async function admin(over: { revocada?: string | null; estado?: string; hash?: s
     }],
   });
 }
-const pedido = (headers: Record<string, string> = {}, url = "https://fastqr.com.ar/api/v1/qr") =>
+const pedido = (headers: Record<string, string> = {}, url = "https://www.fastqr.com.ar/api/v1/qr") =>
   new Request(url, { method: "POST", headers });
 
 describe("parsearClave", () => {
