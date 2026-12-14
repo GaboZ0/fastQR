@@ -87,7 +87,7 @@ export function renderPagina(pagina, lang) {
   <link rel="alternate" hreflang="x-default" href="${esUrl}">
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-  <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/branding/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/branding/icon-192.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
   <meta property="og:type" content="website">
