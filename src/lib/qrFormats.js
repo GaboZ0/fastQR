@@ -83,7 +83,9 @@ function buildEvent(values, t) {
 
 function buildSocial(type, values, t) {
   const network = SOCIAL[type];
-  const raw = val(values, "handle");
+  const typed = val(values, "handle");
+  // "facebook.com/mipagina" vale igual que con https://
+  const raw = /^[\w.-]+\.[a-z]+\//i.test(typed) ? `https://${typed}` : typed;
   const invalid = new Error(t(`Ingresá un usuario o enlace válido de ${network.label}.`, `Enter a valid ${network.label} username or link.`));
   if (/^https?:\/\//i.test(raw)) {
     let url;
@@ -125,4 +127,30 @@ const MAIN_FIELD = { email: "to", sms: "phone", phone: "phone", location: "place
 
 export function historyLabel(type, values) {
   return `${LABELS[type] || type} ${val(values, MAIN_FIELD[type] || "handle")}`.trim().slice(0, 100);
+}
+
+// Enlace web: agrega https:// si falta y rechaza lo que no sea un sitio (correos, javascript:, hosts sin punto).
+export function normalizeWebUrl(value) {
+  const text = String(value || "").trim();
+  const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".") || url.username || url.password) throw new Error("URL");
+  return /^https?:\/\//i.test(text) ? text : `https://${text}`;
+}
+
+// Chat de WhatsApp con mensaje opcional. También acepta un enlace wa.me ya armado (así se guarda en el historial).
+export function whatsappLink(value, message = "") {
+  const text = String(value || "").trim();
+  if (/^https:\/\/wa\.me\/\d{8,15}(\?text=\S*)?$/i.test(text)) return text;
+  const phone = text.replace(/\D/g, "");
+  if (phone.length < 8 || phone.length > 15) return "";
+  const body = String(message || "").trim();
+  return `https://wa.me/${phone}${body ? `?text=${encode(body)}` : ""}`;
+}
+
+// Inversa de whatsappLink, para volver a editar un chat guardado. Devuelve null si no es un enlace wa.me.
+export function splitWhatsappLink(link) {
+  const match = /^https:\/\/wa\.me\/(\d{8,15})(?:\?text=(\S*))?$/i.exec(String(link || "").trim());
+  if (!match) return null;
+  try { return { phone: match[1], message: decodeURIComponent(match[2] || "") }; }
+  catch { return null; }
 }

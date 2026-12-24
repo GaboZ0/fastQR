@@ -2,7 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.fastqr.com.ar/</loc>
-    <lastmod>2026-12-14</lastmod>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/acortador</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/contacto</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://www.fastqr.com.ar/crear-qr-contacto/</loc>
@@ -138,10 +149,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
   </url>
   <url>
+    <loc>https://www.fastqr.com.ar/donaciones</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
     <loc>https://www.fastqr.com.ar/en/</loc>
-    <lastmod>2026-12-04</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/"/>
+    <lastmod>2026-12-24</lastmod>
     <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/"/>
   </url>
   <url>
     <loc>https://www.fastqr.com.ar/en/create-contact-qr/</loc>
@@ -275,5 +291,21 @@
     <xhtml:link rel="alternate" hreflang="es-AR" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.fastqr.com.ar/en/create-youtube-qr/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.fastqr.com.ar/crear-qr-youtube/"/>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/precios</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/privacidad</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/qr-dinamicos</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://www.fastqr.com.ar/terminos</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>

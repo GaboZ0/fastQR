@@ -1,46 +1,36 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getInitialLanguage, translate, translateText, tx } from './i18n'
 
-const setNavigatorLanguages = (languages, language = '') => {
-  vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(languages)
-  vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(language)
-}
-
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  window.localStorage.clear()
+  window.history.replaceState({}, '', '/')
+})
 
 describe('getInitialLanguage', () => {
-  it('respeta el idioma guardado en localStorage', () => {
+  it('usa español por defecto, sin mirar el idioma del navegador', () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['en-US'])
+    expect(getInitialLanguage()).toBe('es')
+  })
+
+  it('respeta el idioma guardado e ignora valores desconocidos', () => {
     window.localStorage.setItem('fastqr-language', 'en')
-    setNavigatorLanguages(['es-AR'])
     expect(getInitialLanguage()).toBe('en')
-  })
-
-  it('ignora valores guardados que no sean es o en', () => {
     window.localStorage.setItem('fastqr-language', 'fr')
-    setNavigatorLanguages(['es-AR'])
     expect(getInitialLanguage()).toBe('es')
   })
 
-  it('usa español si el navegador lo pide (es y es-XX)', () => {
-    setNavigatorLanguages(['en-US', 'es'])
-    expect(getInitialLanguage()).toBe('es')
-    setNavigatorLanguages(['es-AR'])
-    expect(getInitialLanguage()).toBe('es')
-  })
-
-  it('cae a inglés si el navegador no pide español', () => {
-    setNavigatorLanguages(['en-US', 'fr-FR'], 'en-US')
+  it('/en/ abre en inglés y solo recuerda el idioma si no había preferencia', () => {
+    window.history.replaceState({}, '', '/en/')
     expect(getInitialLanguage()).toBe('en')
-  })
-
-  it('no confunde idiomas que solo empiezan con "es" (ej. est)', () => {
-    setNavigatorLanguages(['est'], 'est')
+    expect(window.localStorage.getItem('fastqr-language')).toBe('en')
+    window.localStorage.setItem('fastqr-language', 'es')
     expect(getInitialLanguage()).toBe('en')
+    expect(window.localStorage.getItem('fastqr-language')).toBe('es')
   })
 
   it('sigue funcionando si localStorage no está disponible', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado') })
-    setNavigatorLanguages(['es-AR'])
     expect(getInitialLanguage()).toBe('es')
   })
 })

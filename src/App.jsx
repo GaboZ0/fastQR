@@ -27,8 +27,10 @@ import { DESIGN_KEYS, analyzeDesign, randomDesign, loadSavedStyles, persistSaved
 import useDesignHistory from "./components/editor/useDesignHistory";
 import { brandLogoAllowed } from "./components/editor/brandLogos";
 import { captureError } from "./lib/monitoring";
+import { downloadBlob } from "./lib/downloadBlob";
 import { LANDING_TYPES } from "./lib/landingTypes";
-import { buildQrData,hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
+import { applyPageMetadata, isPaymentReturn, pageFromPath, pathForPage } from "./lib/routes";
+import { buildQrData, normalizeWebUrl, splitWhatsappLink, whatsappLink, hasRequiredInput as extraHasRequiredInput, historyLabel as extraHistoryLabel, isExtraType } from "./lib/qrFormats";
 import { getInitialLanguage, translate, translateText, tx } from "./i18n";
 
 import {
@@ -73,6 +75,15 @@ import {
 import "./styles/shortener.css";
 import "./styles/global.css";
 import "./styles/refresh.css";
+import "./styles/workspace.css";
+
+// Contenido del QR de muestra que se ve antes de escribir.
+const EXAMPLE_QR_DATA = "https://www.fastqr.com.ar";
+
+// La librería lanza textos técnicos en inglés cuando el contenido no entra en un QR.
+const friendlyQrError = (error, tr) => /overflow|too long|too big/i.test(String(error?.message || error))
+  ? tr("Es demasiado contenido para un solo QR. Acortalo o bajá la corrección de errores en Formas.")
+  : tr("No se pudo actualizar el código QR.");
 
 function App() {
 
@@ -82,16 +93,6 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = language === "es" ? "es-AR" : "en";
-    // Título y descripción de la pestaña en el idioma elegido.
-    document.title = language === "en"
-      ? "Free online QR code generator | Create QR codes - fastqr"
-      : "Generador de QR gratis online | Crear códigos QR - fastqr";
-    const description = document.querySelector('meta[name="description"]');
-    if (description) {
-      description.setAttribute("content", language === "en"
-        ? "Use fastqr as a free online QR generator. Create QR codes, customize their design and download them as PNG, SVG or PDF."
-        : "Usá fastqr como generador de QR gratis online. Creá códigos QR, personalizá su diseño y descargalos en PNG, SVG o PDF para compartir.");
-    }
   }, [language]);
 
   const changeLanguage = (nextLanguage) => {
@@ -191,7 +192,22 @@ function App() {
   useEffect(() => () => {
     if (navigationCloseTimerRef.current) window.clearTimeout(navigationCloseTimerRef.current);
   }, []);
-  const [activePage, setActivePage] = useState(() => window.location.pathname.startsWith("/pagos/") ? "billing" : window.location.pathname.startsWith("/donaciones") ? "donate" : "home");
+  const [activePage, setActivePage] = useState(() => pageFromPath(window.location.pathname));
+
+  // La dirección acompaña a la página: se puede compartir, recargar y volver con «atrás».
+  useEffect(() => {
+    applyPageMetadata(activePage, language);
+    const { pathname, search, hash } = window.location;
+    if (isPaymentReturn(pathname)) return;
+    if (pageFromPath(pathname) !== activePage) window.history.pushState({}, "", pathForPage(activePage, language));
+    // Conserva los parámetros: pueden traer el inicio de sesión, ?tipo= o ?promo=.
+    else if (activePage === "home" && pathname !== pathForPage("home", language)) window.history.replaceState({}, "", pathForPage("home", language) + search + hash);
+  }, [activePage, language]);
+  useEffect(() => {
+    const handlePopState = () => setActivePage(pageFromPath(window.location.pathname));
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
   const [headerVisible, setHeaderVisible] = useState(true);
   const lastScrollYRef = useRef(0);
   const [contactName, setContactName] = useState("");
@@ -237,7 +253,6 @@ function App() {
   const [historyItems, setHistoryItems] = useState([]);
   const [historyBusy, setHistoryBusy] = useState(false);
   const [historyError, setHistoryError] = useState("");
-  const [historyNotice, setHistoryNotice] = useState("");
   const [historySearch, setHistorySearch] = useState("");
   const [historyFilter, setHistoryFilter] = useState("all");
 
@@ -1159,11 +1174,9 @@ function App() {
   // Premium y los créditos aplican solo a QR dinámicos, enlaces cortos y otros servicios.
   const generatorUnlocked = true;
 
-  const [loading, setLoading] = useState(false);
-  const [qrSuccessVisible, setQrSuccessVisible] = useState(false);
-  // Indica si ya se dibujó un QR: durante la carga se muestra difuminado debajo de la animación.
-  const [hasRenderedQr, setHasRenderedQr] = useState(false);
-  const [manualRefreshKey, setManualRefreshKey] = useState(0);
+  // Miniatura del QR dibujado, para la barra fija del celular.
+  const [qrThumbUrl, setQrThumbUrl] = useState("");
+  const renderedDataRef = useRef("");
 
   const [error, setError] = useState("");
 
@@ -1181,7 +1194,6 @@ function App() {
   const [logoError, setLogoError] = useState("");
   const [logoPresetId, setLogoPresetId] = useState(null);
   const [logoIsOfficial, setLogoIsOfficial] = useState(false);
-  const editorScrollRef = useRef(null);
 
   // ===== Estudio de diseño: deshacer/rehacer, estilos guardados y análisis =====
   const designSnapshot = useMemo(() => ({
@@ -1532,14 +1544,14 @@ function App() {
   const escapeWifiValue = (value) => String(value).replace(/([\\;,:"])/g, "\\$1");
 
   const getQRData = () => {
+    // Un QR recuperado de Mis QR trae el contenido ya armado.
+    if (isExtraType(qrType) && content.trim()) return content.trim();
     if (isExtraType(qrType)) return buildQrData(qrType, extra, (es, en) => tx(language, es, en));
 
     if (qrType === "whatsapp") {
-      const phone = content.replace(/\D/g, "");
-      if (phone.length < 8 || phone.length > 15) {
-        throw new Error(tr("Ingresá un número de WhatsApp válido con código de país."));
-      }
-      return `https://wa.me/${phone}`;
+      const link = whatsappLink(content, extra.waMessage);
+      if (!link) throw new Error(tr("Ingresá un número de WhatsApp válido con código de país."));
+      return link;
     }
 
     if (qrType === "wifi") {
@@ -1566,7 +1578,7 @@ function App() {
       return ["BEGIN:VCARD","VERSION:3.0",`FN:${esc(name)}`,vcardOrganization.trim() ? `ORG:${esc(vcardOrganization)}` : "",vcardPhone.trim() ? `TEL;TYPE=CELL:${esc(vcardPhone)}` : "",vcardEmail.trim() ? `EMAIL:${esc(vcardEmail)}` : "","END:VCARD"].filter(Boolean).join("\r\n");
     }
     if (qrType === "instagram") {
-      const handle = content.trim().replace(/^@/, "");
+      const handle = content.trim().replace(/^@/, "").replace(/^(?=(?:www\.)?instagram\.com\/)/i, "https://");
       let username = handle;
       if (/^https?:\/\//i.test(handle)) {
         try {
@@ -1583,127 +1595,62 @@ function App() {
       return `https://www.instagram.com/${username}/`;
     }
 
-    const value = content.trim();
-
     try {
-
-      const parsedUrl = new URL(value);
-
-      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-
-        throw new Error();
-
-      }
-
-      if (!parsedUrl.hostname.includes(".")) {
-
-        throw new Error();
-
-      }
-
-      return value;
-
+      return normalizeWebUrl(content);
     } catch {
-
-      throw new Error(tr("Ingresá una dirección web válida, comenzando con https://"));
-
+      throw new Error(tr("Ingresá una dirección web válida, por ejemplo: tusitio.com"));
     }
-
   };
 
-  // Generación automática: evita resultados fuera de orden y confirma el render real.
+  // Libera la miniatura anterior cuando llega una nueva.
+  useEffect(() => () => { if (qrThumbUrl) URL.revokeObjectURL(qrThumbUrl); }, [qrThumbUrl]);
+
+  // Vista previa en vivo: redibuja al instante. Sin datos (o a medio escribir) muestra un QR de ejemplo
+  // que lleva a fastqr, para ver el diseño antes de cargar el contenido; el ejemplo no se puede descargar.
   useEffect(() => {
     const token = ++qrGenerationTokenRef.current;
-    let ready = false;
-    let successTimer = null;
-    let finishTimer = null;
-    // Duración mínima de la animación de carga, para que se perciba el proceso.
-    const MIN_LOADING_MS = 1000;
-    const startedAt = performance.now();
-
-    setQrSuccessVisible(false);
-
     if (!qrCodeRef.current) return undefined;
+    const isCurrent = () => token === qrGenerationTokenRef.current;
 
-    const hasRequiredInput = qrType === "wifi" ? Boolean(wifiName.trim())
+    const hasInput = qrType === "wifi" ? Boolean(wifiName.trim())
       : qrType === "vcard" ? Boolean(vcardName.trim() || content.trim())
-        : isExtraType(qrType) ? extraHasRequiredInput(qrType, extra) : Boolean(content.trim());
-    if (!hasRequiredInput) {
-      setGenerated(false);
-      setLoading(false);
-      setHasRenderedQr(false);
-      setError("");
-      return undefined;
+        : isExtraType(qrType) ? Boolean(content.trim()) || extraHasRequiredInput(qrType, extra) : Boolean(content.trim());
+
+    let data = "";
+    let invalid = "";
+    if (hasInput) {
+      try { data = getQRData(); } catch (validationError) { invalid = validationError.message; }
     }
-
-    // La validación espera a que la persona deje de escribir: un enlace a medio
-    // escribir no debe borrar el QR anterior ni mostrar errores antes de tiempo.
     setError("");
-    setLoading(true);
-    setGenerated(false);
+    if (!data || data !== renderedDataRef.current) setGenerated(false);
 
-    const timer = window.setTimeout(async () => {
-      let data;
-      try {
-        data = getQRData();
-      } catch (validationError) {
-        if (token !== qrGenerationTokenRef.current) return;
-        ready = true;
-        setLoading(false);
-        setHasRenderedQr(false);
-        setError(validationError.message || "Revisá el contenido ingresado.");
-        return;
-      }
+    const drawTimer = window.setTimeout(async () => {
       try {
         const qr = qrCodeRef.current;
-        if (!qr || token !== qrGenerationTokenRef.current) return;
-
+        if (!qr || !isCurrent()) return;
         smallDotsRef.current = dotStyle === "small-dots";
-        qr.update({
-          width: qrResolution,
-          height: qrResolution,
-          data,
-          ...getDesignOptions()
-        });
+        qr.update({ width: qrResolution, height: qrResolution, data: data || EXAMPLE_QR_DATA, ...getDesignOptions() });
 
         // Confirmamos que qr-code-styling produjo una imagen válida.
-        const renderedBlob = await qr.getRawData("png");
-        if (!(renderedBlob instanceof Blob) || renderedBlob.size === 0) {
-          throw new Error(tr("No se pudo preparar la imagen del código QR."));
-        }
-        if (token !== qrGenerationTokenRef.current) return;
-
-        ready = true;
-        const remaining = Math.max(0, MIN_LOADING_MS - (performance.now() - startedAt));
-        finishTimer = window.setTimeout(() => {
-          if (token !== qrGenerationTokenRef.current) return;
-          setLoading(false);
-          setError("");
-          setHasRenderedQr(true);
-          // El check aparece sobre el QR mientras se enfoca.
-          setQrSuccessVisible(true);
-          successTimer = window.setTimeout(() => {
-            if (token !== qrGenerationTokenRef.current) return;
-            setQrSuccessVisible(false);
-            setGenerated(true);
-          }, 520);
-        }, remaining);
+        const blob = await qr.getRawData("png");
+        if (!isCurrent()) return;
+        if (!(blob instanceof Blob) || blob.size === 0) throw new Error(tr("No se pudo preparar la imagen del código QR."));
+        renderedDataRef.current = data;
+        setQrThumbUrl(URL.createObjectURL(blob));
+        setGenerated(Boolean(data));
       } catch (generationError) {
-        if (token !== qrGenerationTokenRef.current) return;
+        if (!isCurrent()) return;
+        renderedDataRef.current = "";
         setGenerated(false);
-        setLoading(false);
-        setQrSuccessVisible(false);
-        setError(generationError.message || "No se pudo actualizar el código QR.");
+        setError(friendlyQrError(generationError, tr));
       }
-    }, 450);
+    }, 120);
+    // El aviso espera a que la persona deje de escribir.
+    const errorTimer = invalid ? window.setTimeout(() => { if (isCurrent()) setError(invalid); }, 900) : 0;
 
     return () => {
-      window.clearTimeout(timer);
-      if (finishTimer !== null) window.clearTimeout(finishTimer);
-      if (successTimer !== null) window.clearTimeout(successTimer);
-      if (!ready && token === qrGenerationTokenRef.current) {
-        qrGenerationTokenRef.current += 1;
-      }
+      window.clearTimeout(drawTimer);
+      window.clearTimeout(errorTimer);
     };
   }, [
     authUser?.id,
@@ -1737,8 +1684,7 @@ function App() {
     logoForQr,
     logoSize,
     qrResolution,
-    getDesignOptions,
-    manualRefreshKey
+    getDesignOptions
   ]);
 
   const buildHistoryDesign = () => ({
@@ -1790,7 +1736,7 @@ function App() {
     const item = {
       name: label.slice(0, 100),
       qr_type: qrType,
-      content: qrType === "vcard" || isExtraType(qrType) ? getQRData() : content.trim(),
+      content: qrType === "vcard" || isExtraType(qrType) || (qrType === "whatsapp" && extra.waMessage) ? getQRData() : content.trim(),
       design: buildHistoryDesign()
     };
 
@@ -1809,7 +1755,6 @@ function App() {
       if (fetchError) throw fetchError;
       setHistoryItems(data || []);
     }
-    setHistoryNotice("QR guardado en Mis QR.");
     return true;
   };
 
@@ -2065,86 +2010,30 @@ function App() {
 
   const downloadQrAs = async (format) => {
     if (!generated || !qrCodeRef.current) return;
-
-    let printWindow = null;
-    let imageUrl = "";
-
     try {
-      // Abrimos la ventana antes del await para evitar que el navegador bloquee el PDF.
       if (format === "pdf") {
-        printWindow = window.open("", "_blank");
-        if (!printWindow) {
-          throw new Error(tr("Permití las ventanas emergentes para guardar el PDF."));
-        }
-        printWindow.opener = null;
-        printWindow.document.write(`<!doctype html><html lang="${language === "en" ? "en" : "es"}"><head><meta charset="utf-8"><title>${tr("fastqr - Guardar código QR en PDF")}</title></head><body>${tr("Preparando el código QR...")}</body></html>`);
-        printWindow.document.close();
-      }
-
-      // Aplicamos los mismos límites de calidad y transparencia que la descarga PNG.
-      const allowedResolution = generatorUnlocked ? 2048 : 1024;
-      const exportResolution = Math.min(qrResolution, allowedResolution);
-      const exportTransparent = generatorUnlocked && transparentBackground;
-      const designOptions = getDesignOptions();
-
-      qrCodeRef.current.update({
-        width: exportResolution,
-        height: exportResolution,
-        ...designOptions,
-        backgroundOptions: exportTransparent
-          ? { color: "rgba(0, 0, 0, 0)", gradient: undefined }
-          : designOptions.backgroundOptions
-      });
-
-      const blob = await qrCodeRef.current.getRawData(format === "svg" ? "svg" : "png");
-      if (!blob) throw new Error(tr("No se pudo preparar el archivo."));
-
-      if (format === "svg") {
-        const downloadUrl = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = downloadUrl;
-        anchor.download = "fastqr.svg";
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-      } else if (format === "pdf") {
-        imageUrl = URL.createObjectURL(blob);
-        printWindow.document.open();
-        printWindow.document.write(`<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <title>${tr("fastqr - Guardar código QR en PDF")}</title>
-  <style>
-    @page { size: A4; margin: 20mm; }
-    html, body { margin: 0; min-height: 100%; background: #fff; }
-    body { min-height: 90vh; display: grid; place-items: center; }
-    img { display: block; width: min(150mm, 90vw); height: auto; image-rendering: pixelated; }
-  </style>
-</head>
-<body>
-  <img src="${imageUrl}" alt="Código QR fastqr">
-  <script>
-    window.addEventListener("load", () => { window.focus(); window.print(); });
-    window.addEventListener("afterprint", () => window.close());
-  <\/script>
-</body>
-</html>`);
-        printWindow.document.close();
-        window.setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
+        // La imagen se toma ya: el contenido podría cambiar mientras baja el módulo.
+        const [{ imageToPdf }, png] = await Promise.all([import("./lib/pdf"), getExportPngBlob()]);
+        // Sin transparencia: el PDF lleva el QR sobre papel blanco.
+        downloadBlob(await imageToPdf(png, { widthMm: 210, heightMm: 297, imageWidthMm: 150 }), "fastqr.pdf");
       } else {
-        throw new Error(tr("Formato de descarga no compatible."));
+        const designOptions = getDesignOptions();
+        qrCodeRef.current.update({
+          width: qrResolution,
+          height: qrResolution,
+          ...designOptions,
+          backgroundOptions: transparentBackground ? { color: "rgba(0, 0, 0, 0)", gradient: undefined } : designOptions.backgroundOptions
+        });
+        const blob = await qrCodeRef.current.getRawData("svg");
+        if (!blob) throw new Error("svg");
+        downloadBlob(blob, "fastqr.svg");
       }
-
-      if (format === "pdf") notify(tr("Se abrió la impresión: elegí «Guardar como PDF»."), "success");
-      else notify("Archivo SVG preparado correctamente.", "success");
-      await afterQrDownload();
     } catch (exportError) {
-      if (printWindow && !printWindow.closed) printWindow.close();
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
-      notify(exportError.message || "No se pudo exportar el código QR.", "error");
+      captureError(exportError, { where: "descargar-qr", format });
+      notify(tr("No se pudo preparar el archivo."), "error");
+      return;
     }
+    await afterQrDownload();
   };
 
   const downloadQR = async (extension = "png") => {
@@ -2223,13 +2112,14 @@ function App() {
 
     setContent(value);
 
-    setGenerated(false);
 
     setError("");
 
   };
 
   const changeType = (type) => {
+    // Volver a tocar el tipo elegido no borra lo que ya se escribió.
+    if (type === qrType) return;
 
     setQrType(type);
     setContent("");
@@ -2242,7 +2132,6 @@ function App() {
     setVcardEmail("");
     setVcardOrganization("");
     setExtra({});
-    setGenerated(false);
 
     setError("");
 
@@ -2293,8 +2182,13 @@ function App() {
 
   const restoreHistoryItem = (item) => {
     const design = item.design || {};
+    // Un WhatsApp con mensaje se guarda como enlace: se separa para poder editar las dos partes.
+    const chat = item.qr_type === "whatsapp" ? splitWhatsappLink(item.content) : null;
     setQrType(item.qr_type || "url");
-    setContent(item.content || "");
+    setContent(chat ? chat.phone : item.content || "");
+    // Lo que hubiera en el formulario no puede mezclarse con el QR recuperado.
+    setExtra(chat?.message ? { waMessage: chat.message } : {});
+    setVcardName(""); setVcardPhone(""); setVcardEmail(""); setVcardOrganization("");
     if (design.color) setColor(design.color);
     if (design.qrColorMode) setQrColorMode(design.qrColorMode);
     if (design.qrGradientType) setQrGradientType(design.qrGradientType);
@@ -2327,9 +2221,8 @@ function App() {
     setLogoRemoveAllWhites(design.logoRemoveAllWhites ?? false);
     setLogoBackgroundKeyColor(design.logoBackgroundKeyColor || "#ffffff");
     setLogoWhiteTolerance(design.logoWhiteTolerance ?? 45);
-    setGenerated(false);
     setError("");
-    setHistoryNotice("Configuración recuperada. La vista previa se actualizará automáticamente.");
+    notify(tr("Recuperamos tu QR con su diseño."), "success");
     navigateToPage("home");
   };
 
@@ -2360,13 +2253,16 @@ function App() {
   useEffect(() => {
     if (!authUser) return;
     const path = window.location.pathname;
-    const clearPaymentUrl = () => window.history.replaceState({}, "", "/");
+    // Muestra la página final y reemplaza la dirección del regreso, así recargar no repite el proceso.
+    const finishPayment = (page) => {
+      window.history.replaceState({}, "", pathForPage(page, language));
+      setActivePage(page);
+    };
     if (path === "/pagos/cancelado" || path === "/pagos/suscripcion/cancelada") {
       sessionStorage.removeItem("fastqr_pending_order");
       sessionStorage.removeItem("fastqr_pending_subscription");
       notify(tr("El proceso de pago fue cancelado. No se realizó ningún cobro."), "info");
-      setActivePage("billing");
-      clearPaymentUrl();
+      finishPayment("billing");
       return;
     }
     if (path.startsWith("/pagos/mercadopago/")) {
@@ -2383,32 +2279,31 @@ function App() {
         notify(tr("Volviste de Mercado Pago. Estamos verificando la confirmación del pago desde nuestros servidores; si todavía no aparece, actualizá en unos segundos."), "info");
         refreshAuthProfile().catch(() => {});
       }
-      setActivePage(pendingSubscription ? "profile" : "credits");
-      clearPaymentUrl();
+      finishPayment(pendingSubscription ? "profile" : "credits");
       return;
     }
     if (path === "/pagos/resultado") {
       const token = new URLSearchParams(window.location.search).get("token");
       let pending = null;
       try { pending = JSON.parse(sessionStorage.getItem("fastqr_pending_order") || "null"); } catch { pending = null; }
-      if (!token || !pending?.recordId) { notify(tr("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo."), "warning"); setActivePage("credits"); clearPaymentUrl(); return; }
+      if (!token || !pending?.recordId) { notify(tr("No encontramos los datos de esta operación. Revisá tus compras antes de volver a intentarlo."), "warning"); finishPayment("credits"); return; }
       sessionStorage.removeItem("fastqr_pending_order");
+      // Se deja la dirección final antes de confirmar: así se puede seguir navegando mientras responde PayPal.
+      finishPayment("credits");
       supabase.functions.invoke("paypal-capture-order", { body: { recordId: pending.recordId, paypalOrderId: token } })
         .then(async ({ data, error }) => {
           if (error || !data?.success) throw new Error(data?.error || error?.message || "No se pudo confirmar el pago.");
           await refreshAuthProfile();
           notify(tr("¡Pago confirmado! La acreditación fue procesada correctamente."), "success");
-          setActivePage(data.productType === "premium" ? "profile" : "credits");
+          if (data.productType === "premium") setActivePage((page) => page === "credits" ? "profile" : page);
         })
-        .catch((paymentError) => { notify(paymentError.message || "El pago todavía no pudo confirmarse. Actualizá la sección de compras.", "error"); setActivePage("credits"); })
-        .finally(clearPaymentUrl);
+        .catch((paymentError) => { notify(paymentError.message || "El pago todavía no pudo confirmarse. Actualizá la sección de compras.", "error"); });
       return;
     }
     if (path === "/pagos/suscripcion/resultado") {
       sessionStorage.removeItem("fastqr_pending_subscription");
       notify(tr("PayPal recibió tu aprobación. Estamos esperando la confirmación de la suscripción para activar Premium."), "info");
-      setActivePage("profile");
-      clearPaymentUrl();
+      finishPayment("profile");
     }
   }, [authUser]);
 
@@ -2466,8 +2361,8 @@ function App() {
 
       {promoLandingVisible && !authUser && <div className="fq-campaign-overlay" role="presentation">
         <section className="fq-campaign-dialog" role="dialog" aria-modal="true" aria-labelledby="fq-campaign-title">
-          <button type="button" className="fq-campaign-close" onClick={() => setPromoLandingVisible(false)} aria-label="Cerrar">×</button>
-          <span className="fq-campaign-eyebrow">fastqr · LANZAMIENTO</span>
+          <button type="button" className="fq-campaign-close" onClick={() => setPromoLandingVisible(false)} aria-label={tr("Cerrar")}><X size={18} aria-hidden="true" /></button>
+          <span className="fq-campaign-eyebrow">{tr("fastqr · Lanzamiento")}</span>
           <div className="fq-campaign-discount">50% OFF</div>
           <h1 id="fq-campaign-title">{tr("¡Probá fastqr Premium con un beneficio especial!")}</h1>
           <p>{tr("Activá tu cupón desde tu cuenta y disfrutá de un 50% de descuento en tu próxima compra de fastqr Pro, fastqr Premium o cupos extra (válido 15 días).")}</p>
@@ -2566,7 +2461,7 @@ function App() {
                   }}
                 >
                   <UserRound size={17} />
-                  <span>{authUser ? tr("Mi cuenta") : "Ingresar"}</span>
+                  <span>{authUser ? tr("Mi cuenta") : tr("Ingresar")}</span>
                 </button>
 
                 {authUser && (
@@ -2687,13 +2582,13 @@ function App() {
       <AuthDialogs language={language} authBusy={authBusy} authEmail={authEmail} authError={authError} authMessage={authMessage} authModalOpen={authModalOpen} authMode={authMode} authName={authName} authPassword={authPassword} authProfile={authProfile} authUser={authUser} closeAuthModal={closeAuthModal} handleAuthSubmit={handleAuthSubmit} handleGoogleSignIn={handleGoogleSignIn} handleSignOut={handleSignOut} navigateToPage={navigateToPage} requestSignOut={requestSignOut} setAuthEmail={setAuthEmail} setAuthError={setAuthError} setAuthMessage={setAuthMessage} setAuthMode={setAuthMode} setAuthName={setAuthName} setAuthPassword={setAuthPassword} setSignOutConfirmOpen={setSignOutConfirmOpen} signOutConfirmOpen={signOutConfirmOpen} />
 
       {activePage === "home" ? (
-      <HomePage language={language} applyDesign={applyDesign} authUser={authUser} backgroundColor={backgroundColor} backgroundGradientColor1={backgroundGradientColor1} backgroundGradientColor2={backgroundGradientColor2} backgroundGradientRotation={backgroundGradientRotation} backgroundGradientType={backgroundGradientType} backgroundMode={backgroundMode} canCopyImage={canCopyImage} canShareFiles={canShareFiles} changeType={changeType} color={color} content={content} copyQrImage={copyQrImage} cornerDotStyle={cornerDotStyle} cornerSquareStyle={cornerSquareStyle} customCornerDotColor={customCornerDotColor} customCornerDotColorEnabled={customCornerDotColorEnabled} customCornerSquareColor={customCornerSquareColor} customCornerSquareColorEnabled={customCornerSquareColorEnabled} customDotsColor={customDotsColor} customDotsColorEnabled={customDotsColorEnabled} deleteSavedStyle={deleteSavedStyle} designHistory={designHistory} dotStyle={dotStyle} downloadQR={downloadQR} downloadQrAs={downloadQrAs} editorScrollRef={editorScrollRef} error={error} errorCorrectionLevel={errorCorrectionLevel} extra={extra} generated={generated} generatorUnlocked={generatorUnlocked} goPremium={goPremium} handleLogoUpload={handleLogoUpload} hasRenderedQr={hasRenderedQr} loading={loading} logoBackgroundKeyColor={logoBackgroundKeyColor} logoError={logoError} logoFileName={logoFileName} logoForQr={logoForQr} logoInputRef={logoInputRef} logoIsOfficial={logoIsOfficial} logoPresetId={logoPresetId} logoRemoveAllWhites={logoRemoveAllWhites} logoRemoveWhiteBackground={logoRemoveWhiteBackground} logoSize={logoSize} logoWhiteBackground={logoWhiteBackground} logoWhiteTolerance={logoWhiteTolerance} navigateToPage={navigateToPage} qrAnalysis={qrAnalysis} qrColorMode={qrColorMode} qrContainerRef={qrContainerRef} qrGradientColor1={qrGradientColor1} qrGradientColor2={qrGradientColor2} qrGradientRotation={qrGradientRotation} qrGradientType={qrGradientType} qrResolution={qrResolution} qrSuccessVisible={qrSuccessVisible} qrType={qrType} quietZone={quietZone} removeLogo={removeLogo} saveCurrentStyle={saveCurrentStyle} savedStyles={savedStyles} setBackgroundColor={setBackgroundColor} setBackgroundGradientColor1={setBackgroundGradientColor1} setBackgroundGradientColor2={setBackgroundGradientColor2} setBackgroundGradientRotation={setBackgroundGradientRotation} setBackgroundGradientType={setBackgroundGradientType} setBackgroundMode={setBackgroundMode} setColor={setColor} setCornerDotStyle={setCornerDotStyle} setCornerSquareStyle={setCornerSquareStyle} setCustomCornerDotColor={setCustomCornerDotColor} setCustomCornerDotColorEnabled={setCustomCornerDotColorEnabled} setCustomCornerSquareColor={setCustomCornerSquareColor} setCustomCornerSquareColorEnabled={setCustomCornerSquareColorEnabled} setCustomDotsColor={setCustomDotsColor} setCustomDotsColorEnabled={setCustomDotsColorEnabled} setDotStyle={setDotStyle} setError={setError} setErrorCorrectionLevel={setErrorCorrectionLevel} setExtra={setExtra} setGenerated={setGenerated} setLogoData={setLogoData} setLogoError={setLogoError} setLogoFileName={setLogoFileName} setLogoForQr={setLogoForQr} setLogoIsOfficial={setLogoIsOfficial} setLogoPresetId={setLogoPresetId} setLogoRemoveAllWhites={setLogoRemoveAllWhites} setLogoRemoveWhiteBackground={setLogoRemoveWhiteBackground} setLogoSize={setLogoSize} setLogoWhiteBackground={setLogoWhiteBackground} setManualRefreshKey={setManualRefreshKey} setQrColorMode={setQrColorMode} setQrGradientColor1={setQrGradientColor1} setQrGradientColor2={setQrGradientColor2} setQrGradientRotation={setQrGradientRotation} setQrGradientType={setQrGradientType} setQrResolution={setQrResolution} setQuietZone={setQuietZone} setTransparentBackground={setTransparentBackground} setVcardEmail={setVcardEmail} setVcardName={setVcardName} setVcardOrganization={setVcardOrganization} setVcardPhone={setVcardPhone} setWifiHidden={setWifiHidden} setWifiName={setWifiName} setWifiPassword={setWifiPassword} setWifiSecurity={setWifiSecurity} shareQrImage={shareQrImage} shuffleDesign={shuffleDesign} swapDesignColors={swapDesignColors} toggleLogoRemoveAllWhites={toggleLogoRemoveAllWhites} toggleLogoWhiteBackground={toggleLogoWhiteBackground} toggleLogoWhiteRemoval={toggleLogoWhiteRemoval} transparentBackground={transparentBackground} types={types} updateContent={updateContent} updateLogoBackgroundKeyColor={updateLogoBackgroundKeyColor} updateLogoWhiteTolerance={updateLogoWhiteTolerance} vcardEmail={vcardEmail} vcardName={vcardName} vcardOrganization={vcardOrganization} vcardPhone={vcardPhone} wifiHidden={wifiHidden} wifiName={wifiName} wifiPassword={wifiPassword} wifiSecurity={wifiSecurity} />
+      <HomePage language={language} getExportPngBlob={getExportPngBlob} afterQrDownload={afterQrDownload} notify={notify} qrThumbUrl={qrThumbUrl} applyDesign={applyDesign} backgroundColor={backgroundColor} backgroundGradientColor1={backgroundGradientColor1} backgroundGradientColor2={backgroundGradientColor2} backgroundGradientRotation={backgroundGradientRotation} backgroundGradientType={backgroundGradientType} backgroundMode={backgroundMode} canCopyImage={canCopyImage} canShareFiles={canShareFiles} changeType={changeType} color={color} content={content} copyQrImage={copyQrImage} cornerDotStyle={cornerDotStyle} cornerSquareStyle={cornerSquareStyle} customCornerDotColor={customCornerDotColor} customCornerDotColorEnabled={customCornerDotColorEnabled} customCornerSquareColor={customCornerSquareColor} customCornerSquareColorEnabled={customCornerSquareColorEnabled} customDotsColor={customDotsColor} customDotsColorEnabled={customDotsColorEnabled} deleteSavedStyle={deleteSavedStyle} designHistory={designHistory} dotStyle={dotStyle} downloadQR={downloadQR} downloadQrAs={downloadQrAs} error={error} errorCorrectionLevel={errorCorrectionLevel} extra={extra} generated={generated} generatorUnlocked={generatorUnlocked} goPremium={goPremium} handleLogoUpload={handleLogoUpload} logoBackgroundKeyColor={logoBackgroundKeyColor} logoError={logoError} logoFileName={logoFileName} logoForQr={logoForQr} logoInputRef={logoInputRef} logoIsOfficial={logoIsOfficial} logoPresetId={logoPresetId} logoRemoveAllWhites={logoRemoveAllWhites} logoRemoveWhiteBackground={logoRemoveWhiteBackground} logoSize={logoSize} logoWhiteBackground={logoWhiteBackground} logoWhiteTolerance={logoWhiteTolerance} navigateToPage={navigateToPage} qrAnalysis={qrAnalysis} qrColorMode={qrColorMode} qrContainerRef={qrContainerRef} qrGradientColor1={qrGradientColor1} qrGradientColor2={qrGradientColor2} qrGradientRotation={qrGradientRotation} qrGradientType={qrGradientType} qrResolution={qrResolution} qrType={qrType} quietZone={quietZone} removeLogo={removeLogo} saveCurrentStyle={saveCurrentStyle} savedStyles={savedStyles} setBackgroundColor={setBackgroundColor} setBackgroundGradientColor1={setBackgroundGradientColor1} setBackgroundGradientColor2={setBackgroundGradientColor2} setBackgroundGradientRotation={setBackgroundGradientRotation} setBackgroundGradientType={setBackgroundGradientType} setBackgroundMode={setBackgroundMode} setColor={setColor} setCornerDotStyle={setCornerDotStyle} setCornerSquareStyle={setCornerSquareStyle} setCustomCornerDotColor={setCustomCornerDotColor} setCustomCornerDotColorEnabled={setCustomCornerDotColorEnabled} setCustomCornerSquareColor={setCustomCornerSquareColor} setCustomCornerSquareColorEnabled={setCustomCornerSquareColorEnabled} setCustomDotsColor={setCustomDotsColor} setCustomDotsColorEnabled={setCustomDotsColorEnabled} setDotStyle={setDotStyle} setError={setError} setErrorCorrectionLevel={setErrorCorrectionLevel} setExtra={setExtra} setLogoData={setLogoData} setLogoError={setLogoError} setLogoFileName={setLogoFileName} setLogoForQr={setLogoForQr} setLogoIsOfficial={setLogoIsOfficial} setLogoPresetId={setLogoPresetId} setLogoRemoveAllWhites={setLogoRemoveAllWhites} setLogoRemoveWhiteBackground={setLogoRemoveWhiteBackground} setLogoSize={setLogoSize} setLogoWhiteBackground={setLogoWhiteBackground} setQrColorMode={setQrColorMode} setQrGradientColor1={setQrGradientColor1} setQrGradientColor2={setQrGradientColor2} setQrGradientRotation={setQrGradientRotation} setQrGradientType={setQrGradientType} setQrResolution={setQrResolution} setQuietZone={setQuietZone} setTransparentBackground={setTransparentBackground} setVcardEmail={setVcardEmail} setVcardName={setVcardName} setVcardOrganization={setVcardOrganization} setVcardPhone={setVcardPhone} setWifiHidden={setWifiHidden} setWifiName={setWifiName} setWifiPassword={setWifiPassword} setWifiSecurity={setWifiSecurity} shareQrImage={shareQrImage} shuffleDesign={shuffleDesign} swapDesignColors={swapDesignColors} toggleLogoRemoveAllWhites={toggleLogoRemoveAllWhites} toggleLogoWhiteBackground={toggleLogoWhiteBackground} toggleLogoWhiteRemoval={toggleLogoWhiteRemoval} transparentBackground={transparentBackground} types={types} updateContent={updateContent} updateLogoBackgroundKeyColor={updateLogoBackgroundKeyColor} updateLogoWhiteTolerance={updateLogoWhiteTolerance} vcardEmail={vcardEmail} vcardName={vcardName} vcardOrganization={vcardOrganization} vcardPhone={vcardPhone} wifiHidden={wifiHidden} wifiName={wifiName} wifiPassword={wifiPassword} wifiSecurity={wifiSecurity} />
       ) : (
         <main className="legal-main" id="main-content" tabIndex="-1">
           <button type="button" className="legal-back" onClick={() => navigateToPage("home")}>{tr("← Volver al generador")}</button>
           {activePage === "admin" && <Suspense fallback={<PageLoading language={language} />}><AdminPage language={language} adjustPremiumDays={adjustPremiumDays} adminActionBusy={adminActionBusy} adminError={adminError} adminLoading={adminLoading} adminNotice={adminNotice} adminOffset={adminOffset} adminSearch={adminSearch} adminStats={adminStats} adminTotal={adminTotal} adminUsers={adminUsers} auditError={auditError} auditLoading={auditLoading} auditLogs={auditLogs} auditOffset={auditOffset} auditTotal={auditTotal} authProfile={authProfile} changeUserRole={changeUserRole} loadAdminPanel={loadAdminPanel} loadAuditLogs={loadAuditLogs} navigateToPage={navigateToPage} setAdminOffset={setAdminOffset} setAdminSearch={setAdminSearch} setAuditOffset={setAuditOffset} setUserSuspension={setUserSuspension} /></Suspense>}
 
-          {activePage === "billing" && <Suspense fallback={<PageLoading language={language} />}><BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onBack={() => navigateToPage("home")} onRequireAuth={() => openAuthModal("login")} /></Suspense>}
+          {activePage === "billing" && <Suspense fallback={<PageLoading language={language} />}><BillingPage key={authUser?.id || "guest"} language={language} user={authUser} notify={notify} onRequireAuth={() => openAuthModal("login")} /></Suspense>}
 
           {activePage === "credits" && (
             authUser ? <><DashboardCredits language={language} user={authUser} onOpenBilling={() => navigateToPage("billing")} /><Suspense fallback={<PageLoading language={language} />}><CreditsWalletPage language={language} user={authUser} notify={notify} /></Suspense></> : (
@@ -2720,7 +2615,6 @@ function App() {
               onCreateQr={(dynamicUrl) => {
                 setQrType("url");
                 setContent(dynamicUrl);
-                setGenerated(false);
                 setError("");
                 navigateToPage("home");
               }}
@@ -2760,7 +2654,6 @@ function App() {
               onCreateQr={(shortUrl) => {
                 setQrType("url");
                 setContent(shortUrl);
-                setGenerated(false);
                 setError("");
                 navigateToPage("home");
               }}

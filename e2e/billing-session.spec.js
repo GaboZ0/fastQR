@@ -296,7 +296,7 @@ test.describe('Suscripción ya activa (409)', () => {
     await expect(page.getByRole('button', { name: 'Reactivar renovación' })).toBeEnabled()
     expect(calls['mp-create-subscription']).toEqual([{ reactivate: true }])
     expect(providerVisits).toEqual([])
-    expect(new URL(page.url()).pathname).toBe('/')
+    expect(new URL(page.url()).pathname).toBe('/cuenta')
   })
 
   test('el mensaje claro del 409 llega a la persona (Planes y pagos)', async ({ page }) => {

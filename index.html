@@ -12,10 +12,8 @@
     <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)" />
     <meta name="view-transition" content="same-origin" />
 
-    <!-- Tipografía Inter (variable) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" />
+    <!-- Tipografía Inter (variable), servida desde el propio sitio -->
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="color-scheme" content="light dark" />
 
     <!-- Identidad visual y favicon de fastqr -->
@@ -83,6 +81,7 @@
   </head>
   <body>
     <div id="root">
+      <!-- inicio:respaldo -->
       <main class="main">
         <section class="workspace">
           <div class="editor">
@@ -95,12 +94,13 @@
           <h2>Generador de QR gratis online</h2>
           <p>Con fastqr podés crear códigos QR estáticos gratis, personalizar su diseño y descargar el resultado en PNG, SVG o PDF. Elegí el contenido que querés compartir, como una página web o un número de WhatsApp.</p>
           <h2>Cómo crear un código QR gratis</h2>
-          <p>Ingresá el enlace o dato que querés compartir, ajustá el diseño y generá tu código QR. Para utilizar el generador y guardar tus códigos necesitás iniciar sesión o crear una cuenta gratuita.</p>
+          <p>Ingresá el enlace o dato que querés compartir, ajustá el diseño y descargá tu código QR. No hace falta registrarse ni hay límite de códigos.</p>
           <p>Todas las opciones del generador son gratuitas: colores, degradados, formas, plantillas, logos, alta resolución, fondo transparente y descargas.</p>
           <p>Antes de imprimirlo o publicarlo, escaneá el código con un teléfono para comprobar que dirige al contenido correcto.</p>
           <p><a href="/crear-qr-enlace/">Crear un QR para un enlace</a> · <a href="/crear-qr-whatsapp/">Crear un QR para WhatsApp</a></p>
         </section>
       </main>
+      <!-- fin:respaldo -->
     </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

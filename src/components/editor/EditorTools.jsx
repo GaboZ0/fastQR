@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Undo2, Redo2, Shuffle, ArrowLeftRight, BookmarkPlus, Bookmark, Trash2,
-  ShieldCheck, AlertTriangle, Info, AlertCircle, Type, Shapes, Palette, ImagePlus, Download, LayoutTemplate,
+  ShieldCheck, AlertTriangle, Info, AlertCircle,
   ChevronLeft, ChevronRight
 } from "lucide-react";
 import { tx } from "../../i18n";
@@ -128,46 +128,16 @@ export function SwatchRow({ value, onChange, language }) {
 }
 
 const SECTIONS = [
-  { id: "editor-content", icon: Type, es: "Contenido", en: "Content" },
-  { id: "editor-templates", icon: LayoutTemplate, es: "Plantillas", en: "Templates" },
-  { id: "editor-shapes", icon: Shapes, es: "Formas", en: "Shapes" },
-  { id: "editor-colors", icon: Palette, es: "Colores", en: "Colors" },
-  { id: "editor-logo", icon: ImagePlus, es: "Logo", en: "Logo" },
-  { id: "editor-export", icon: Download, es: "Exportar", en: "Export" }
+  { id: "editor-content", es: "Contenido", en: "Content" },
+  { id: "editor-templates", es: "Plantillas", en: "Templates" },
+  { id: "editor-shapes", es: "Formas", en: "Shapes" },
+  { id: "editor-colors", es: "Colores", en: "Colors" },
+  { id: "editor-logo", es: "Logo", en: "Logo" },
+  { id: "editor-export", es: "Exportar", en: "Export" }
 ];
 
-export function EditorSectionNav({ language, scrollRootRef }) {
-  const [active, setActive] = useState(SECTIONS[0].id);
-
-  useEffect(() => {
-    const root = scrollRootRef?.current;
-    const scrollRoot = root && root.scrollHeight > root.clientHeight + 4 ? root : null;
-    const targets = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
-    if (!targets.length || typeof IntersectionObserver === "undefined") return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]) setActive(visible[0].target.id);
-    }, { root: scrollRoot, rootMargin: "-10% 0px -65% 0px", threshold: 0 });
-    targets.forEach((t) => observer.observe(t));
-    return () => observer.disconnect();
-  }, [scrollRootRef]);
-
-  const go = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    setActive(id);
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    const root = scrollRootRef?.current;
-    if (root && root.scrollHeight > root.clientHeight + 4) {
-      // Desplaza solo el panel del editor, sin mover la página.
-      const navHeight = root.querySelector(".editor-section-nav")?.offsetHeight || 0;
-      const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - navHeight - 8;
-      root.scrollTo({ top: Math.max(0, top), behavior });
-    } else {
-      el.scrollIntoView({ behavior, block: "start" });
-    }
-  };
-
+// Pestañas del editor: se ve un panel por vez (ids en SECTIONS, contenido en HomePage).
+export function EditorSectionNav({ language, active, onSelect }) {
   const trackRef = useRef(null);
   const [edges, setEdges] = useState({ overflow: false, atStart: true, atEnd: true });
 
@@ -225,9 +195,10 @@ export function EditorSectionNav({ language, scrollRootRef }) {
         </button>
       )}
       <div className="editor-section-track" ref={trackRef} onScroll={measure}>
-        {SECTIONS.map(({ id, icon: Icon, es, en }) => (
-          <button key={id} type="button" className={active === id ? "active" : ""} onClick={() => go(id)} aria-current={active === id ? "true" : undefined}>
-            <Icon size={14} /><span>{tx(language, es, en)}</span>
+        {SECTIONS.map(({ id, es, en }) => (
+          <button key={id} type="button" className={active === id ? "active" : ""} aria-pressed={active === id} aria-controls={id}
+            onClick={(event) => { onSelect(id); event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "center" }); }}>
+            {tx(language, es, en)}
           </button>
         ))}
       </div>

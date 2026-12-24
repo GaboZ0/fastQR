@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures.js'
 
-// En escritorio la barra de secciones (Contenido, Plantillas, Logo…) desborda y no tiene barra de scroll:
-// con mouse hay que poder moverla con la rueda o con las flechas ‹ ›.
-test.use({ viewport: { width: 1280, height: 800 } })
+// En pantallas angostas la barra de secciones (Contenido, Plantillas, Logo…) desborda y no tiene barra
+// de scroll: también hay que poder moverla con la rueda o con las flechas ‹ ›.
+test.use({ viewport: { width: 390, height: 800 } })
 
 const scrollLeft = (page) => page.locator('.editor-section-track').evaluate((el) => el.scrollLeft)
 

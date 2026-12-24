@@ -1144,26 +1144,6 @@ input:focus-visible {
 
 /* ANIMACION DE CARGA */
 
-.loading-preview {
-
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: center;
-
-  justify-content: center;
-
-  gap: 12px;
-
-  color: var(--primary);
-
-  text-align: center;
-
-  animation: fadeIn 0.25s ease;
-
-}
-
 .loading-spinner {
 
   display: block;
@@ -1173,24 +1153,6 @@ input:focus-visible {
   animation: spin 1.1s linear infinite;
 
   will-change: transform;
-
-}
-
-.loading-preview p {
-
-  color: var(--text);
-
-  font-size: 13px;
-
-  font-weight: 650;
-
-}
-
-.loading-preview span {
-
-  color: var(--muted);
-
-  font-size: 11px;
 
 }
 
@@ -1926,46 +1888,6 @@ input:focus-visible {
 
   /* El desplazamiento queda limitado a las opciones del editor */
 
-  .editor-scroll {
-
-    flex: 1 1 auto;
-
-    min-height: 0;
-
-    overflow-y: auto;
-
-    overflow-x: hidden;
-
-    padding: 0 12px 14px 0;
-
-    scrollbar-width: thin;
-
-    scrollbar-color: #d4d4d4 transparent;
-
-    overscroll-behavior: contain;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar {
-
-    width: 7px;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar-track {
-
-    background: transparent;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar-thumb {
-
-    background: #d4d4d4;
-
-    border-radius: 10px;
-
-  }
-
   .editor-actions {
 
     flex: 0 0 auto;
@@ -2125,14 +2047,6 @@ input:focus-visible {
     overflow: visible;
 
     display: block;
-
-  }
-
-  .editor-scroll {
-
-    overflow: visible;
-
-    padding: 0;
 
   }
 
@@ -2621,84 +2535,6 @@ body {
 }
 
 /* SCROLL DEL PANEL DE OPCIONES: ACABADO MAS SUAVE */
-
-@media (min-width: 701px) {
-
-  .editor-scroll {
-
-    scroll-behavior: smooth;
-
-    scroll-padding-block: 16px;
-
-    scrollbar-gutter: stable;
-
-    overscroll-behavior-y: contain;
-
-    -webkit-overflow-scrolling: touch;
-
-    scrollbar-width: thin;
-
-    scrollbar-color: #b8b8b8 transparent;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar {
-
-    width: 6px;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar-track {
-
-    background: transparent;
-
-    margin-block: 5px;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar-thumb {
-
-    background: #b8b8b8;
-
-    border: 1px solid transparent;
-
-    border-radius: 999px;
-
-    background-clip: padding-box;
-
-  }
-
-  .editor-scroll::-webkit-scrollbar-thumb:hover {
-
-    background: #8f8f8f;
-
-    background-clip: padding-box;
-
-  }
-
-  :root[data-theme="dark"] .editor-scroll {
-
-    scrollbar-color: #555b65 transparent;
-
-  }
-
-  :root[data-theme="dark"] .editor-scroll::-webkit-scrollbar-thumb {
-
-    background: #555b65;
-
-    background-clip: padding-box;
-
-  }
-
-  :root[data-theme="dark"] .editor-scroll::-webkit-scrollbar-thumb:hover {
-
-    background: #737b87;
-
-    background-clip: padding-box;
-
-  }
-
-}
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -4417,19 +4253,6 @@ body {
   position: relative;
 }
 
-.loading-preview,
-.qr-success-preview {
-  min-height: 210px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  text-align: center;
-  animation: qr-state-enter .2s ease-out both;
-}
-
 .qr-progress-ring {
   width: 64px;
   height: 64px;
@@ -4438,8 +4261,7 @@ body {
   color: var(--primary);
 }
 
-.qr-progress-ring svg,
-.qr-success-preview svg {
+.qr-progress-ring svg {
   display: block;
   width: 64px;
   height: 64px;
@@ -4496,43 +4318,6 @@ body {
   }
 }
 
-.qr-success-preview {
-  color: #16a34a;
-}
-
-.qr-success-circle {
-  fill: none;
-  stroke: #16a34a;
-  stroke-width: 3.5;
-  stroke-dasharray: 145;
-  stroke-dashoffset: 145;
-  animation: qr-success-circle .28s ease-out forwards;
-}
-
-.qr-success-check {
-  fill: none;
-  stroke: #16a34a;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 32;
-  stroke-dashoffset: 32;
-  animation: qr-success-check .24s .2s ease-out forwards;
-}
-
-.qr-success-preview p,
-.loading-preview p {
-  margin: 0;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.loading-preview span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
 @keyframes qr-success-circle {
   to { stroke-dashoffset: 0; }
 }
@@ -4551,10 +4336,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .qr-progress-value {
     animation-duration: 2.8s;
-  }
-  .qr-success-circle,
-  .qr-success-check {
-    animation-duration: .01ms;
   }
 }
 
@@ -5415,13 +5196,6 @@ body {
   .section-heading { gap: 10px; margin-bottom: 17px; }
   .section-heading h2,
   .section-heading h1 { font-size: 18px; }
-  .editor-scroll {
-    width: 100%;
-    min-width: 0;
-    max-height: none;
-    padding: 0;
-    overflow: visible;
-  }
   .editor-actions { width: 100%; padding-top: 12px; }
   .type-selector { gap: 8px; margin-bottom: 20px; }
   .type-option { min-width: 0; min-height: 68px; padding: 10px 6px; font-size: 11px; }
@@ -5877,8 +5651,6 @@ button:disabled {
 /* Billing: planes organizados, beneficios visibles y espera de pago global. */
 .fq-billing-page{max-width:1120px}
 .fq-billing-hero{position:relative;text-align:center;margin:0 auto 42px;padding:12px 0 8px}
-.fq-billing-back{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:700}
-.fq-billing-back svg{transform:rotate(180deg)}
 .fq-billing-hero h1{max-width:760px;margin:13px auto 12px;font-size:clamp(31px,5vw,48px);letter-spacing:-.055em;line-height:1.08}
 .fq-billing-hero>p{max-width:650px;margin:0 auto;color:var(--muted);font-size:14px;line-height:1.7}
 .fq-billing-trust{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 20px;margin-top:20px}
@@ -5940,7 +5712,7 @@ button:disabled {
 .fq-payment-dialog p{margin-top:9px;color:var(--text);font-size:13px;line-height:1.55}
 .fq-payment-dialog small{display:block;margin-top:12px;color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:850px){.fq-premium-plans{grid-template-columns:1fr 1fr}.fq-plan-card-featured{grid-column:1/-1}.fq-credit-grid{gap:10px}.fq-credit-card{padding-right:12px;padding-left:12px}}
-@media(max-width:620px){.fq-billing-hero{padding-top:48px}.fq-billing-back{top:0}.fq-billing-section{padding:17px 13px;border-radius:17px}.fq-premium-highlight{padding:14px}.fq-premium-copy .fq-billing-features{grid-template-columns:1fr}.fq-premium-plans{grid-template-columns:1fr}.fq-plan-card-featured{grid-column:auto}.fq-plan-card>p{min-height:0}.fq-credit-grid{grid-template-columns:1fr}.fq-credit-card{padding:20px}.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}.fq-billing-section-heading{align-items:flex-start;flex-direction:column}.fq-quantity-control{width:100%;justify-content:space-between}.fq-quantity-control input{width:100px}.fq-billing-trust{gap:8px 13px}.fq-billing-security{padding:16px}.fq-credit-notes{align-items:flex-start;flex-direction:column}.fq-billing-error{align-items:flex-start;flex-direction:column}}
+@media(max-width:620px){.fq-billing-section{padding:17px 13px;border-radius:17px}.fq-premium-highlight{padding:14px}.fq-premium-copy .fq-billing-features{grid-template-columns:1fr}.fq-premium-plans{grid-template-columns:1fr}.fq-plan-card-featured{grid-column:auto}.fq-plan-card>p{min-height:0}.fq-credit-grid{grid-template-columns:1fr}.fq-credit-card{padding:20px}.fq-credit-card.is-featured .fq-credit-icon{margin-top:18px}.fq-billing-section-heading{align-items:flex-start;flex-direction:column}.fq-quantity-control{width:100%;justify-content:space-between}.fq-quantity-control input{width:100px}.fq-billing-trust{gap:8px 13px}.fq-billing-security{padding:16px}.fq-credit-notes{align-items:flex-start;flex-direction:column}.fq-billing-error{align-items:flex-start;flex-direction:column}}
 
 
 /* Payment provider selector — isolated checkout choice */
@@ -7246,10 +7018,6 @@ button,a,[role=button]{touch-action:manipulation}
 .qr-studio-eyebrow{display:inline-flex;align-items:center;gap:6px;color:var(--primary);font-size:10px;font-weight:800;letter-spacing:1.25px}
 .qr-studio-heading h2{margin:8px 0 4px;color:var(--text);font-size:17px;letter-spacing:-.45px}
 .qr-studio-heading p{color:var(--muted);font-size:12px;line-height:1.5}
-.qr-studio-tabs{display:flex;gap:5px;padding:4px;margin-bottom:15px;border:1px solid var(--border);border-radius:11px;background:var(--surface)}
-.qr-studio-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:38px;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;transition:background .2s,color .2s,transform .2s}
-.qr-studio-tabs button:hover{color:var(--text);transform:translateY(-1px)}
-.qr-studio-tabs button.active{background:color-mix(in srgb,var(--primary) 12%,var(--surface));color:var(--primary-hover)}
 .qr-template-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .qr-template-card{min-width:0;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s}
 .qr-template-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--primary) 55%,var(--border));box-shadow:0 8px 18px rgba(15,23,42,.08)}
@@ -7275,7 +7043,7 @@ button,a,[role=button]{touch-action:manipulation}
 .qr-logo-helper{margin-top:10px}
 @keyframes qrStudioEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){.qr-studio-gallery{padding:15px}.qr-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qr-logo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){.qr-studio-gallery,.qr-template-card,.qr-logo-option,.qr-studio-tabs button{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.qr-studio-gallery,.qr-template-card,.qr-logo-option{animation:none!important;transition:none!important}}
 
 .profile-subscription-reactivate { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #0f766e; color: #fff; font-weight: 700; cursor: pointer; }
 .profile-subscription-reactivate:disabled { opacity: .6; cursor: wait; }

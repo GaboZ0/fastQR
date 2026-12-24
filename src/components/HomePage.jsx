@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { StyleSelector, ColorEditor } from "./editor/StyleControls";
 import { dotStyles, cornerSquareStyles, cornerDotStyles } from "./editor/styleOptions";
 import QrPresetGallery from "../components/QrPresetGallery";
@@ -6,10 +6,12 @@ import { shouldSuggestType } from "../components/editor/rubroTemplates";
 import { DesignToolbar, SavedStyles, QrInsights, EditorSectionNav } from "../components/editor/EditorTools";
 import QrTypeFields from "../components/QrTypeFields";
 import { isExtraType } from "../lib/qrFormats";
-import { QrCode, Download, Heart, ImagePlus, X, Lock, RefreshCw, CheckCircle2, Copy, Check, Share2 } from "lucide-react";
+import { ChevronDown, Download, Heart, ImagePlus, X, Lock, Copy, Check, Printer, Share2 } from "lucide-react";
 import { translateText } from "../i18n";
+
+const PosterDialog = lazy(() => import("./PosterDialog"));
 // Extraído de App.jsx sin cambios de comportamiento. Recibe por props el estado que usa.
-export default function HomePage({ language, applyDesign, authUser, backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientRotation, backgroundGradientType, backgroundMode, canCopyImage, canShareFiles, changeType, color, content, copyQrImage, cornerDotStyle, cornerSquareStyle, customCornerDotColor, customCornerDotColorEnabled, customCornerSquareColor, customCornerSquareColorEnabled, customDotsColor, customDotsColorEnabled, deleteSavedStyle, designHistory, dotStyle, downloadQR, downloadQrAs, editorScrollRef, error, errorCorrectionLevel, extra, generated, generatorUnlocked, goPremium, handleLogoUpload, hasRenderedQr, loading, logoBackgroundKeyColor, logoError, logoFileName, logoForQr, logoInputRef, logoIsOfficial, logoPresetId, logoRemoveAllWhites, logoRemoveWhiteBackground, logoSize, logoWhiteBackground, logoWhiteTolerance, navigateToPage, qrAnalysis, qrColorMode, qrContainerRef, qrGradientColor1, qrGradientColor2, qrGradientRotation, qrGradientType, qrResolution, qrSuccessVisible, qrType, quietZone, removeLogo, saveCurrentStyle, savedStyles, setBackgroundColor, setBackgroundGradientColor1, setBackgroundGradientColor2, setBackgroundGradientRotation, setBackgroundGradientType, setBackgroundMode, setColor, setCornerDotStyle, setCornerSquareStyle, setCustomCornerDotColor, setCustomCornerDotColorEnabled, setCustomCornerSquareColor, setCustomCornerSquareColorEnabled, setCustomDotsColor, setCustomDotsColorEnabled, setDotStyle, setError, setErrorCorrectionLevel, setExtra, setGenerated, setLogoData, setLogoError, setLogoFileName, setLogoForQr, setLogoIsOfficial, setLogoPresetId, setLogoRemoveAllWhites, setLogoRemoveWhiteBackground, setLogoSize, setLogoWhiteBackground, setManualRefreshKey, setQrColorMode, setQrGradientColor1, setQrGradientColor2, setQrGradientRotation, setQrGradientType, setQrResolution, setQuietZone, setTransparentBackground, setVcardEmail, setVcardName, setVcardOrganization, setVcardPhone, setWifiHidden, setWifiName, setWifiPassword, setWifiSecurity, shareQrImage, shuffleDesign, swapDesignColors, toggleLogoRemoveAllWhites, toggleLogoWhiteBackground, toggleLogoWhiteRemoval, transparentBackground, types, updateContent, updateLogoBackgroundKeyColor, updateLogoWhiteTolerance, vcardEmail, vcardName, vcardOrganization, vcardPhone, wifiHidden, wifiName, wifiPassword, wifiSecurity }) {
+export default function HomePage({ language, afterQrDownload, getExportPngBlob, notify, qrThumbUrl, applyDesign, backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientRotation, backgroundGradientType, backgroundMode, canCopyImage, canShareFiles, changeType, color, content, copyQrImage, cornerDotStyle, cornerSquareStyle, customCornerDotColor, customCornerDotColorEnabled, customCornerSquareColor, customCornerSquareColorEnabled, customDotsColor, customDotsColorEnabled, deleteSavedStyle, designHistory, dotStyle, downloadQR, downloadQrAs, error, errorCorrectionLevel, extra, generated, generatorUnlocked, goPremium, handleLogoUpload, logoBackgroundKeyColor, logoError, logoFileName, logoForQr, logoInputRef, logoIsOfficial, logoPresetId, logoRemoveAllWhites, logoRemoveWhiteBackground, logoSize, logoWhiteBackground, logoWhiteTolerance, navigateToPage, qrAnalysis, qrColorMode, qrContainerRef, qrGradientColor1, qrGradientColor2, qrGradientRotation, qrGradientType, qrResolution, qrType, quietZone, removeLogo, saveCurrentStyle, savedStyles, setBackgroundColor, setBackgroundGradientColor1, setBackgroundGradientColor2, setBackgroundGradientRotation, setBackgroundGradientType, setBackgroundMode, setColor, setCornerDotStyle, setCornerSquareStyle, setCustomCornerDotColor, setCustomCornerDotColorEnabled, setCustomCornerSquareColor, setCustomCornerSquareColorEnabled, setCustomDotsColor, setCustomDotsColorEnabled, setDotStyle, setError, setErrorCorrectionLevel, setExtra, setLogoData, setLogoError, setLogoFileName, setLogoForQr, setLogoIsOfficial, setLogoPresetId, setLogoRemoveAllWhites, setLogoRemoveWhiteBackground, setLogoSize, setLogoWhiteBackground, setQrColorMode, setQrGradientColor1, setQrGradientColor2, setQrGradientRotation, setQrGradientType, setQrResolution, setQuietZone, setTransparentBackground, setVcardEmail, setVcardName, setVcardOrganization, setVcardPhone, setWifiHidden, setWifiName, setWifiPassword, setWifiSecurity, shareQrImage, shuffleDesign, swapDesignColors, toggleLogoRemoveAllWhites, toggleLogoWhiteBackground, toggleLogoWhiteRemoval, transparentBackground, types, updateContent, updateLogoBackgroundKeyColor, updateLogoWhiteTolerance, vcardEmail, vcardName, vcardOrganization, vcardPhone, wifiHidden, wifiName, wifiPassword, wifiSecurity }) {
   const tr = (value) => translateText(language, value);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef(0);
@@ -21,60 +23,79 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
     copiedTimer.current = setTimeout(() => setCopied(false), 1800);
   };
   const [showAllTypes, setShowAllTypes] = useState(false);
+  const [section, setSection] = useState("editor-content");
+  const [posterQr, setPosterQr] = useState(null);
+  // La imagen se toma al tocar el botón, aunque el cartel todavía se esté descargando.
+  const openPoster = () => {
+    const image = getExportPngBlob();
+    image.catch(() => { /* el cartel muestra el error */ });
+    setPosterQr(image);
+  };
+
+  // En el celular, si la vista previa queda fuera de pantalla, una barra fija muestra el QR y la descarga.
+  const workspaceRef = useRef(null);
+  const previewRef = useRef(null);
+  const [previewAway, setPreviewAway] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const seen = { workspace: true, preview: true };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => { seen[entry.target === workspaceRef.current ? "workspace" : "preview"] = entry.isIntersecting; });
+      setPreviewAway(seen.workspace && !seen.preview);
+    });
+    observer.observe(workspaceRef.current);
+    observer.observe(previewRef.current);
+    return () => observer.disconnect();
+  }, []);
   return (
   <main className="main" id="main-content" tabIndex="-1">
 
-    <section className="workspace">
+    <section className="workspace" ref={workspaceRef}>
 
       <div className="editor">
 
         <div className="section-heading">
 
           <h1>{tr("Generá tu código QR gratis")}</h1>
-          <p className="free-generator-badge">
-            <CheckCircle2 size={16} aria-hidden="true" />
-            <span>
-              <strong>{tr("100% gratis.")}</strong>{" "}
-              {tr("Todas las opciones del generador son gratuitas: colores, degradados, formas, plantillas, logos, alta resolución, fondo transparente y descargas.")}
-            </span>
-          </p>
-
+          <p className="editor-lead">{tr("Sin registro, sin límites y sin marca de agua. Descargalo en alta calidad.")}</p>
 
         </div>
 
-        <div className="editor-scroll" ref={editorScrollRef}>
+        <EditorSectionNav language={language} active={section} onSelect={setSection} />
+
+        <div id="editor-content" hidden={section !== "editor-content"}>
 
         {qrType === "wifi" ? (
           <div className="wifi-qr-fields">
             <label className="field-label" htmlFor="wifi-name">{tr("Nombre de la red (SSID)")}</label>
             <input id="wifi-name" type="text" autoComplete="off" maxLength={32} value={wifiName}
-              onChange={(e) => { setWifiName(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ej.: Mi Wi-Fi")} />
+              onChange={(e) => { setWifiName(e.target.value); setError(""); }} placeholder={tr("Ej.: Mi Wi-Fi")} />
             <label className="field-label" htmlFor="wifi-security">{tr("Seguridad de la red")}</label>
-            <select id="wifi-security" value={wifiSecurity} onChange={(e) => { setWifiSecurity(e.target.value); setGenerated(false); setError(""); }}>
+            <select id="wifi-security" value={wifiSecurity} onChange={(e) => { setWifiSecurity(e.target.value); setError(""); }}>
               <option value="WPA">{tr("WPA / WPA2 / WPA3")}</option><option value="WEP">WEP</option><option value="nopass">{tr("Sin contraseña")}</option>
             </select>
             {wifiSecurity !== "nopass" && <>
               <label className="field-label" htmlFor="wifi-password">{tr("Contraseña de Wi-Fi")}</label>
               <input id="wifi-password" type="password" autoComplete="new-password" value={wifiPassword}
-                onChange={(e) => { setWifiPassword(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ingresá la contraseña de la red")} />
+                onChange={(e) => { setWifiPassword(e.target.value); setError(""); }} placeholder={tr("Ingresá la contraseña de la red")} />
             </>}
-            <label className="wifi-hidden-option"><input type="checkbox" checked={wifiHidden} onChange={(e) => { setWifiHidden(e.target.checked); setGenerated(false); }} /><span>{tr("Esta es una red oculta")}</span></label>
+            <label className="wifi-hidden-option"><input type="checkbox" checked={wifiHidden} onChange={(e) => { setWifiHidden(e.target.checked); }} /><span>{tr("Esta es una red oculta")}</span></label>
             <p className="field-help">{tr("Los datos de tu red se utilizan para generar el QR en esta sesión y no se guardan en tu historial.")}</p>
           </div>
         ) : qrType === "vcard" ? (
           <div className="wifi-qr-fields">
             <label className="field-label" htmlFor="vcard-name">{tr("Nombre completo")}</label>
-            <input id="vcard-name" value={vcardName} onChange={(e) => { setVcardName(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Ej.: Ana Pérez")} />
+            <input id="vcard-name" value={vcardName} onChange={(e) => { setVcardName(e.target.value); setError(""); }} placeholder={tr("Ej.: Ana Pérez")} />
             <label className="field-label" htmlFor="vcard-phone">{tr("Teléfono")}</label>
-            <input id="vcard-phone" type="tel" value={vcardPhone} onChange={(e) => { setVcardPhone(e.target.value); setGenerated(false); setError(""); }} placeholder="+54 9 264 123 4567" />
+            <input id="vcard-phone" type="tel" value={vcardPhone} onChange={(e) => { setVcardPhone(e.target.value); setError(""); }} placeholder="+54 9 264 123 4567" />
             <label className="field-label" htmlFor="vcard-email">{tr("Correo electrónico")}</label>
-            <input id="vcard-email" type="email" value={vcardEmail} onChange={(e) => { setVcardEmail(e.target.value); setGenerated(false); setError(""); }} placeholder="ana@ejemplo.com" />
+            <input id="vcard-email" type="email" value={vcardEmail} onChange={(e) => { setVcardEmail(e.target.value); setError(""); }} placeholder="ana@ejemplo.com" />
             <label className="field-label" htmlFor="vcard-org">{tr("Organización (opcional)")}</label>
-            <input id="vcard-org" value={vcardOrganization} onChange={(e) => { setVcardOrganization(e.target.value); setGenerated(false); setError(""); }} placeholder={tr("Empresa o institución")} />
+            <input id="vcard-org" value={vcardOrganization} onChange={(e) => { setVcardOrganization(e.target.value); setError(""); }} placeholder={tr("Empresa o institución")} />
           </div>
         ) : isExtraType(qrType) ? (
           <QrTypeFields type={qrType} values={extra} language={language}
-            onChange={(name, value) => { setExtra((prev) => ({ ...prev, [name]: value })); setGenerated(false); setError(""); }} />
+            onChange={(name, value) => { if (content) updateContent(""); setExtra((prev) => ({ ...prev, [name]: value })); setError(""); }} />
         ) : qrType === "text" ? (
           <div className="wifi-qr-fields">
             <label className="field-label" htmlFor="qr-content">{tr("Texto para incluir en el código")}</label>
@@ -86,17 +107,18 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
             <label className="field-label" htmlFor="qr-content">
               {qrType === "whatsapp" ? tr("Número de WhatsApp") : qrType === "instagram" ? tr("Usuario o enlace de Instagram") : qrType === "pdf" ? tr("Enlace público al PDF o archivo") : tr("Dirección de la página o enlace")}
             </label>
-            <input id="qr-content" type="text" value={content} onChange={(e) => updateContent(e.target.value)}
-              placeholder={qrType === "whatsapp" ? "5492641234567" : qrType === "instagram" ? "@tuusuario" : "https://ejemplo.com/archivo.pdf"} />
-            {qrType === "whatsapp" && <p className="field-help">{tr("Ingresá el número con código de país, sin espacios ni símbolos.")}</p>}
+            <input id="qr-content" type="text" inputMode={qrType === "whatsapp" ? "tel" : qrType === "instagram" ? "text" : "url"} autoComplete="off" autoCapitalize="none" spellCheck={false} value={content} onChange={(e) => updateContent(e.target.value)}
+              placeholder={qrType === "whatsapp" ? "+54 9 264 123 4567" : qrType === "instagram" ? tr("@tuusuario") : `${tr("tusitio.com")}${qrType === "pdf" ? "/menu.pdf" : ""}`} />
+            {qrType === "whatsapp" && <>
+              <p className="field-help">{tr("Con código de país. Por ejemplo: +54 9 264 123 4567")}</p>
+              <label className="field-label" htmlFor="wa-message">{tr("Mensaje inicial (opcional)")}</label>
+              <textarea id="wa-message" rows={2} maxLength={300} value={extra.waMessage || ""} onChange={(e) => setExtra((prev) => ({ ...prev, waMessage: e.target.value }))} placeholder={tr("Hola, quiero hacer una consulta")} />
+            </>}
             {qrType === "pdf" && <p className="field-help">{tr("El archivo debe estar alojado en una dirección pública para que pueda abrirse al escanear.")}</p>}
           </>
         )}
 
-
-        <EditorSectionNav language={language} scrollRootRef={editorScrollRef} />
-
-        <label className="field-label editor-anchor" id="editor-content">{tr("Tipo de contenido")}</label>
+        <span className="field-label" id="type-selector-label">{tr("Tipo de contenido")}</span>
 
         <div className={`type-selector type-selector-priority ${showAllTypes ? "is-expanded" : ""}`} role="group" aria-label={tr("Elegí qué querés compartir")}>
           {types.map((type) => {
@@ -115,18 +137,16 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         <button className="type-selector-toggle" type="button" aria-expanded={showAllTypes} onClick={() => setShowAllTypes((value) => !value)}>
           {showAllTypes ? tr("Ver menos") : tr("Ver todos")}
-          <span aria-hidden="true">{showAllTypes ? "⌃" : "⌄"}</span>
+          <ChevronDown size={15} aria-hidden="true" className={showAllTypes ? "is-open" : ""} />
         </button>
 
         <p className="bulk-entry">
           <button type="button" className="bulk-entry-link" onClick={() => navigateToPage("bulk-qr")}>{tr("Crear varios QR desde un CSV")}</button>
         </p>
 
+        </div>
 
-
-        <div className="design-section">
-
-          <div className="editor-anchor" id="editor-templates" />
+        {["editor-templates", "editor-shapes", "editor-colors"].includes(section) && (
           <DesignToolbar
             language={language}
             onUndo={designHistory.undo}
@@ -137,14 +157,14 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
             onSwap={swapDesignColors}
             onSave={saveCurrentStyle}
           />
+        )}
+
+        <div id="editor-templates" hidden={section !== "editor-templates"}>
           <SavedStyles language={language} items={savedStyles} onApply={(item) => applyDesign(item.design)} onDelete={deleteSavedStyle} />
 
           <QrPresetGallery
+            view="templates"
             language={language}
-            activeLogoId={logoForQr ? logoPresetId : null}
-            qrType={qrType}
-            content={content}
-            onPremiumClick={goPremium}
             onApplyPreset={(preset) => {
               setColor(preset.color); setQrColorMode("solid");
               setBackgroundColor(preset.background); setBackgroundMode("solid");
@@ -152,23 +172,16 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
               setCornerSquareStyle(preset.corners); setCornerDotStyle(preset.cornerDots);
               setCustomDotsColorEnabled(false); setCustomCornerSquareColorEnabled(false);
               setCustomCornerDotColorEnabled(false); setQuietZone(16);
-              setErrorCorrectionLevel("H"); setGenerated(false);
+              setErrorCorrectionLevel("H");
               // Las plantillas por rubro sugieren el tipo, solo si no hay nada escrito.
               const suggested = shouldSuggestType(preset, { qrType, content, wifiName, wifiPassword, vcardName, vcardPhone, vcardEmail, vcardOrganization, extra });
               if (suggested) changeType(suggested);
             }}
-            onSelectLogo={(logo) => {
-              if (!generatorUnlocked) return;
-              setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id); setLogoIsOfficial(Boolean(logo.official));
-              setLogoFileName(logo.name); setLogoSize(22);
-              // Los símbolos predefinidos ya tienen su propio fondo: se colocan sin base blanca.
-              setLogoWhiteBackground(false); setLogoRemoveWhiteBackground(false);
-              setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
-            }}
-            isPremiumActive={generatorUnlocked}
           />
+        </div>
 
-          <h3 className="editor-anchor" id="editor-shapes">{tr("Diseño del código QR")}</h3>
+        <div className="design-section" id="editor-shapes" hidden={section !== "editor-shapes"}>
+          <h3>{tr("Diseño del código QR")}</h3>
 
           <p>{tr("Elegí las formas que más te gusten.")}</p>
 
@@ -276,7 +289,7 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         </div>
 
-        <div className="editor-anchor" id="editor-colors" />
+        <div id="editor-colors" hidden={section !== "editor-colors"}>
         <ColorEditor
 
           language={language}
@@ -381,7 +394,10 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
 
         />
 
-        <section className="logo-settings editor-anchor" id="editor-logo" aria-labelledby="logo-settings-title">
+        </div>
+
+        <div id="editor-logo" hidden={section !== "editor-logo"}>
+        <section className="logo-settings" aria-labelledby="logo-settings-title">
           <div className="logo-settings-heading">
             <div>
               <h3 id="logo-settings-title">{tr("Logo en el centro")}</h3>
@@ -390,7 +406,7 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
             {logoForQr && (
               <button className="logo-remove-button" type="button" onClick={removeLogo} aria-label={tr("Quitar logo")}>
                 <X size={15} />
-                Quitar
+                {tr("Quitar")}
               </button>
             )}
           </div>
@@ -553,7 +569,26 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
           )}
         </section>
 
-        <section className="qr-quality-settings editor-anchor" id="editor-export" aria-labelledby="qr-quality-title">
+          <QrPresetGallery
+            view="logos"
+            language={language}
+            activeLogoId={logoForQr ? logoPresetId : null}
+            qrType={qrType}
+            content={content}
+            onPremiumClick={goPremium}
+            onSelectLogo={(logo) => {
+              if (!generatorUnlocked) return;
+              setLogoForQr(logo.data); setLogoData(logo.data); setLogoPresetId(logo.id); setLogoIsOfficial(Boolean(logo.official));
+              setLogoFileName(logo.name); setLogoSize(22);
+              // Los símbolos predefinidos ya tienen su propio fondo: se colocan sin base blanca.
+              setLogoWhiteBackground(false); setLogoRemoveWhiteBackground(false);
+              setLogoRemoveAllWhites(false); setLogoError(""); setErrorCorrectionLevel("H");
+            }}
+            isPremiumActive={generatorUnlocked}
+          />
+        </div>
+
+        <section className="qr-quality-settings" id="editor-export" hidden={section !== "editor-export"} aria-labelledby="qr-quality-title">
           <div className="qr-quality-heading">
             <div>
               <h3 id="qr-quality-title">{tr("Calidad de descarga")}</h3>
@@ -607,174 +642,68 @@ export default function HomePage({ language, applyDesign, authUser, backgroundCo
           <p className="qr-quality-note">{tr("Tamaño seleccionado:")} {qrResolution} × {qrResolution} {tr("píxeles.")}</p>
         </section>
 
-
-
-
-        </div>
-
-        {error && <p className="error-message">{error}</p>}
+        {error && <p className="error-message" role="alert">{error}</p>}
 
       </div>
 
       <div className="preview">
-
-        <span className="preview-label">{tr("VISTA PREVIA")}</span>
-
-        <div className={`qr-frame ${transparentBackground ? "transparent-preview" : ""}`}>
-
-          {loading && (
-
-            <div className="loading-preview" role="status" aria-live="polite">
-
-              <div className="qr-progress-ring" aria-hidden="true">
-                <svg viewBox="0 0 56 56">
-                  <circle className="qr-progress-track" cx="28" cy="28" r="23" />
-                  <circle className="qr-progress-value" cx="28" cy="28" r="23" />
-                </svg>
-              </div>
-
-              <p>{tr("Generando tu código QR...")}</p>
-
-              <span>{tr("Estamos preparando tu código")}</span>
-
-            </div>
-
-          )}
-
-          {qrSuccessVisible && !loading && (
-
-            <div className="qr-success-preview" role="status" aria-label={tr("Código QR generado correctamente")}>
-              <svg viewBox="0 0 56 56" aria-hidden="true">
-                <circle className="qr-success-circle" cx="28" cy="28" r="23" />
-                <path className="qr-success-check" d="M17 29 L24 36 L40 20" />
-              </svg>
-              <p>{tr("¡Listo!")}</p>
-            </div>
-
-          )}
-
-          {!generated && !loading && !qrSuccessVisible && (
-
-            <div className="empty-preview">
-
-              <QrCode size={66} strokeWidth={1.2} />
-
-              <p>{tr("Tu código QR aparecerá aquí")}</p>
-
-            </div>
-
-          )}
-
-          <div
-
-            ref={qrContainerRef}
-
-            className={`qr-output ${(generated && !loading) || (hasRenderedQr && (loading || qrSuccessVisible)) ? "visible" : ""} ${loading ? "is-loading" : ""} ${qrSuccessVisible ? "is-settling" : ""}`}
-
-          />
-
+        <div className={`qr-frame ${transparentBackground ? "transparent-preview" : ""} ${generated ? "" : "is-example"}`} ref={previewRef}>
+          <div ref={qrContainerRef} className="qr-output visible" role="img" aria-label={generated ? tr("Tu código QR") : tr("Código QR de ejemplo")} />
+          {!generated && <span className="qr-example-tag">{tr("Ejemplo")}</span>}
         </div>
 
-        <QrInsights language={language} analysis={qrAnalysis} visible={generated || hasRenderedQr} />
-
-        <div className="preview-actions">
-          <button
-            type="button"
-            className="preview-refresh-button"
-            onClick={() => setManualRefreshKey((value) => value + 1)}
-            disabled={(qrType === "wifi" ? !wifiName.trim() : qrType === "vcard" ? !vcardName.trim() : !content.trim()) || loading}
-          >
-            <RefreshCw size={17} className={loading ? "loading-spinner" : ""} />
-            {tr("Recargar QR")}
-          </button>
-          <div className="qr-export-actions" aria-label={tr("Formatos de descarga")}>
-            <button
-              type="button"
-              className="download-button preview-download-button"
-              onClick={() => downloadQR("png")}
-              disabled={!generated || loading}
-            >
-              <Download size={17} /> PNG
-            </button>
-            <button
-              type="button"
-              className="preview-refresh-button"
-              onClick={() => downloadQrAs("svg")}
-              disabled={!generated || loading}
-            >
-              <Download size={17} /> SVG
-            </button>
-            <button
-              type="button"
-              className="preview-refresh-button"
-              onClick={() => downloadQrAs("pdf")}
-              disabled={!generated || loading}
-            >
-              <Download size={17} /> PDF
-            </button>
-            <button
-              type="button"
-              className="preview-refresh-button"
-              onClick={() => downloadQR("webp")}
-              disabled={!generated || loading}
-              title={tr("Formato liviano para web")}
-            >
-              <Download size={17} /> WEBP
-            </button>
-          </div>
-          {(canCopyImage || canShareFiles) && (
-            <div className="qr-quick-actions">
-              {canCopyImage && (
-                <button type="button" className={`qr-quick-action ${copied ? "is-done" : ""}`} onClick={handleCopy} disabled={!generated || loading}>
-                  {copied ? <Check size={16} className="fq-check-pop" /> : <Copy size={16} />} {copied ? tr("¡Copiado!") : tr("Copiar imagen")}
-                </button>
-              )}
-              {canShareFiles && (
-                <button type="button" className="qr-quick-action" onClick={shareQrImage} disabled={!generated || loading}>
-                  <Share2 size={16} /> {tr("Compartir")}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <h3>
-
-          {loading ? tr("Un momento...") : generated ? tr("¡Tu QR está listo!") : tr("Listo para crear")}
-
-        </h3>
-
-        <p>
-
-          {loading
-
-            ? tr("Estamos generando tu código.")
-
-            : !authUser
-              ? tr("Iniciá sesión o registrate gratis para generar y descargar códigos QR.")
-              : generated
-                ? tr("Ya podés personalizarlo o descargarlo.")
-                : tr("Ingresá o modificá el contenido para crear tu QR automáticamente.")}
-
+        <p className="preview-status" role="status">
+          {generated ? <><Check size={16} aria-hidden="true" /> {tr("Tu QR está listo")}</> : tr("Completá el contenido y tu QR aparece acá al instante.")}
         </p>
 
-        {generated && !loading && (
+        <div className="preview-actions">
+          <div className="qr-export-actions" role="group" aria-label={tr("Formatos de descarga")}>
+            <button type="button" className="download-button preview-download-button" onClick={() => downloadQR("png")} disabled={!generated}><Download size={17} /> PNG</button>
+            <button type="button" className="preview-refresh-button" onClick={() => downloadQrAs("svg")} disabled={!generated} title={tr("Para imprenta y diseño: no pierde calidad")}>SVG</button>
+            <button type="button" className="preview-refresh-button" onClick={() => downloadQrAs("pdf")} disabled={!generated}>PDF</button>
+            <button type="button" className="preview-refresh-button" onClick={() => downloadQR("webp")} disabled={!generated} title={tr("Formato liviano para web")}>WEBP</button>
+          </div>
 
-          <span className="success-label">
+          <div className="qr-quick-actions">
+            {canCopyImage && (
+              <button type="button" className={`qr-quick-action ${copied ? "is-done" : ""}`} onClick={handleCopy} disabled={!generated}>
+                {copied ? <Check size={16} className="fq-check-pop" /> : <Copy size={16} />} {copied ? tr("¡Copiado!") : tr("Copiar")}
+              </button>
+            )}
+            {canShareFiles && (
+              <button type="button" className="qr-quick-action" onClick={shareQrImage} disabled={!generated}>
+                <Share2 size={16} /> {tr("Compartir")}
+              </button>
+            )}
+            <button type="button" className="qr-quick-action" onClick={openPoster} disabled={!generated}>
+              <Printer size={16} /> {tr("Cartel")}
+            </button>
+          </div>
+        </div>
 
-            <span /> {tr("Código generado correctamente")}
-
-          </span>
-
-        )}
-
+        <QrInsights language={language} analysis={qrAnalysis} visible />
       </div>
 
+      {previewAway && qrThumbUrl && (
+        <div className="qr-mobile-bar">
+          <button type="button" className="qr-mobile-thumb" onClick={() => previewRef.current?.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
+            <img src={qrThumbUrl} alt="" width="48" height="48" />
+            <span>{generated ? tr("Ver mi QR") : tr("Ver ejemplo")}</span>
+          </button>
+          <button type="button" className="download-button preview-download-button" onClick={() => downloadQR("png")} disabled={!generated}><Download size={17} /> {tr("Descargar")}</button>
+        </div>
+      )}
+
+      {posterQr && (
+        <Suspense fallback={null}>
+          <PosterDialog language={language} qrType={qrType} wifiName={wifiName} color={qrColorMode === "gradient" ? qrGradientColor1 : color}
+            qrBlob={posterQr} notify={notify} onDownloaded={afterQrDownload} onClose={() => setPosterQr(null)} />
+        </Suspense>
+      )}
     </section>
 
     <section className="seo-home-content" aria-labelledby="seo-home-title">
       <div className="seo-home-intro">
-        <span className="seo-home-eyebrow">{language === "en" ? "FREE ONLINE QR CODE GENERATOR" : "GENERADOR DE CÓDIGOS QR ONLINE"}</span>
         <h2 id="seo-home-title">
           {language === "en"
             ? "Free QR code generator: create static QR codes online with fastqr"

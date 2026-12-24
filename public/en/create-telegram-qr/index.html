@@ -13,8 +13,7 @@
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/branding/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/branding/icon-192.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="fastqr">
   <meta property="og:locale" content="en_US">
@@ -33,6 +32,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Create a free Telegram QR code","description":"Create a Telegram QR code for free, with no sign-up or limits. Share your profile, channel or group so people can open it with one scan.","url":"https://www.fastqr.com.ar/en/create-telegram-qr/","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"fastqr","url":"https://www.fastqr.com.ar/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I need a public username?","acceptedAnswer":{"@type":"Answer","text":"Yes. To build the QR code from your username, your account needs an @username. Otherwise, use your channel or group’s invite link."}},{"@type":"Question","name":"Does it work for channels and groups?","acceptedAnswer":{"@type":"Answer","text":"Yes. Paste your channel or group’s t.me link and the QR code will lead there."}},{"@type":"Question","name":"What happens if I change my username?","acceptedAnswer":{"@type":"Answer","text":"The QR code will keep pointing to the old username. If you change it, generate a new code."}}]}</script>
   <style>
+    @font-face{font-family:"Inter";src:url("/fonts/inter-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
     :root{--radius-sm:6px;--radius-lg:10px;font-family:"Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
     :root[data-theme="light"]{color-scheme:light;--brand:#efa77c;--brand-strong:#e5946a;--brand-ink:#a4562c;--brand-soft:#fbeee5;--on-brand:#3b2416;--page:#f7f6f3;--surface:#ffffff;--surface-hover:#f3f2ee;--text:#22201d;--muted:#6e6a64;--border:#e9e6e1;--border-strong:#dad6cf}
     :root[data-theme="dark"]{color-scheme:dark;--brand:#e9a37b;--brand-strong:#f0b490;--brand-ink:#f0b892;--brand-soft:rgb(233 163 123 / .12);--on-brand:#2b170b;--page:#141413;--surface:#1a1a19;--surface-hover:#222220;--text:#eeece8;--muted:#a6a29b;--border:#2a2a28;--border-strong:#363633}
@@ -62,7 +62,7 @@
     <div class="header-inner">
       <a class="brand" href="/en/" aria-label="fastqr"><img class="logo-light" src="/branding/fastqr-logo-horizontal.svg" alt="fastqr" width="114" height="38"><img class="logo-dark" src="/branding/fastqr-logo-horizontal-reversed.svg" alt="" width="114" height="38"></a>
       <div class="header-actions">
-        <a class="open-app" href="/?tipo=telegram">Open the generator</a>
+        <a class="open-app" href="/en/?tipo=telegram">Open the generator</a>
         <nav class="lang" aria-label="Language">
           <a href="https://www.fastqr.com.ar/crear-qr-telegram/" hreflang="es-AR" lang="es-AR">ES</a><span aria-hidden="true">|</span><a href="https://www.fastqr.com.ar/en/create-telegram-qr/" hreflang="en" lang="en" aria-current="true">EN</a>
         </nav>
@@ -74,7 +74,7 @@
       <div class="eyebrow">ONLINE QR CODE GENERATOR</div>
       <h1>Create a free Telegram QR code</h1>
       <p>Gain followers for your channel or members for your group without them searching for your name. The QR code opens your Telegram profile directly.</p>
-      <a class="cta" href="/?tipo=telegram">Create my Telegram QR code</a>
+      <a class="cta" href="/en/?tipo=telegram">Create my Telegram QR code</a>
     </section>
     <section class="content">
       <h2>How does a Telegram QR code work?</h2>

@@ -46,7 +46,7 @@ async function simularSupabase(page) {
 test('Mis QR con sesión: pestañas, carpeta nueva y «Cargar más»', async ({ page, pageErrors }) => {
   await simularSupabase(page)
   await page.goto('/')
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Mis QR' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Mis QR' }).click()
 
   await expect(page.getByRole('button', { name: 'Exportar todo' })).toBeVisible()
   await expect(page.getByText('QR número 00')).toBeVisible()
