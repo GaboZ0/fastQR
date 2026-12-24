@@ -1,16 +1,16 @@
 const LANGUAGE_STORAGE_KEY = "fastqr-language";
 
+// El español es el idioma del sitio y la portada en inglés vive en /en/. No se mira el idioma del
+// navegador: los buscadores visitan en inglés y terminaban indexando "/" con textos en inglés.
 export function getInitialLanguage() {
+  const isEnglishHome = /^\/en(?:\/|$)/.test(window.location.pathname);
   try {
     const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved === "es" || saved === "en") return saved;
+    // Quien entra por /en/ sin preferencia guardada sigue en inglés en el resto de las páginas.
+    if (isEnglishHome && !saved) window.localStorage.setItem(LANGUAGE_STORAGE_KEY, "en");
+    if (!isEnglishHome && saved === "en") return "en";
   } catch { /* local storage may be unavailable */ }
-
-  const browserLanguages = [
-    ...(Array.isArray(navigator.languages) ? navigator.languages : []),
-    navigator.language || "",
-  ];
-  return browserLanguages.some((value) => /^es(?:-|$)/i.test(value)) ? "es" : "en";
+  return isEnglishHome ? "en" : "es";
 }
 
 const messages = {
@@ -36,6 +36,55 @@ export function tx(language, spanish, english) { return language === "en" ? engl
 
 
 const phraseTranslations = {
+  "Sin registro, sin límites y sin marca de agua. Descargalo en alta calidad.": "No sign-up, no limits, no watermark. Download it in high quality.",
+  "Con código de país. Por ejemplo: +54 9 264 123 4567": "With country code. For example: +1 555 123 4567",
+  "Mensaje inicial (opcional)": "Opening message (optional)",
+  "Hola, quiero hacer una consulta": "Hi, I have a question",
+  "Ver menos": "Show less",
+  "Ver todos": "Show all",
+  "Quitar": "Remove",
+  "Tu código QR": "Your QR code",
+  "Código QR de ejemplo": "Sample QR code",
+  "Ejemplo": "Sample",
+  "Tu QR está listo": "Your QR code is ready",
+  "Completá el contenido y tu QR aparece acá al instante.": "Fill in the content and your QR code appears here instantly.",
+  "Para imprenta y diseño: no pierde calidad": "For print and design: never loses quality",
+  "Copiar": "Copy",
+  "Cartel": "Poster",
+  "Ver mi QR": "View my QR code",
+  "Ver ejemplo": "View sample",
+  "Descargar": "Download",
+  "Ingresá una dirección web válida, por ejemplo: tusitio.com": "Enter a valid web address, for example: yoursite.com",
+  "tusitio.com": "yoursite.com",
+  "@tuusuario": "@yourusername",
+  "Es demasiado contenido para un solo QR. Acortalo o bajá la corrección de errores en Formas.": "That is too much content for one QR code. Shorten it or lower the error correction in Shapes.",
+  "No se pudo actualizar el código QR.": "The QR code could not be updated.",
+  "Recuperamos tu QR con su diseño.": "Your QR code and its design are back.",
+  "Cerrar": "Close",
+  "fastqr · Lanzamiento": "fastqr · Launch",
+  "Explorar fastqr": "Explore fastqr",
+  "Explorar": "Explore",
+  "Planes y precios": "Plans and pricing",
+  "Incluye personas y bots": "Includes people and bots",
+  "Excluye bots detectados": "Excludes detected bots",
+  "Bots y previsualizadores": "Bots and link previews",
+  "Porcentaje humano": "Human share",
+  "Humanos": "Humans",
+  "Humano estimado": "Estimated human",
+  "Actividad reciente": "Recent activity",
+  "Fecha": "Date",
+  "Tipo": "Type",
+  "Dispositivo": "Device",
+  "Navegador": "Browser",
+  "Origen": "Source",
+  "Dispositivos": "Devices",
+  "Navegadores": "Browsers",
+  "Sistemas operativos": "Operating systems",
+  "Consulta general": "General question",
+  "Sugerencia": "Suggestion",
+  "Mensaje": "Message",
+  "Última actualización: 24 de diciembre de 2026": "Last updated: December 24, 2026",
+  "Para saber cuánto se usa el sitio medimos visitas con Vercel Web Analytics, que trabaja con datos agregados y no usa cookies.": "To understand how much the site is used, we measure visits with Vercel Web Analytics, which works with aggregated data and does not use cookies.",
   "Creaste muchos QR dinámicos hoy. Podés volver a crear en unas horas.": "You've created a lot of dynamic QR codes today. You can create more in a few hours.",
   "Creaste muchos enlaces cortos hoy. Podés volver a crear en unas horas.": "You've created a lot of short links today. You can create more in a few hours.",
   "Pro activo": "Pro active",
@@ -241,7 +290,6 @@ const phraseTranslations = {
   "Eliminar": "Delete",
   "Política de privacidad": "Privacy policy",
   "Última actualización: 17 de noviembre de 2026": "Last updated: November 17, 2026",
-  "Última actualización: 3 de diciembre de 2026": "Last updated: December 3, 2026",
   "Para detectar y corregir fallas usamos Sentry, un proveedor de monitoreo de errores. Cuando ocurre un error inesperado, enviamos información técnica del error: su descripción, la dirección de la página en la que ocurrió (sin los parámetros que pudiera tener), el tipo de navegador y de sistema operativo, y la fecha y hora. No enviamos tu identificador de usuario, tu correo electrónico, tu dirección IP, cookies, el contenido de los códigos QR que creás ni datos de pago, y no grabamos tu actividad en el sitio. La finalidad es mantener el servicio estable y seguro, y la base es nuestro interés legítimo en que fastqr funcione correctamente. Sentry procesa estos datos en servidores de Estados Unidos y los conserva hasta 30 días.": "To detect and fix failures we use Sentry, an error-monitoring provider. When an unexpected error occurs, we send technical information about it: a description of the error, the address of the page where it happened (without any query parameters), the browser and operating-system type, and the date and time. We do not send your user ID, your email address, your IP address, cookies, the content of the QR codes you create or any payment data, and we do not record your activity on the site. The purpose is to keep the service stable and secure, and our legal basis is our legitimate interest in making fastqr work properly. Sentry processes this data on servers in the United States and keeps it for up to 30 days.",
   "Términos y condiciones": "Terms and conditions",
   "Lineal": "Linear",
@@ -583,7 +631,6 @@ const phraseTranslations = {
   "Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a": "You may request access to, correction, or deletion of your personal data, subject to applicable legal obligations. In Argentina, Law 25,326 recognizes rights regarding personal data and provides for the involvement of the Agency for Access to Public Information. To exercise these rights, contact us at",
   "fastqr utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.": "fastqr uses external services for authentication, hosting, and infrastructure. Your use of those services may also be subject to their own policies and terms.",
   "Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.": "We may update this policy to reflect changes to the service or applicable regulations. The current version will be published on this page with its update date.",
-  "Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.": "Initial informational version. Before public launch, this policy should be reviewed with legal counsel and completed with the data controller's identity, the information actually processed, and the providers engaged.",
   "Estos términos regulan el acceso y uso de fastqr. Al utilizar el sitio, aceptás estas condiciones. Si no estás de acuerdo, te pedimos que no utilices el servicio.": "These terms govern access to and use of fastqr. By using the site, you agree to these terms. If you do not agree, please do not use the service.",
   "fastqr es una herramienta para crear y personalizar códigos QR. La disponibilidad de funciones puede variar y algunas características pueden encontrarse en desarrollo o ser modificadas.": "fastqr is a tool for creating and customizing QR codes. Feature availability may vary, and some features may be under development or subject to change.",
   "Te comprometés a utilizar fastqr de manera lícita y responsable. No debés utilizarlo para crear, distribuir o facilitar contenido ilegal, fraudulento, engañoso, abusivo o que infrinja derechos de terceros. Sos responsable del contenido que ingresás y de los destinos a los que dirigen tus códigos QR.": "You agree to use fastqr lawfully and responsibly. You must not use it to create, distribute, or facilitate illegal, fraudulent, misleading, abusive, or rights-infringing content. You are responsible for the content you enter and the destinations your QR codes point to.",
@@ -594,7 +641,6 @@ const phraseTranslations = {
   "La marca, el diseño y los componentes propios de fastqr pertenecen a sus respectivos titulares. El contenido que ingresás para crear un QR sigue siendo responsabilidad tuya y debés contar con los derechos necesarios para utilizarlo.": "The fastqr brand, design, and proprietary components belong to their respective owners. You remain responsible for the content you enter to create a QR code and must hold the necessary rights to use it.",
   "Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.": "Before distributing a QR code, check its content and test that it points to the correct destination. Nothing in these terms limits non-waivable rights granted by applicable law.",
   "Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:": "These terms are governed by the laws of the Argentine Republic, without prejudice to mandatory consumer protection rules that may apply in the user's country of residence. Contact:",
-  "Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.": "Initial draft. Before the service is published, it should be reviewed with legal counsel and completed with the owner's identity and address and applicable consumer support procedures.",
   "¿Tenés una consulta, encontraste un problema o querés compartir una sugerencia? Escribinos.": "Have a question, found an issue, or want to share a suggestion? Contact us.",
   "Al enviar el formulario, se abrirá tu aplicación de correo con el mensaje preparado para que puedas revisarlo y enviarlo.": "When you submit the form, your email application will open with a prepared message for you to review and send.",
   "Ingresá una dirección web.": "Enter a web address.",

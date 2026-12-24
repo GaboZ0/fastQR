@@ -153,7 +153,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
       </section>
 
       <section className="shortener-list-section">
-        <div className="shortener-list-heading"><div><h2>{tr("Mis enlaces", "My links")}</h2><p>{user ? `${links.length} enlace${links.length === 1 ? "" : "s"} creado${links.length === 1 ? "" : "s"}` : T("Tus enlaces aparecerán acá cuando inicies sesión.")}</p></div>{user && <button type="button" className="shortener-refresh" onClick={loadLinks}>{tr("Actualizar", "Refresh")}</button>}</div>
+        <div className="shortener-list-heading"><div><h2>{tr("Mis enlaces", "My links")}</h2><p>{user ? tr(`${links.length} enlace${links.length === 1 ? "" : "s"} creado${links.length === 1 ? "" : "s"}`, `${links.length} link${links.length === 1 ? "" : "s"} created`) : T("Tus enlaces aparecerán acá cuando inicies sesión.")}</p></div>{user && <button type="button" className="shortener-refresh" onClick={loadLinks}>{tr("Actualizar", "Refresh")}</button>}</div>
         {!user ? <div className="shortener-empty"><Link2 size={34} /><p>{tr("Iniciá sesión para consultar y administrar tus enlaces cortos.", "Sign in to view and manage your short links.")}</p></div> : loading ? <div className="shortener-empty"><LoaderCircle className="loading-spinner" size={28} /><p>{tr("Cargando tus enlaces...", "Loading your links...")}</p></div> : links.length === 0 ? <div className="shortener-empty"><Link2 size={36} /><h3>{tr("Todavía no creaste enlaces", "You haven't created any links yet")}</h3><p>{tr("Cuando acortes tu primera dirección, aparecerá en esta lista.", "Your first shortened link will appear here.")}</p></div> : (
           <div className="shortener-links">{links.map((item) => {
             const shortUrl = `${PUBLIC_BASE_URL}/s/${item.slug}`;
@@ -170,7 +170,7 @@ export default function ShortenerPage({language = "es",  user, onRequireAuth, on
                 </div>
               ) : (
                 <div className="shortener-link-actions">
-                  <button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> Copiar</button>
+                  <button type="button" onClick={() => copyLink(item.slug)}><Copy size={15} /> {T("Copiar")}</button>
                   <button type="button" onClick={() => onCreateQr?.(shortUrl)}><QrCode size={15} /> {T("Crear QR")}</button>
                   <button type="button" onClick={() => { setEditingId(item.id); setEditingDestination(item.destination_url); }}>{tr("Cambiar destino", "Change destination")}</button>
                   <button type="button" className="danger" onClick={() => deleteLink(item.id)} disabled={deleting === item.id}>{deleting === item.id ? <LoaderCircle className="loading-spinner" size={15} /> : <Trash2 size={15} />} Eliminar</button>

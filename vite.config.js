@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { rutasBuild } from './scripts/seo/rutas-build.mjs'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), rutasBuild()],
   test: {
     environment: 'jsdom',
     globals: false,

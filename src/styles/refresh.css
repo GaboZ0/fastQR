@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 /* ==========================================================================
    FastQR · Capa visual 2026
    Se carga después de global.css. Usa el prefijo `:root[data-theme] .app`
@@ -414,25 +420,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   background: var(--surface-raised);
   box-shadow: var(--shadow-sm);
 }
-:root[data-theme] .app .qr-studio-tabs {
-  display: inline-flex;
-  padding: 4px;
-  gap: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
-}
-:root[data-theme] .app .qr-studio-tabs button {
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-}
-:root[data-theme] .app .qr-studio-tabs button.active {
-  background: var(--surface-raised);
-  color: var(--text);
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--border);
-}
 :root[data-theme] .app .qr-template-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
@@ -742,17 +729,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 :root[data-theme] .app .seo-home-faq details[open]::details-content { block-size: auto; }
 :root[data-theme] .app .seo-home-faq summary { cursor: pointer; font-weight: 650; }
 
-/* Aparición progresiva al hacer scroll (navegadores compatibles) */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root[data-theme] .app :is(.premium-section, .seo-home-intro, .seo-home-grid article, .seo-home-faq details, .footer-main) {
-      animation: fq-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-  }
-}
-
 /* ---------- Páginas internas ---------- */
 :root[data-theme] .app .legal-main > section,
 :root[data-theme] .app :is(.shortener-page, .admin-page, .history-page, .account-page) {
@@ -800,7 +776,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 @keyframes fq-qr-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes fq-pop { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes fq-breathe { 0%, 100% { transform: scale(1); opacity: .45; } 50% { transform: scale(1.06); opacity: .7; } }
-@keyframes fq-reveal { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes fq-toast { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes fq-vt-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes fq-vt-in { from { opacity: 0; transform: translateY(10px); } }
@@ -814,23 +789,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   }
 }
 
-/* ---------- Aviso: generador 100% gratis ---------- */
-.free-generator-badge {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 12px 0 4px;
-  padding: 10px 13px;
-  border: 1px solid color-mix(in oklab, #22c55e 35%, var(--border));
-  border-radius: var(--radius);
-  background: color-mix(in oklab, #22c55e 9%, transparent);
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.45;
-  animation: fq-fade-up var(--dur-slow) var(--ease-out) both;
-}
-.free-generator-badge svg { flex: none; margin-top: 1px; color: #22c55e; }
-.free-generator-badge strong { color: var(--text); }
 .fq-billing-free-note {
   margin-top: 14px;
   padding: 10px 12px;
@@ -840,8 +798,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   font-size: 13px;
   line-height: 1.45;
 }
-:root[data-theme] .app .section-heading:has(.free-generator-badge) { flex-wrap: wrap; }
-:root[data-theme] .app .section-heading .free-generator-badge { flex: 1 0 100%; width: 100%; }
 
 /* ==========================================================================
    Minimalismo: sin desenfoques ni degradados decorativos, formas cuadradas
@@ -867,7 +823,7 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 }
 :root[data-theme] .app :is(.workspace, .premium-section, .seo-home-content) { border-radius: var(--radius-xl); }
 :root[data-theme] .app :is(.qr-frame, .qr-studio-gallery, .color-settings, .qr-quality-settings, .logo-settings, .qr-advanced-design, .design-section, .seo-home-grid article, .shortener-page, .admin-page, .fq-premium-highlight, .fq-credit-card, .profile-plan-card) { border-radius: var(--radius-lg); }
-:root[data-theme] .app :is(.type-option, .style-card, .qr-template-card, .qr-logo-option, .qr-insights, .saved-styles, .design-toolbar, .free-generator-badge, .seo-home-faq details, .notification-stack > *) { border-radius: var(--radius); }
+:root[data-theme] .app :is(.type-option, .style-card, .qr-template-card, .qr-logo-option, .qr-insights, .saved-styles, .design-toolbar, .seo-home-faq details, .notification-stack > *) { border-radius: var(--radius); }
 :root[data-theme] .app :is(.style-card-preview, .qr-template-art) { border-radius: var(--radius-sm); }
 
 /* Sombras mínimas: los bordes finos separan las superficies */
@@ -975,30 +931,11 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   pointer-events: none;
   animation: fq-fade-up 260ms var(--ease-out) both;
 }
-:root[data-theme] .app .qr-frame .loading-preview p { margin: 0; font-weight: 700; color: var(--text); }
-:root[data-theme] .app .qr-frame .loading-preview span { color: var(--muted); font-size: 12.5px; }
 :root[data-theme] .app .qr-frame .qr-progress-ring {
   padding: 10px;
   border-radius: 50%;
   background: var(--surface);
   border: 1px solid var(--border);
-}
-:root[data-theme] .app .qr-frame .qr-success-preview svg {
-  width: 64px;
-  height: 64px;
-  padding: 8px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  animation: fq-pop 420ms var(--ease-spring) both;
-}
-:root[data-theme] .app .qr-frame .qr-success-preview p {
-  margin: 0;
-  padding: 3px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-weight: 700;
-  color: var(--text);
 }
 /* Con «reducir movimiento» se mantienen el difuminado, el fundido y el
    indicador de carga (no son desplazamientos); solo se quitan escalas. */
@@ -1448,12 +1385,6 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
   :root[data-theme] .app .seo-home-grid article { transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out); }
   :root[data-theme] .app .seo-home-grid article:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--border-strong); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-theme] .app .workspace { position: relative; isolation: isolate; }
-  :root[data-theme] .app .workspace::before { content: ""; position: absolute; inset: -12% 20% auto auto; width: 38%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--brand-soft), transparent); opacity: .55; z-index: -1; pointer-events: none; animation: fq-drift 14s ease-in-out infinite alternate; }
-}
-@keyframes fq-drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-8%, 10%, 0) scale(1.15); } }
-
 /* Selector de tipos: fila horizontal visible, con expansión opcional. */
 :root[data-theme] .app .type-selector-priority {
   display: flex;

@@ -13,8 +13,7 @@
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/branding/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/branding/icon-192.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="fastqr">
   <meta property="og:locale" content="es_AR">
@@ -33,6 +32,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Crear QR de evento para el calendario gratis","description":"Creá un QR de evento gratis, sin registro ni límites. Compartí fecha, hora y lugar para que agreguen los datos al calendario del teléfono.","url":"https://www.fastqr.com.ar/crear-qr-evento/","inLanguage":"es-AR","isPartOf":{"@type":"WebSite","name":"fastqr","url":"https://www.fastqr.com.ar/"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Qué datos son obligatorios?","acceptedAnswer":{"@type":"Answer","text":"El nombre del evento y la fecha y hora de inicio. El fin, el lugar y la descripción son opcionales."}},{"@type":"Question","name":"¿Funciona con Google Calendar y con el calendario del iPhone?","acceptedAnswer":{"@type":"Answer","text":"El formato es el estándar de calendario, así que la mayoría de los teléfonos ofrecen agregarlo a su agenda. Probalo con los dispositivos que usan tus invitados."}},{"@type":"Question","name":"¿Qué pasa si cambia la fecha del evento?","acceptedAnswer":{"@type":"Answer","text":"El QR estático guarda los datos tal cual los cargaste. Si algo cambia, tenés que generar un código nuevo y reemplazar el impreso."}}]}</script>
   <style>
+    @font-face{font-family:"Inter";src:url("/fonts/inter-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
     :root{--radius-sm:6px;--radius-lg:10px;font-family:"Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
     :root[data-theme="light"]{color-scheme:light;--brand:#efa77c;--brand-strong:#e5946a;--brand-ink:#a4562c;--brand-soft:#fbeee5;--on-brand:#3b2416;--page:#f7f6f3;--surface:#ffffff;--surface-hover:#f3f2ee;--text:#22201d;--muted:#6e6a64;--border:#e9e6e1;--border-strong:#dad6cf}
     :root[data-theme="dark"]{color-scheme:dark;--brand:#e9a37b;--brand-strong:#f0b490;--brand-ink:#f0b892;--brand-soft:rgb(233 163 123 / .12);--on-brand:#2b170b;--page:#141413;--surface:#1a1a19;--surface-hover:#222220;--text:#eeece8;--muted:#a6a29b;--border:#2a2a28;--border-strong:#363633}

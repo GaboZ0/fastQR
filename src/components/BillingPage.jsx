@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchPlanUsage, PLAN_LIMITS } from "../lib/planUsage";
 import { tx, translateText } from "../i18n";
 import {
-  ArrowLeft, Check, CheckCircle2, Coins, Crown, CreditCard, QrCode, Link2,
-  LoaderCircle, LockKeyhole, ShieldCheck, Sparkles, Zap, Info
+  Check, CheckCircle2, Coins, Crown, CreditCard, QrCode, Link2,
+  LoaderCircle, LockKeyhole, ShieldCheck, Sparkles, Zap, Info,
+  ArrowLeft
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import friendlyError from "../utils/friendlyError";
@@ -19,7 +20,7 @@ function FeatureList({ items }) {
   return <ul className="fq-billing-features">{items.map((item) => <li key={item}><Check size={16} aria-hidden="true" /><span>{item}</span></li>)}</ul>;
 }
 
-export default function BillingPage({language = "es",  user, notify, onBack, onRequireAuth }) {
+export default function BillingPage({language = "es",  user, notify, onRequireAuth }) {
   const tr = (es, en) => tx(language, es, en);
   const T = (value) => translateText(language, value);
   const [busy, setBusy] = useState("");
@@ -183,14 +184,13 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
   return (
     <div className="shortener-page fq-billing-page">
       <header className="fq-billing-hero">
-        <button type="button" className="fq-billing-back" onClick={onBack}><ArrowLeft size={16} /> Volver</button>
         <span className="eyebrow">{T("fastqr · PLANES Y PAGOS")}</span>
         <h1>{tr("Elegí cómo querés potenciar fastqr.", "Choose how you want to get more out of fastqr.")}</h1>
         <p>{tr("Empezá gratis y pasate a fastqr Pro o fastqr Premium cuando necesites más QR dinámicos y enlaces cortos.", "Start for free and move up to fastqr Pro or fastqr Premium when you need more dynamic QR codes and short links.")}</p>
         <div className="fq-billing-trust"><span><ShieldCheck size={15}/> {T("Pago verificado")}</span><span><LockKeyhole size={15}/> {tr("Conexión segura", "Secure connection")}</span><span><CreditCard size={15}/> {T("PayPal y Mercado Pago")}</span></div>
       </header>
 
-      {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>Cerrar</button></div>}
+      {error && <div className="fq-billing-error" role="alert"><span>{error}</span><button type="button" onClick={() => setError("")}>{T("Cerrar")}</button></div>}
 
       {promotion?.active ? <div className="fq-promo-banner" role="status">
         <span>🎉 {promotion.code ? tr(`Código ${promotion.code} activo`, `Code ${promotion.code} active`) : tr("Beneficio de lanzamiento activo", "Launch offer active")}</span>
@@ -242,7 +242,7 @@ export default function BillingPage({language = "es",  user, notify, onBack, onR
 
           <article className={`fq-plan-card fq-tier-card fq-plan-card-featured ${usage?.tier === "pro" ? "is-current" : ""}`}>
             <span className="fq-plan-ribbon">{usage?.tier === "pro" ? tr("TU PLAN", "YOUR PLAN") : tr("PARA NEGOCIOS Y AGENCIAS", "FOR BUSINESSES & AGENCIES")}</span>
-            <span className="fq-plan-period">{tr("SIN LÍMITES PARA CRECER", "ROOM TO GROW")}</span><h3>fastqr Premium</h3>
+            <span className="fq-plan-period">{tr("MÁS LUGAR PARA CRECER", "ROOM TO GROW")}</span><h3>fastqr Premium</h3>
             <div className="fq-plan-price">{promotion?.active && <del>{formatUsd(9.99)}</del>}<strong>{formatUsd(discountedPrice(9.99))}</strong><span>{tr("/ mes", "/ month")}</span></div>
             <ul className="fq-tier-limits"><li><QrCode size={15}/> <b>{PLAN_LIMITS.pro.dynamic}</b> {tr("QR dinámicos activos", "active dynamic QR codes")}</li><li><Link2 size={15}/> <b>{PLAN_LIMITS.pro.links}</b> {tr("enlaces cortos activos", "active short links")}</li><li className="fq-tier-unit">{tr("100% más cupos por el mismo precio · ≈ USD 0,05 por QR/mes", "100% more slots at the same price · ≈ USD 0.05 per QR/month")}</li></ul>
             <FeatureList items={[tr("Todo lo de fastqr Pro", "Everything in fastqr Pro"), tr("Ideal para varios locales o clientes", "Great for multiple stores or clients"), tr("Cupos reutilizables al borrar", "Reusable slots when you delete")]} />

@@ -2,14 +2,16 @@ import { expect, test } from './fixtures.js'
 
 // Los logos oficiales de las marcas solo se pueden usar cuando el QR apunta a esa plataforma,
 // se colocan sin modificar y se quitan si el destino deja de ser de la marca.
-const abrirLogotipos = async (page) => {
-  await page.goto('/')
-  await page.getByRole('tab', { name: 'Logotipos' }).click()
+const seccion = (page, nombre) => page.locator('.editor-section-track').getByRole('button', { name: nombre, exact: true }).click()
+const escribir = async (page, texto) => {
+  await seccion(page, 'Contenido')
+  await page.locator('#qr-content').fill(texto)
+  await seccion(page, 'Logo')
 }
 
 test('los logos oficiales están bloqueados si el QR no apunta a esa marca', async ({ page, pageErrors }) => {
-  await abrirLogotipos(page)
-  await page.locator('#qr-content').fill('https://mitienda.com')
+  await page.goto('/')
+  await escribir(page, 'https://mitienda.com')
   for (const marca of ['Instagram', 'WhatsApp', 'Facebook', 'YouTube', 'LinkedIn', 'Telegram']) {
     await expect(page.locator('.qr-logo-option', { hasText: marca })).toBeDisabled()
   }
@@ -23,9 +25,8 @@ test('los logos oficiales están bloqueados si el QR no apunta a esa marca', asy
 })
 
 test('el logo oficial se habilita con un enlace de la marca, se usa sin retocar y se quita al cambiar de destino', async ({ page, pageErrors }) => {
-  await abrirLogotipos(page)
-  const contenido = page.locator('#qr-content')
-  await contenido.fill('https://www.facebook.com/mipagina')
+  await page.goto('/')
+  await escribir(page, 'https://www.facebook.com/mipagina')
 
   const facebook = page.locator('.qr-logo-option', { hasText: 'Facebook' })
   await expect(facebook).toBeEnabled()
@@ -38,7 +39,7 @@ test('el logo oficial se habilita con un enlace de la marca, se usa sin retocar 
   await expect(page.getByText('Logo oficial: se usa sin modificar')).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Agregar fondo blanco al logo' })).toHaveCount(0)
 
-  await contenido.fill('https://mitienda.com')
+  await escribir(page, 'https://mitienda.com')
   await expect(page.getByText('Logo oficial: se usa sin modificar')).toHaveCount(0)
   expect(pageErrors).toEqual([])
 })

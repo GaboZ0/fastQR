@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "seo:generar": "node scripts/generar-seo.mjs",
+    "seo:avisar": "node scripts/indexnow.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test"

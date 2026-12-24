@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  Check, Sparkles, Lock, Palette, Camera, MessageCircle, Users, Play, Music2, Globe, Mail, MapPin, Wifi,
+  Check, Lock, Palette, Camera, MessageCircle, Users, Play, Music2, Globe, Mail, MapPin, Wifi,
   Phone, Contact, ShoppingBag, Utensils, CalendarDays, Star, Briefcase, Send
 } from "lucide-react";
 import { tx, translateText } from "../i18n";
@@ -122,11 +122,9 @@ function TemplateArt({ preset, label }) {
   );
 }
 
-export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId, qrType = "url", content = "" }) {
+export default function QrPresetGallery({ view, onApplyPreset, onSelectLogo, onPremiumClick, isPremiumActive, language = "es", activeLogoId, qrType = "url", content = "" }) {
   const l = (es, en) => tx(language, es, en);
-  const T = (value) => translateText(language, value);
   const [activePreset, setActivePreset] = useState(null);
-  const [activeTab, setActiveTab] = useState("templates");
   const [badgeStyle, setBadgeStyle] = useState("color");
   const [busyId, setBusyId] = useState(null);
 
@@ -140,21 +138,14 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
   };
 
   return (
-    <section className="qr-studio-gallery" aria-label={l("Plantillas y logotipos para códigos QR", "QR templates and logos")}>
+    <section className="qr-studio-gallery" aria-label={view === "logos" ? l("Biblioteca de símbolos", "Symbol library") : l("Plantillas", "Templates")}>
       <div className="qr-studio-heading">
-        <div>
-          <span className="qr-studio-eyebrow"><Sparkles size={13} /> fastqr STUDIO</span>
-          <h2>{l("Empezá con un diseño", "Start from a design")}</h2>
-          <p>{l("Elegí una plantilla o agregá un símbolo al centro de tu QR.", "Pick a template or add a symbol to the center of your QR.")}</p>
-        </div>
-      </div>
-      <div className="qr-studio-tabs" role="tablist" aria-label={l("Recursos de diseño", "Design resources")}>
-        <button type="button" role="tab" aria-selected={activeTab === "templates"} className={activeTab === "templates" ? "active" : ""} onClick={() => setActiveTab("templates")}><Palette size={15} /> {l("Plantillas", "Templates")}</button>
-        <button type="button" role="tab" aria-selected={activeTab === "logos"} className={activeTab === "logos" ? "active" : ""} onClick={() => setActiveTab("logos")}><Sparkles size={15} /> {l("Logotipos", "Logos")}</button>
+        <h3>{view === "logos" ? l("Símbolos listos para usar", "Ready-made symbols") : l("Empezá con un diseño", "Start from a design")}</h3>
+        <p>{view === "logos" ? l("Tocá uno y queda en el centro de tu QR.", "Tap one to place it in the center of your QR.") : l("Elegí una plantilla y después ajustá lo que quieras.", "Pick a template, then adjust anything you want.")}</p>
       </div>
 
-      {activeTab === "templates" ? (
-        <div className="qr-template-grid" role="tabpanel">
+      {view === "templates" ? (
+        <div className="qr-template-grid">
           {[...RUBRO_PRESETS, ...presets].map((p) => (
             <button key={p.id} type="button" className={"qr-template-card " + (activePreset === p.id ? "selected" : "")}
               onClick={() => { setActivePreset(p.id); onApplyPreset(p); }} aria-pressed={activePreset === p.id}>
@@ -164,7 +155,7 @@ export default function QrPresetGallery({ onApplyPreset, onSelectLogo, onPremium
           ))}
         </div>
       ) : (
-        <div className="qr-logo-gallery-wrap" role="tabpanel">
+        <div className="qr-logo-gallery-wrap">
           {!isPremiumActive ? (
             <button type="button" className="qr-logo-premium-note" onClick={onPremiumClick}>
               <span><Lock size={17} /></span>

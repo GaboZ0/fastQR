@@ -21,7 +21,8 @@ const enlaceRelacionado = (id, lang) => {
 
 // Mismos tokens que src/styles/refresh.css (portada): paleta cálida con naranja pastel, claro y oscuro.
 // Si cambia la paleta de la app, actualizá estos valores y corré npm run seo:generar.
-const ESTILOS = `    :root{--radius-sm:6px;--radius-lg:10px;font-family:"Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
+const ESTILOS = `    @font-face{font-family:"Inter";src:url("/fonts/inter-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
+    :root{--radius-sm:6px;--radius-lg:10px;font-family:"Inter","InterVariable",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
     :root[data-theme="light"]{color-scheme:light;--brand:#efa77c;--brand-strong:#e5946a;--brand-ink:#a4562c;--brand-soft:#fbeee5;--on-brand:#3b2416;--page:#f7f6f3;--surface:#ffffff;--surface-hover:#f3f2ee;--text:#22201d;--muted:#6e6a64;--border:#e9e6e1;--border-strong:#dad6cf}
     :root[data-theme="dark"]{color-scheme:dark;--brand:#e9a37b;--brand-strong:#f0b490;--brand-ink:#f0b892;--brand-soft:rgb(233 163 123 / .12);--on-brand:#2b170b;--page:#141413;--surface:#1a1a19;--surface-hover:#222220;--text:#eeece8;--muted:#a6a29b;--border:#2a2a28;--border-strong:#363633}
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--page);color:var(--text);font-size:16px;line-height:1.6;letter-spacing:-.006em}
@@ -88,8 +89,7 @@ export function renderPagina(pagina, lang) {
   <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/svg+xml" href="/branding/fastqr-favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="/branding/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/branding/icon-192.png"><link rel="shortcut icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/branding/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="fastqr">
   <meta property="og:locale" content="${localeActual}">
@@ -117,7 +117,7 @@ ${ESTILOS}
     <div class="header-inner">
       <a class="brand" href="${inicio.href}" aria-label="fastqr"><img class="logo-light" src="/branding/fastqr-logo-horizontal.svg" alt="fastqr" width="114" height="38"><img class="logo-dark" src="/branding/fastqr-logo-horizontal-reversed.svg" alt="" width="114" height="38"></a>
       <div class="header-actions">
-        <a class="open-app" href="/?tipo=${pagina.tipo}">${textos.abrir}</a>
+        <a class="open-app" href="${inicio.href}?tipo=${pagina.tipo}">${textos.abrir}</a>
         <nav class="lang" aria-label="${textos.idioma}">
           <a href="${esUrl}" hreflang="es-AR" lang="es-AR"${lang === 'es' ? ' aria-current="true"' : ''}>ES</a><span aria-hidden="true">|</span><a href="${enUrl}" hreflang="en" lang="en"${lang === 'en' ? ' aria-current="true"' : ''}>EN</a>
         </nav>
@@ -129,7 +129,7 @@ ${ESTILOS}
       <div class="eyebrow">${escapar(t.eyebrow)}</div>
       <h1>${escapar(t.titulo)}</h1>
       <p>${escapar(t.intro)}</p>
-      <a class="cta" href="/?tipo=${pagina.tipo}">${escapar(t.cta)}</a>
+      <a class="cta" href="${inicio.href}?tipo=${pagina.tipo}">${escapar(t.cta)}</a>
     </section>
     <section class="content">
       <h2>${escapar(t.seccion)}</h2>
@@ -150,6 +150,32 @@ ${relacionadas.map((r) => `      <a href="${r.href}">${escapar(r.texto)}</a>`).j
     </div>
     <p class="legal">${textos.derechos}</p>
   </footer>
+</body>
+</html>
+`
+}
+
+// Página 404 para direcciones que no existen (Vercel la sirve con el código correcto).
+export function render404() {
+  const base = renderPagina(PAGINAS[0], 'es')
+  const cabecera = base
+    .replace(/<title>.*<\/title>/, '<title>Página no encontrada | fastqr</title>')
+    .replace(/  <meta name="description".*\n/, '  <meta name="robots" content="noindex">\n')
+    .replace(/  <link rel="(?:canonical|alternate)".*\n/g, '')
+    .replace(/  <meta (?:property="og|name="twitter):.*\n/g, '')
+    .replace(/  <script type="application\/ld\+json">.*\n/g, '')
+    .replace(/\?tipo=\w+/g, '')
+    .replace(/\n\s*<nav class="lang"[\s\S]*?<\/nav>/, '')
+  const [inicio] = cabecera.split('<main id="contenido">')
+  return `${inicio}<main id="contenido">
+    <section class="hero">
+      <div class="eyebrow">ERROR 404</div>
+      <h1>No encontramos esta página</h1>
+      <p>Puede que el enlace esté mal escrito o que la página ya no exista. Si llegaste escaneando un código QR, avisale a quien lo publicó.</p>
+      <p lang="en" style="margin-top:14px">We couldn’t find this page. The link may be mistyped or the page may no longer exist.</p>
+      <a class="cta" href="/">Ir al generador de QR</a>
+    </section>
+  </main>
 </body>
 </html>
 `

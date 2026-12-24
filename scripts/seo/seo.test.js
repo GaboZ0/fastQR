@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { PAGINAS, TIPOS_VALIDOS } from './paginas.mjs'
 import { renderPagina, rutaPagina, urlPagina } from './plantilla.mjs'
 import { buildSitemap } from './sitemap.mjs'
+import { ROUTES } from '../../src/lib/routes.js'
+import { renderRuta } from './rutas-build.mjs'
 import { LANDING_TYPES } from '../../src/lib/landingTypes.js'
 
 const RAIZ = join(import.meta.dirname, '..', '..')
@@ -127,8 +129,9 @@ describe('renderPagina', () => {
       expect(html).toContain(`hreflang="en" href="${urlPagina(pagina, 'en')}"`)
       expect(html).toContain(`hreflang="x-default" href="${urlPagina(pagina, 'es')}"`)
       expect(html).toContain('twitter:card" content="summary_large_image"')
-      expect(html).toContain(`href="/?tipo=${pagina.tipo}"`)
     }
+    expect(es).toContain(`href="/?tipo=${pagina.tipo}"`)
+    expect(en).toContain(`href="/en/?tipo=${pagina.tipo}"`)
   })
 
   it('emite JSON-LD válido con una pregunta por cada FAQ', () => {
@@ -232,13 +235,33 @@ describe('buildSitemap', () => {
       }
     }
     recorrer(PUBLIC)
-    // Una por idioma y página, más la portada en inglés (public/en/index.html).
-    expect(dirs.length).toBeGreaterThanOrEqual(PAGINAS.length * 2 + 1)
+    expect(dirs.length).toBeGreaterThanOrEqual(PAGINAS.length * 2)
+    for (const ruta of ['/', '/en/', '/precios', '/qr-dinamicos', '/acortador']) expect(xml).toContain(`<loc>https://www.fastqr.com.ar${ruta}</loc>`)
+    for (const { path } of Object.values(ROUTES).filter((r) => r.private)) expect(xml).not.toContain(`${path}</loc>`)
     for (const archivo of dirs) {
       const html = readFileSync(archivo, 'utf8')
       const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
       expect(canonical, archivo).toBeTruthy()
       expect(xml, archivo).toContain(`<loc>${canonical}</loc>`)
     }
+  })
+})
+
+describe('páginas de la app generadas en el build', () => {
+  const plantilla = readFileSync(join(RAIZ, 'index.html'), 'utf8')
+
+  it('cada ruta sale con su título, canonical y robots', () => {
+    const precios = renderRuta(plantilla, 'billing', 'es')
+    expect(precios).toContain(`<title>${ROUTES.billing.es.title}</title>`)
+    expect(precios).toContain('<link rel="canonical" href="https://www.fastqr.com.ar/precios"')
+    expect(precios).not.toContain('hreflang')
+    expect(renderRuta(plantilla, 'profile', 'es')).toContain('content="noindex"')
+  })
+
+  it('la portada en inglés conserva los hreflang y su idioma', () => {
+    const en = renderRuta(plantilla, 'home', 'en')
+    expect(en).toContain('<html lang="en"')
+    expect(en).toContain('<link rel="canonical" href="https://www.fastqr.com.ar/en/"')
+    expect(en).toContain('hreflang="es-AR"')
   })
 })

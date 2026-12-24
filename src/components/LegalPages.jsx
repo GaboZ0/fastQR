@@ -7,7 +7,7 @@ export function PrivacyPage({ language }) {
   return (
       <article className="legal-document">
         <span className="eyebrow">{tr("INFORMACIÓN LEGAL")}</span><h1>{tr("Política de privacidad")}</h1>
-        <p className="legal-updated">{tr("Última actualización: 3 de diciembre de 2026")}</p>
+        <p className="legal-updated">{tr("Última actualización: 24 de diciembre de 2026")}</p>
         <p>{tr("En fastqr nos importa la privacidad de quienes utilizan el servicio. Esta política explica qué información puede tratarse cuando visitás el sitio, creás una cuenta o te comunicás con nosotros.")}</p>
         <h2>{tr("1. Responsable y contacto")}</h2><p>{tr("fastqr es un proyecto radicado en Argentina. Para consultas sobre privacidad y datos personales, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
         <h2>{tr("2. Información que podemos tratar")}</h2>
@@ -16,11 +16,11 @@ export function PrivacyPage({ language }) {
         <h2>{tr("3. Finalidades")}</h2><p>{tr("La información se utiliza para proporcionar y mantener fastqr, gestionar el acceso a las cuentas, responder consultas, proteger el servicio y cumplir obligaciones legales. No utilizamos el contenido de tus códigos QR para crear perfiles publicitarios.")}</p>
         <h2>{tr("4. Almacenamiento y proveedores")}</h2><p>{tr("La autenticación, los perfiles y el historial de QR de usuarios registrados se gestionan mediante Supabase. Los QR de visitantes se conservan en el almacenamiento local del navegador y no se sincronizan entre dispositivos. Los datos de cuenta se almacenan en la infraestructura asociada a ese servicio. Los proveedores tecnológicos pueden tratar datos en servidores ubicados en otros países, de acuerdo con sus condiciones y la normativa aplicable.")}</p>
         <p>{tr("Para detectar y corregir fallas usamos Sentry, un proveedor de monitoreo de errores. Cuando ocurre un error inesperado, enviamos información técnica del error: su descripción, la dirección de la página en la que ocurrió (sin los parámetros que pudiera tener), el tipo de navegador y de sistema operativo, y la fecha y hora. No enviamos tu identificador de usuario, tu correo electrónico, tu dirección IP, cookies, el contenido de los códigos QR que creás ni datos de pago, y no grabamos tu actividad en el sitio. La finalidad es mantener el servicio estable y seguro, y la base es nuestro interés legítimo en que fastqr funcione correctamente. Sentry procesa estos datos en servidores de Estados Unidos y los conserva hasta 30 días.")}</p>
+        <p>{tr("Para saber cuánto se usa el sitio medimos visitas con Vercel Web Analytics, que trabaja con datos agregados y no usa cookies.")}</p>
         <h2>{tr("5. Conservación y seguridad")}</h2><p>{tr("Conservamos la información durante el tiempo necesario para las finalidades indicadas, atender obligaciones legales y resolver posibles controversias. Aplicamos medidas técnicas y organizativas razonables, aunque ningún sistema puede garantizar seguridad absoluta.")}</p>
         <h2>{tr("6. Tus derechos")}</h2><p>{tr("Podés solicitar acceso, actualización o eliminación de tus datos personales, sujeto a las obligaciones legales aplicables. En Argentina, la Ley 25.326 reconoce derechos sobre los datos personales y contempla la intervención de la Agencia de Acceso a la Información Pública. Para ejercerlos, escribinos a")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
         <h2>{tr("7. Servicios de terceros")}</h2><p>{tr("fastqr utiliza servicios externos para autenticación, alojamiento e infraestructura. El uso de esos servicios también puede quedar sujeto a sus propias políticas y condiciones.")}</p>
         <h2>{tr("8. Cambios en esta política")}</h2><p>{tr("Podemos actualizar esta política para reflejar cambios en el servicio o en la normativa. La versión vigente estará publicada en esta página con su fecha de actualización.")}</p>
-        <p className="legal-note">{tr("Versión inicial informativa. Antes del lanzamiento público debe revisarse con asesoramiento legal y completarse con la identidad del responsable, los datos efectivamente tratados y los proveedores contratados.")}</p>
       </article>
   );
 }
@@ -42,7 +42,6 @@ export function TermsPage({ language, navigateToPage }) {
         <h2>{tr("8. Responsabilidad")}</h2><p>{tr("Antes de distribuir un código QR, verificá su contenido y probá que dirija al destino correcto. Nada de lo aquí indicado limita derechos irrenunciables reconocidos por la normativa aplicable.")}</p>
         <h2>{tr("9. Privacidad")}</h2><p>{tr("El tratamiento de datos personales se describe en nuestra")} <button type="button" className="inline-page-link" onClick={() => navigateToPage("privacy")}>{tr("Política de privacidad")}</button>.</p>
         <h2>{tr("10. Ley aplicable y contacto")}</h2><p>{tr("Estos términos se interpretarán conforme a las leyes de la República Argentina, sin perjuicio de las normas imperativas de protección al consumidor que pudieran corresponder en el país de residencia del usuario. Contacto:")} <a href="mailto:fastqr.support@gmail.com">fastqr.support@gmail.com</a>.</p>
-        <p className="legal-note">{tr("Borrador inicial. Antes de publicar el servicio, debe revisarse con asesoramiento legal y completarse con la identidad y domicilio del titular y los mecanismos de atención al consumidor aplicables.")}</p>
       </article>
   );
 }
@@ -58,8 +57,8 @@ export function ContactPage({ language, contactName, setContactName, contactEmai
         <form className="contact-form" onSubmit={handleContactSubmit}>
           <label>{tr("Nombre")}<input value={contactName} onChange={(event) => setContactName(event.target.value)} required maxLength={100} placeholder={tr("Tu nombre")} /></label>
           <label>{tr("Correo electrónico")}<input type="email" value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} required maxLength={254} placeholder={language === "en" ? "you@email.com" : "tu@email.com"} /></label>
-          <label>{tr("Motivo de contacto")}<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option>Consulta general</option><option>{tr("Problema técnico")}</option><option>{tr("Cuenta y acceso")}</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>{tr("Privacidad y datos personales")}</option><option>Sugerencia</option></select></label>
-          <label>Mensaje<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder={tr("Contanos cómo podemos ayudarte...")} /></label>
+          <label>{tr("Motivo de contacto")}<select value={contactSubject} onChange={(event) => setContactSubject(event.target.value)}><option value="Consulta general">{tr("Consulta general")}</option><option>{tr("Problema técnico")}</option><option>{tr("Cuenta y acceso")}</option><option>{tr("Créditos, QR dinámicos y enlaces")}</option><option>{tr("Privacidad y datos personales")}</option><option>{tr("Sugerencia")}</option></select></label>
+          <label>{tr("Mensaje")}<textarea value={contactMessage} onChange={(event) => setContactMessage(event.target.value)} required minLength={10} maxLength={4000} rows={6} placeholder={tr("Contanos cómo podemos ayudarte...")} /></label>
           <button type="submit" className="contact-submit"><Mail size={17} /> {tr("Preparar correo")}</button>
         </form>
       </article>

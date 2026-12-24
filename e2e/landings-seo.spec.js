@@ -18,7 +18,7 @@ for (const { ruta, h1, tipo } of LANDINGS) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${ruta}$`))
 
     await page.locator('a.cta').click()
-    await expect(page).toHaveURL(new RegExp(`/\\?tipo=${tipo}$`))
+    await expect(page).toHaveURL(new RegExp(`${ruta.startsWith('/en/') ? '/en/' : ':\\d+/'}\\?tipo=${tipo}$`))
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     expect(pageErrors).toEqual([])
   })
@@ -59,7 +59,7 @@ test('la portada conserva el generador antes del contenido SEO inferior', async 
   await expect(page.locator('.workspace')).toBeVisible()
   await expect(page.locator('.seo-home-content')).toBeVisible()
   await expect(page.locator('#support-fastqr')).toHaveCount(0)
-  await expect(page.locator('.footer').getByRole('button', { name: 'Apoyar fastqr' })).toBeVisible()
+  await expect(page.locator('.footer').getByRole('link', { name: 'Apoyar fastqr' })).toBeVisible()
 
   const positions = await page.evaluate(() => {
     const generator = document.querySelector('.workspace')

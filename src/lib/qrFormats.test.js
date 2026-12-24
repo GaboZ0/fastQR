@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXTRA_TYPE_IDS, TYPE_FIELDS, buildQrData, hasRequiredInput, historyLabel } from "./qrFormats";
+import { EXTRA_TYPE_IDS, TYPE_FIELDS, buildQrData, hasRequiredInput, historyLabel, normalizeWebUrl, splitWhatsappLink, whatsappLink } from "./qrFormats";
 
 const t = (es) => es;
 const build = (type, values) => buildQrData(type, values, t);
@@ -75,3 +75,37 @@ describe("qrFormats", () => {
     expect(historyLabel("facebook", { handle: "mipagina" })).toBe("Facebook mipagina");
   });
 });
+
+describe("normalizeWebUrl", () => {
+  it("agrega https:// y respeta los enlaces completos", () => {
+    expect(normalizeWebUrl(" tienda.com/menu ")).toBe("https://tienda.com/menu");
+    expect(normalizeWebUrl("http://tienda.com")).toBe("http://tienda.com");
+  });
+
+  it("rechaza lo que no es un sitio web", () => {
+    for (const value of ["", "tienda", "hola mundo.com", "ana@correo.com", "mailto:ana@correo.com", "javascript:alert(1)", "ftp://tienda.com"]) {
+      expect(() => normalizeWebUrl(value), value).toThrow();
+    }
+  });
+});
+
+describe("whatsappLink", () => {
+  it("arma el chat con mensaje opcional y conserva un enlace guardado", () => {
+    expect(whatsappLink("+54 9 264 123 4567")).toBe("https://wa.me/5492641234567");
+    const link = whatsappLink("5492641234567", "¡Hola! Quiero 2");
+    expect(link).toBe("https://wa.me/5492641234567?text=%C2%A1Hola!%20Quiero%202");
+    expect(whatsappLink(link)).toBe(link);
+    expect(whatsappLink("123")).toBe("");
+  });
+});
+
+describe('splitWhatsappLink', () => {
+  it('recupera número y mensaje de lo que arma whatsappLink', () => {
+    expect(splitWhatsappLink(whatsappLink('+54 9 264 123 4567', 'Hola, ¿precio de 2 & 3?'))).toEqual({ phone: '5492641234567', message: 'Hola, ¿precio de 2 & 3?' })
+    expect(splitWhatsappLink('+54 9 264 123 4567')).toBeNull()
+  })
+
+  it('rechaza enlaces web con usuario o contraseña', () => {
+    for (const url of ['https://a@sitio.com', 'https://:b@sitio.com']) expect(() => normalizeWebUrl(url)).toThrow()
+  })
+})

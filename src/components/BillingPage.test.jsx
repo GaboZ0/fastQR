@@ -15,7 +15,7 @@ const PENDING_KEY = 'fastqr_pending_promo'
 const user = { id: 'u1', email: 'test@example.com' }
 
 const renderBilling = (props = {}) => {
-  const handlers = { notify: vi.fn(), onBack: vi.fn(), onRequireAuth: vi.fn() }
+  const handlers = { notify: vi.fn(), onRequireAuth: vi.fn() }
   render(<BillingPage language="es" user={null} {...handlers} {...props} />)
   return handlers
 }
